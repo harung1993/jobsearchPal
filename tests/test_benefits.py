@@ -82,7 +82,7 @@ def test_work_search_page_claim_and_tasks(tmp_path):
     c.post("/dua/task", data={"action": "add", "title": "Upload ID", "due": "2026-11-10"})
     html = c.get("/dua").text
     assert "weeks left" in html and "Initial RESEA review" in html and "Upload ID" in html
-    assert "healthcare.gov" in html and "Asked to do RESEA" not in html
+    assert "https://www.healthcare.gov/" in html and "Asked to do RESEA" not in html
     tid = benefits.tasks(db)[-1]["id"]
     c.post("/dua/task", data={"action": "delete", "task_id": str(tid)})
     assert all(t["id"] != tid for t in benefits.tasks(db, include_done=True))

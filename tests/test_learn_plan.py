@@ -44,7 +44,7 @@ def test_skills_page_pick_and_start(tmp_path, monkeypatch):
     assert c.post("/skills/plan", data={}).status_code == 400
     c.post("/skills/plan", data={"picks": ["dbt", "Airflow"]})
     html = c.get("/skills").text
-    assert "Week 4" in html and "Start this plan" in html and "courses.getdbt.com" in html
+    assert "Week 4" in html and "Start this plan" in html and "https://courses.getdbt.com/" in html
     c.post("/skills/plan/start")
     assert "dbt" in learn.marks(s.data_dir)["learning"]
     assert "Start this plan" not in c.get("/skills").text

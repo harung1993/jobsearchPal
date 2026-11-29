@@ -71,7 +71,7 @@ def test_brief_footer_and_subject(tmp_path):
     db = DB(tmp_path / "t.db")
     subject, text, html = brief.compose(db, today=date(2026, 11, 10))
     assert subject.startswith("Job search brief")
-    assert text.rstrip().endswith(brief.FOOTER_TEXT) and "https://palstack.io" in html
+    assert text.rstrip().endswith(brief.FOOTER_TEXT) and "href='https://palstack.io'" in html
 
 
 def test_benefit_dates_are_amber_until_they_are_close(tmp_path):

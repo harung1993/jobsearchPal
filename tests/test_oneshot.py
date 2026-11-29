@@ -77,7 +77,7 @@ def test_one_call_writes_docs_answers_notes_and_fills(env):
     # labels matched case-insensitively, held and unknown answers dropped
     assert plan["answers"] == {"Why do you want to join Hooli?": "Your platform team ships.",
                                "Are you authorized to work in the US?": "Yes"}
-    assert plan["files"]["resume"].endswith("resume.pdf") and plan["url"].startswith("https://job-boards.greenhouse.io")
+    assert plan["files"]["resume"].endswith("resume.pdf") and plan["url"] == "https://job-boards.greenhouse.io/hooli/jobs/1"
     assert (s.data_dir / "applications" / "hooli" / "notes.md").read_text().startswith("# Hooli")
     assert fills == [["fill", str(s.data_dir / "applications" / "hooli" / "plan.json"), "--job", "gh:hooli:1"]]
     assert len(sent) == 1  # one call

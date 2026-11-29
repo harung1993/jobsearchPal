@@ -63,7 +63,8 @@ LINKEDIN_PERSON = re.compile(r"inmail|hit-reply|messaging|messages-noreply", re.
 
 def is_recruiter(name: str, addr: str, subject: str, text: str) -> bool:
     a = (addr or "").lower()
-    if "linkedin.com" in a:
+    domain = a.rpartition("@")[2].strip(" >")
+    if domain == "linkedin.com" or domain.endswith(".linkedin.com"):
         if not LINKEDIN_PERSON.search(a) or re.search(r"premium|job alert|jobs? (for|you)", subject, re.I):
             return False
     elif BULK_SENDER.search(a) or BULK_SENDER.search(name or ""):
