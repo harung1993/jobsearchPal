@@ -104,6 +104,27 @@ def _denied(raw: str) -> str | None:
     return f"needed permission for {', '.join(sorted(set(map(str, asks))))[:200]}" if asks else None
 
 
+def agent_exec(config_path, command: list[str]):
+    """Run COMMAND (daily.sh) with the Claude token saved on the Setup page in its environment.
+    Replaces `eval "$(autoapply agent-env)"` (2026-11-29): the token is never printed, so it can't land in a
+    terminal or a log. Only that one key is passed on: the other saved secrets (Gmail, OpenRouter) stay out of
+    the agent's environment, as before. Never fails the run: without a config or a saved token it just runs COMMAND."""
+    if command[:1] == ["--"]:
+        command = command[1:]
+    if not command:
+        sys.exit("usage: autoapply agent-exec -- COMMAND [ARGS...]")
+    env = dict(os.environ, AUTOAPPLY_AGENT_ENV="1")
+    key = "CLAUDE_CODE_OAUTH_TOKEN"
+    try:
+        from .config import FROM_SECRETS
+        config.load(config_path, allow_example=True)  # applies data/secrets.json to os.environ
+        if key in FROM_SECRETS and os.environ.get(key):
+            env[key] = os.environ[key]
+    except (Exception, SystemExit):  # a fresh or broken install: the run itself reports what's missing
+        pass
+    os.execvpe(command[0], command, env)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="autoapply", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="config.yaml")
@@ -124,7 +145,7 @@ def main(argv=None):
     a = sub.add_parser("log-daily"); a.add_argument("agent"); a.add_argument("model", nargs="?", default="")
     a.add_argument("via", nargs="?", default="subscription"); a.add_argument("--stage", default="")
     sub.add_parser("daily-env")
-    sub.add_parser("agent-env")
+    a = sub.add_parser("agent-exec"); a.add_argument("command", nargs=argparse.REMAINDER)
     a = sub.add_parser("emails"); a.add_argument("action", nargs="?", choices=["set"]); a.add_argument("event_id", nargs="?")
     a.add_argument("kind", nargs="?"); a.add_argument("--job", default=""); a.add_argument("--pending", action="store_true")
     a = sub.add_parser("import-history"); a.add_argument("file")
@@ -155,6 +176,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "finish":
         return finish(args.job_id, args.server)
+    if args.cmd == "agent-exec":
+        return agent_exec(args.config, args.command)
 
     s = config.load(args.config, allow_example=args.cmd in ("serve", "setup-check", "reset-password"))
     if args.cmd == "reset-password":
@@ -415,13 +438,6 @@ def main(argv=None):
     elif args.cmd == "candidates":
         from . import rank
         _out(rank.candidates(db, s, args.limit))
-    elif args.cmd == "agent-env":
-        # A Claude token saved on the Setup page (data/secrets.json): daily.sh evals this so the agent sees it.
-        # Prints nothing when .env sets it (daily.sh has it already) or nothing is saved.
-        import shlex
-        from .config import FROM_SECRETS
-        if "CLAUDE_CODE_OAUTH_TOKEN" in FROM_SECRETS and os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
-            print(f"export CLAUDE_CODE_OAUTH_TOKEN={shlex.quote(os.environ['CLAUDE_CODE_OAUTH_TOKEN'])}")
     elif args.cmd == "daily-env":
         # Environment for running the daily agent on an OpenRouter key; daily.sh evals it. Prints nothing otherwise.
         import shlex
