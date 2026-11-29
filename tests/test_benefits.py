@@ -1,4 +1,5 @@
 """Unemployment help: the claim's runway, claim-day and work-search to-dos, RESEA steps and agency letters."""
+import re
 from datetime import date, datetime
 
 import yaml
@@ -7,6 +8,11 @@ from autoapply import benefits, emailsync, nudges
 from autoapply.web import my_state
 from web_client import client
 from test_daily import make
+
+
+def _has_link(html: str, prefix: str) -> bool:
+    """A link in the page that starts with this site (not the text anywhere in the page)."""
+    return any(h.startswith(prefix) for h in re.findall(r"""href=["']([^"']+)""", html))
 
 
 def _settings(tmp_path, **ws):
@@ -82,7 +88,7 @@ def test_work_search_page_claim_and_tasks(tmp_path):
     c.post("/dua/task", data={"action": "add", "title": "Upload ID", "due": "2026-11-10"})
     html = c.get("/dua").text
     assert "weeks left" in html and "Initial RESEA review" in html and "Upload ID" in html
-    assert "healthcare.gov" in html and "Asked to do RESEA" not in html
+    assert _has_link(html, "https://www.healthcare.gov/") and "Asked to do RESEA" not in html
     tid = benefits.tasks(db)[-1]["id"]
     c.post("/dua/task", data={"action": "delete", "task_id": str(tid)})
     assert all(t["id"] != tid for t in benefits.tasks(db, include_done=True))

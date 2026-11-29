@@ -9,6 +9,7 @@ from __future__ import annotations
 import email
 import re
 from datetime import datetime
+from urllib.parse import urlsplit
 
 from . import alerts
 
@@ -53,6 +54,12 @@ def source_of(addr: str) -> str:
     return a.split("@")[-1] or "email"
 
 
+def _is_linkedin(url: str) -> bool:
+    """The link's host is linkedin.com or a subdomain (not just "linkedin.com" somewhere in the text)."""
+    host = (urlsplit(url).hostname or "").lower()
+    return host == "linkedin.com" or host.endswith(".linkedin.com")
+
+
 def parse(text: str) -> list[dict]:
     """Jobs from an alert's plain text: the short lines just above each "View job: <url>"."""
     lines = [l.strip() for l in (text or "").splitlines()]
@@ -74,7 +81,7 @@ def parse(text: str) -> list[dict]:
         location = keep[2] if len(keep) > 2 else ""
         if " - " in company and (not location or BARE.match(line)):  # Indeed: "Company - Location"
             company, location = (x.strip() for x in company.split(" - ", 1))
-        url = m.group(1).split("?")[0] if "linkedin.com" in m.group(1) else m.group(1)
+        url = m.group(1).split("?")[0] if _is_linkedin(m.group(1)) else m.group(1)
         out.append({"title": title[:200], "company": company[:120], "location": location[:120],
                     "salary": salary[:80], "url": url[:1000]})
     return out

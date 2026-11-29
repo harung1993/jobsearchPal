@@ -243,13 +243,13 @@ def make_app(settings, db: DB) -> FastAPI:
         throttle.clear(ip)
         return _signed_in(nxt, account)
 
-    static_root = (Path(__file__).parent / "static").resolve()
+    static_root = os.path.realpath(Path(__file__).parent / "static")
 
     @app.get("/static/{name:path}")
     def static_file(name: str):
         """Files shipped with the app (the Figtree font). Nothing outside autoapply/static is served."""
-        p = (static_root / name).resolve()
-        if static_root not in p.parents or not p.is_file():
+        p = os.path.realpath(os.path.join(static_root, name))
+        if not p.startswith(static_root + os.sep) or not os.path.isfile(p):
             raise HTTPException(404)
         return FileResponse(p, headers={"cache-control": "public, max-age=31536000, immutable"})
 
@@ -440,7 +440,7 @@ def make_app(settings, db: DB) -> FastAPI:
         back: the page it was sent from (the "Applied elsewhere" popup and the Applied buttons); the result
         shows there in the in-app dialog. Without it, the dashboard's Your applications section as before."""
         from . import history
-        back = back if back.startswith("/") and not back.startswith("//") else ""
+        back = back if back and auth.safe_next(back) == back else ""  # only a path on this site
         try:
             r = history.log(db, company, title, url=url.strip(), applied_on=applied_on.strip(), via=via, pay=pay.strip())
         except ValueError as e:
@@ -918,8 +918,8 @@ def make_app(settings, db: DB) -> FastAPI:
             key = board.add_job(db, j)
         elif not board.add(db, key):
             raise HTTPException(404)
-        if back.startswith("/") and not back.startswith("//"):
-            return RedirectResponse(back, status_code=303)
+        if back:  # only a path on this site (2026-11-29: was a hand check that let "/\\host" through)
+            return RedirectResponse(auth.safe_next(back), status_code=303)
         return _to_board(key, moved=True)
 
     @app.post("/board/remove")
@@ -1966,7 +1966,8 @@ def make_app(settings, db: DB) -> FastAPI:
         for a in raw:
             a = a.strip().lower()
             if a and a != main and a not in found:
-                if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", a):
+                local, at, domain = a.partition("@")  # plain checks, no regex: a long line can't slow it down
+                if not (local and at and "@" not in domain and all(domain.split(".")) and "." in domain):
                     raise HTTPException(400, f"{a} doesn't look like an email address.")
                 found.append(a)
         Prefs(settings.data_dir, settings.raw).set_key("OWN_ADDRESSES", ",".join(found[:10]))

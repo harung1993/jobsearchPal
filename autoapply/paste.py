@@ -17,8 +17,10 @@ URL = re.compile(r"https?://[^\s<>\"')]+")
 # LinkedIn: the description runs from "About the job" to the first of these.
 LI_END = re.compile(r"^(fair chance notices|set alert for similar jobs|about the company|more jobs|show more|"
                     r"unlock hiring insights|see more jobs like this|job search smarter)\b", re.I)
-LI_PLACE = re.compile(r"^(?P<co>.+?)\s+•\s+(?P<loc>.+?)(?:\s+\((?P<set>On-site|Hybrid|Remote)\))?$")
-LABEL = re.compile(r"^(location|salary|pay|compensation|company|title|job title|role)\s*:\s*(.*)$", re.I)
+# LinkedIn's "Company • Place (Remote)" line is split in plain code (_li_place), not one regex: the regex form
+# backtracked badly on a long line (CodeQL py/polynomial-redos, 2026-11-29).
+LI_SETTING = re.compile(r"\((On-site|Hybrid|Remote)\)$")
+LABEL = re.compile(r"^(location|salary|pay|compensation|company|title|job title|role) *:(.*)$", re.I)
 FIELDS = ("company", "title", "location", "work_setting", "pay", "url", "description")
 
 
@@ -54,6 +56,21 @@ def _tidy(lines: list[str]) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip()[:20000]
 
 
+def _li_place(line: str) -> tuple[str, str, str] | None:
+    """"Acme • Boston, MA (Hybrid)" -> ("Acme", "Boston, MA", "Hybrid"). None when the line has no " • "."""
+    co, sep, rest = line.partition("•")
+    if not sep or not co[-1:].isspace() or not rest[:1].isspace():
+        return None
+    co, rest = co.strip(), rest.strip()
+    m = LI_SETTING.search(rest)
+    setting = ""
+    if m and rest[:m.start()][-1:].isspace():
+        setting, rest = m.group(1), rest[:m.start()].strip()
+    if not co or not rest:
+        return None
+    return co, rest, setting
+
+
 def _linkedin(lines: list[str]) -> dict | None:
     co_i = next((i for i, l in enumerate(lines) if re.match(r"^Company, .+\.$", l)), None)
     about = next((i for i, l in enumerate(lines) if l.lower() == "about the job"), None)
@@ -64,13 +81,13 @@ def _linkedin(lines: list[str]) -> dict | None:
     if co_i is not None:
         out["company"] = re.match(r"^Company, (.+)\.$", lines[co_i]).group(1).strip()
         nxt = next((l for l in lines[co_i + 1:] if l), "")
-        out["title"] = re.split(r"\s*\((?:Verified job|Promoted)\)", nxt)[0].strip()  # "T (Verified job)T" -> "T"
+        out["title"] = re.split(r"\((?:Verified job|Promoted)\)", nxt)[0].strip()  # "T (Verified job)T" -> "T"
     for l in top:
-        m = LI_PLACE.match(l)
-        if m and (not out["company"] or m.group("co").strip() == out["company"]):
-            out["company"] = out["company"] or m.group("co").strip()
-            out["location"] = m.group("loc").strip()
-            out["work_setting"] = _setting(m.group("set") or "")
+        m = _li_place(l)
+        if m and (not out["company"] or m[0] == out["company"]):
+            out["company"] = out["company"] or m[0]
+            out["location"] = m[1]
+            out["work_setting"] = _setting(m[2])
             break
     if not out["work_setting"]:
         out["work_setting"] = next((_setting(l) for l in top if len(l) < 20 and _setting(l)), "")

@@ -254,9 +254,10 @@ def parse_board(line: str) -> tuple[str, str] | None:
     for pat, ats in ATS_HOSTS:
         if m := re.search(pat, s, re.I):
             return ats, m.group(1).rstrip("/")
-    if m := re.fullmatch(r"(\w+)[\s:/]+([\w.-]+)", s):
-        if m.group(1).lower() in FETCHERS:
-            return m.group(1).lower(), m.group(2)
+    parts = re.split(r"[\s:/]+", s, maxsplit=1)  # "greenhouse gitlab", "lever:netflix" (no backtracking regex)
+    if len(parts) == 2 and re.fullmatch(r"\w+", parts[0]) and re.fullmatch(r"[\w.-]+", parts[1]):
+        if parts[0].lower() in FETCHERS:
+            return parts[0].lower(), parts[1]
     return None
 
 

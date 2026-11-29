@@ -1,10 +1,17 @@
 """Skills: a learning plan for up to three picked skills (11/18). One call, saved; links from the checked list only."""
 import json
+import re
 from datetime import datetime
 
 from autoapply import coach, learn
 from web_client import client
 from test_daily import make
+
+
+def _has_link(html: str, prefix: str) -> bool:
+    """A link in the page that starts with this site (not the text anywhere in the page)."""
+    return any(h.startswith(prefix) for h in re.findall(r"""href=["']([^"']+)""", html))
+
 
 REPLY = json.dumps({"weeks": [
     {"title": "dbt on data you know", "body": "Do the free course, then rebuild a report as models.", "skill": "dbt"},
@@ -44,7 +51,7 @@ def test_skills_page_pick_and_start(tmp_path, monkeypatch):
     assert c.post("/skills/plan", data={}).status_code == 400
     c.post("/skills/plan", data={"picks": ["dbt", "Airflow"]})
     html = c.get("/skills").text
-    assert "Week 4" in html and "Start this plan" in html and "courses.getdbt.com" in html
+    assert "Week 4" in html and "Start this plan" in html and _has_link(html, "https://courses.getdbt.com/")
     c.post("/skills/plan/start")
     assert "dbt" in learn.marks(s.data_dir)["learning"]
     assert "Start this plan" not in c.get("/skills").text

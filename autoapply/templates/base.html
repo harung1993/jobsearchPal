@@ -422,12 +422,13 @@ async function sendInPage(f,by){
  catch(e){restore();await ask("Couldn't reach jobsearchPal","The server didn't answer. Check that it's running, then try again.",{cancel:"",error:true});return}
  if(r.ok&&r.redirected){
   const dest=new URL(r.url);
+  if(dest.origin!==location.origin){location.assign("/");return}  // the server only ever redirects within this site
   // Back to the page you were on: come back to the same spot, not the top (restored by the script at the end of this page).
   if(dest.pathname===location.pathname){try{sessionStorage.setItem("jsp-scroll",JSON.stringify({p:dest.pathname,y:scrollY}))}catch(_){}
    location.assign(dest.pathname+dest.search);return}
   // Another page: fetch drops the #section from a redirect; put back the one the form's back= asked for
-  const b=f.querySelector("input[name=back]"),h=b&&b.value.includes("#")?"#"+b.value.split("#")[1]:"";
-  location.assign(r.url+(r.url.includes("#")?"":h));return}
+  const b=f.querySelector("input[name=back]"),m=b&&/#([\w-]+)$/.exec(b.value),h=m?"#"+encodeURIComponent(m[1]):"";
+  location.assign(dest.pathname+dest.search+(dest.hash||h));return}
  if(r.ok){const html=await r.text();history.replaceState(null,"",r.url);document.open();document.write(html);document.close();return}
  restore();let e={};try{e=await r.json()}catch(_){}
  if(r.status===401){await ask("You're signed out","Sign in again, then try that once more.",{cancel:"",ok:"Sign in"});location.assign("/login");return}

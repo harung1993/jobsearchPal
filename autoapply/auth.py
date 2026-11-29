@@ -116,9 +116,10 @@ def ensure_token(prefs):
 
 
 def safe_next(nxt: str | None) -> str:
-    """Only a path on this site: starts with one '/', never '//' or '/\\' (both mean another host)."""
+    """Only a path on this site: starts with one '/', never '//' or '/\\' (both mean another host).
+    No backslash or control character anywhere: browsers drop tabs and newlines, so "/\\t/host" reads as "//host"."""
     n = nxt or ""
-    if not n.startswith("/") or n[1:2] in ("/", "\\") or any(c in n for c in "\r\n"):
+    if not n.startswith("/") or n[1:2] in ("/", "\\") or "\\" in n or any(ord(c) < 32 or ord(c) == 127 for c in n):
         return "/"
     return n
 
