@@ -1,6 +1,7 @@
 """Setup page: a fresh install writes the same files you'd edit by hand, and never runs on the example."""
 import io
 import json
+import re
 import os
 import shutil
 from pathlib import Path
@@ -14,6 +15,11 @@ from autoapply import config, setup
 from autoapply.db import DB
 from autoapply.web import make_app
 from web_client import client
+
+
+def _has_link(html: str, prefix: str) -> bool:
+    """A link in the page that starts with this site (not the text anywhere in the page)."""
+    return any(h.startswith(prefix) for h in re.findall(r"""href=["']([^"']+)""", html))
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -186,7 +192,7 @@ def test_pick_state_for_work_search(fresh, tmp_path):
     cfg = yaml.safe_load((tmp_path / "config.yaml").read_text())
     assert cfg["work_search"] == {"label": "DUA", "weekly_minimum": 3, "state": "MA"}
     html = c.get("/dua").text
-    assert "Massachusetts's rule" in html and "https://www.mass.gov/" in html and "3 / 3" not in html
+    assert "Massachusetts's rule" in html and _has_link(html, "https://www.mass.gov/") and "3 / 3" not in html
     c.post("/setup/interests", data={"titles": "data engineer", "ws_state": "XX", "ws_min": "2"})
     cfg = yaml.safe_load((tmp_path / "config.yaml").read_text())
     assert "state" not in cfg["work_search"] and cfg["work_search"]["weekly_minimum"] == 2

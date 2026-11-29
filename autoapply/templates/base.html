@@ -427,7 +427,7 @@ async function sendInPage(f,by){
   if(dest.pathname===location.pathname){try{sessionStorage.setItem("jsp-scroll",JSON.stringify({p:dest.pathname,y:scrollY}))}catch(_){}
    location.assign(dest.pathname+dest.search);return}
   // Another page: fetch drops the #section from a redirect; put back the one the form's back= asked for
-  const b=f.querySelector("input[name=back]"),m=b&&/#([\w-]+)$/.exec(b.value),h=m?"#"+m[1]:"";
+  const b=f.querySelector("input[name=back]"),m=b&&/#([\w-]+)$/.exec(b.value),h=m?"#"+encodeURIComponent(m[1]):"";
   location.assign(dest.pathname+dest.search+(dest.hash||h));return}
  if(r.ok){const html=await r.text();history.replaceState(null,"",r.url);document.open();document.write(html);document.close();return}
  restore();let e={};try{e=await r.json()}catch(_){}

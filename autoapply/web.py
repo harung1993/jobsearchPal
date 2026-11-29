@@ -1966,7 +1966,8 @@ def make_app(settings, db: DB) -> FastAPI:
         for a in raw:
             a = a.strip().lower()
             if a and a != main and a not in found:
-                if not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", a):  # labels between dots: no backtracking
+                local, at, domain = a.partition("@")  # plain checks, no regex: a long line can't slow it down
+                if not (local and at and "@" not in domain and all(domain.split(".")) and "." in domain):
                     raise HTTPException(400, f"{a} doesn't look like an email address.")
                 found.append(a)
         Prefs(settings.data_dir, settings.raw).set_key("OWN_ADDRESSES", ",".join(found[:10]))
