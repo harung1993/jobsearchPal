@@ -1,3 +1,4 @@
+import json
 import os
 import stat
 import subprocess
@@ -33,13 +34,19 @@ def test_claude_token_saved_only_when_it_works(fresh, monkeypatch):  # noqa: F81
     assert "Claude is signed in" in r.text and seen["tok"] == TOKEN
     assert TOKEN not in c.get("/setup").text and TOKEN not in c.get("/settings?tab=daily").text  # never shown again
     assert stat.S_IMODE((s.data_dir / "secrets.json").stat().st_mode) == 0o600
-    # The daily run picks it up through `autoapply agent-env`.
-    env = {k: v for k, v in os.environ.items() if k != agentlogin.TOKEN_KEY}
+    # The daily run picks it up through `autoapply agent-exec`: in the child's environment, never printed,
+    # and the other saved secrets (here a Gmail app password) are not passed on.
+    secrets = json.loads((s.data_dir / "secrets.json").read_text())
+    (s.data_dir / "secrets.json").write_text(json.dumps({**secrets, "GMAIL_APP_PASSWORD": "app-pass-1"}))
+    env = {k: v for k, v in os.environ.items() if k not in (agentlogin.TOKEN_KEY, "GMAIL_APP_PASSWORD")}
     (s.root / "config.yaml").write_text((s.root / "config.example.yaml").read_text())
     env["PYTHONPATH"] = str(Path(agentlogin.__file__).resolve().parents[1])  # this checkout, not an installed copy
-    out = subprocess.run([sys.executable, "-m", "autoapply.cli", "--config", str(s.root / "config.yaml"), "agent-env"],
-                         capture_output=True, text=True, env=env, cwd=s.root)
-    assert out.stdout.strip() == f"export {agentlogin.TOKEN_KEY}={TOKEN}", out.stderr[-800:]
+    child = ("import os; print(os.environ.get('" + agentlogin.TOKEN_KEY + "') == '" + TOKEN + "',"
+             " 'GMAIL_APP_PASSWORD' in os.environ, os.environ.get('AUTOAPPLY_AGENT_ENV'))")
+    out = subprocess.run([sys.executable, "-m", "autoapply.cli", "--config", str(s.root / "config.yaml"), "agent-exec",
+                          "--", sys.executable, "-c", child], capture_output=True, text=True, env=env, cwd=s.root)
+    assert out.stdout.strip() == "True False 1", out.stderr[-800:]
+    assert TOKEN not in out.stdout + out.stderr
     r = c.post("/setup/claude-token", data={"action": "forget", "back": "settings"}, follow_redirects=False)
     assert r.headers["location"].startswith("/settings?tab=daily") and not os.environ.get(agentlogin.TOKEN_KEY)
 

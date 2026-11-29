@@ -7,7 +7,11 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"
 [ -f .venv/bin/activate ] && source .venv/bin/activate  # Docker has it on PATH already
 [ -f .env ] && set -a && source .env && set +a
-eval "$(autoapply agent-env 2>/dev/null)"  # a Claude token saved on the Setup page
+# A Claude token saved on the Setup page: start this script again with it in the environment. agent-exec loads it
+# from data/secrets.json and passes on that one key; the token never goes through stdout (2026-11-29).
+if [ -z "${AUTOAPPLY_AGENT_ENV:-}" ] && command -v autoapply >/dev/null; then
+  exec autoapply agent-exec -- "$PWD/scripts/daily.sh" "$@"
+fi
 mkdir -p data/daily
 # One run at a time: the 6:30 cron run and "Run now" on the dashboard share this lock.
 exec 9>data/daily/.lock
