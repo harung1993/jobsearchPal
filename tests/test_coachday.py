@@ -61,7 +61,7 @@ def test_set_contact_email_updates_existing(env):
 
 # ---- Task 2: the digest -------------------------------------------------------------------------
 
-from datetime import date, datetime  # noqa: E402
+from datetime import date, datetime, timedelta  # noqa: E402
 
 NOW = datetime(2026, 11, 21, 6, 30)
 
@@ -194,7 +194,10 @@ def test_numbers_must_be_in_digest(env):
 
 def test_dates_pass_in_digest_form(env):
     s, db, text, refs = _refs(env)
-    clean, _ = coachday.validate(_reply(note=["Priya Rao last wrote on Thu 12 Nov.", "Your screen is on Mon 30 Nov."]),
+    # A date the digest can't hold. Seeded jobs are "found" on the real today, so a fixed date fails on that day.
+    made_up = coachday.fmt_day(max(date.today(), NOW.date()) + timedelta(days=40))
+    assert made_up not in text
+    clean, _ = coachday.validate(_reply(note=["Priya Rao last wrote on Thu 12 Nov.", f"Your screen is on {made_up}."]),
                                  refs, text, NOW)
     assert clean["note"] == ["Priya Rao last wrote on Thu 12 Nov."]
 
