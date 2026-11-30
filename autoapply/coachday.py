@@ -202,7 +202,8 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
                 "last_email": fmt_day(datetime.strptime(_day(r["latest"]), "%Y-%m-%d").date())} for r in ivs[:5]]
     head = [f"Today is {fmt_day(today)}.", "# About the person", about,
             "# Their strategy", (strat.text(mine) + (f"\n(written {mine['updated']})" if mine.get("updated") else "")
-                                 if mine else "None written yet: suggest one in strategy.suggest."),
+                                 if mine else "None written yet: suggest one in strategy.suggest.")
+            + "\n" + strat.rules_text(strat.rules(settings)),
             "# Record", _fence("record", record), "# Events, last 30 days", _fence("events", events[:40]),
             "# Patterns (computed; use as given)", "\n".join(f"- {line}" for line in patterns(db, now)) or "- none yet",
             "# Open threads", _fence("threads", threads),

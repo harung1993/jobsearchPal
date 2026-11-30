@@ -145,7 +145,18 @@ def settings_of(prefs_data: dict) -> dict:
         except (TypeError, ValueError):
             return 0
     return {"hours": num("fresh_hours"), "max_applicants": num("max_applicants"),
-            "favor_few": bool(prefs_data.get("favor_few_applicants", True))}
+            "favor_few": bool(prefs_data.get("favor_few_applicants", True)),
+            "company_first": bool(prefs_data.get("company_first", True))}
+
+
+DIRECT = ("greenhouse", "lever", "ashby", "workable", "smartrecruiters", "workday", "manual")
+
+
+def on_company_site(row: dict) -> bool:
+    """A board job straight from the company's careers site, or a lead already found there (apply_url)."""
+    if row.get("kind") == "lead":
+        return bool(row.get("apply_url") or row.get("job_id"))
+    return (row.get("ats") or "") not in ("feed", "")
 
 
 def why_not(job: dict, opts: dict, now: datetime | None = None) -> str:
@@ -170,10 +181,11 @@ def score_part(job: dict) -> tuple[str, float] | None:
             "high": (f"Crowded: {lbl}", -1.5)}[c]
 
 
-def listing(db, settings, hours: int = 48, max_applicants: int = 0, now: datetime | None = None) -> list[dict]:
+def listing(db, settings, hours: int = 48, max_applicants: int = 0, now: datetime | None = None,
+            company_first: bool = True) -> list[dict]:
     """Every open role posted inside the window, from job boards and feeds (new jobs) and from alert emails and
-    pastes (leads not tracked yet). Fewest applicants first (known low counts, then unknown, then crowded), then
-    newest. Read only."""
+    pastes (leads not tracked yet). With company_first, roles on the company's own careers site come first; then
+    fewest applicants (known low counts, then unknown, then crowded), then newest. Read only."""
     from . import leads
     from .rank import Applied
     from .prefs import Prefs
@@ -184,7 +196,7 @@ def listing(db, settings, hours: int = 48, max_applicants: int = 0, now: datetim
     for j in db.by_status("new"):
         if why_not(j, opts, now) or applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url")):
             continue
-        out.append({"kind": "job", "id": j["id"], "company": j["company"], "title": j["title"], "location": j["location"],
+        out.append({"kind": "job", "id": j["id"], "ats": j["ats"], "company": j["company"], "title": j["title"], "location": j["location"],
                     "url": j.get("url") or j.get("apply_url"), "source": j["ats"] if j["ats"] != "feed" else j["id"].split(":")[0],
                     "posted_at": j.get("posted_at"), "found_at": j.get("found_at"), "applicants": j.get("applicants"),
                     "score": j.get("score")})
@@ -193,7 +205,7 @@ def listing(db, settings, hours: int = 48, max_applicants: int = 0, now: datetim
             continue
         if why_not(r, opts, now) or applied.why(r["company"], r["title"], r["url"]):
             continue
-        out.append({"kind": "lead", "key": r["key"], "company": r["company"], "title": r["title"], "location": r["location"],
+        out.append({"kind": "lead", "key": r["key"], "apply_url": r.get("apply_url"), "company": r["company"], "title": r["title"], "location": r["location"],
                     "url": r.get("apply_url") or r["url"], "source": r["source"], "posted_at": r.get("posted_at"),
                     "first_seen": r["first_seen"], "applicants": r.get("applicants"), "score": r.get("score")})
     rank = {"low": 0, "": 1, "medium": 2, "high": 3}
@@ -202,5 +214,6 @@ def listing(db, settings, hours: int = 48, max_applicants: int = 0, now: datetim
         r["age_h"] = age_hours(r, now)
         r["crowd"] = competition(r.get("applicants"))
         r["applicants_label"] = applicants_label(r.get("applicants"))
-    out.sort(key=lambda r: (rank[r["crowd"]], r["age_h"] if r["age_h"] is not None else 1e9, -(r.get("score") or 0)))
+        r["direct"] = on_company_site(r)
+    out.sort(key=lambda r: (company_first and not r["direct"], rank[r["crowd"]], r["age_h"] if r["age_h"] is not None else 1e9, -(r.get("score") or 0)))
     return out

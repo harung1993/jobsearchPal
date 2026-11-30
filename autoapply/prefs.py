@@ -76,6 +76,9 @@ class Prefs:
                 # Fresh roles (fresh.py): only rank roles posted in the last N hours (0 = any time), skip roles over an
                 # applicant cap where a source shows the count (0 = no cap), and lift roles with few applicants.
                 "fresh_hours": 0, "max_applicants": 0, "favor_few_applicants": True,
+                # Company sites first (11/30, Your coach > Strategy): a role found only on a job feed or alert ranks well
+                # below the same kind of role on the company's own careers site, until it's found there.
+                "company_first": True,
                 # Optional AI skill matching (skills.py). Off by default: it spends tokens on every role it reads.
                 "skills_enabled": False, "skills_via": "openrouter", "skills_model": "", "skills_per_day": 25}  # don't spend a run on a company you applied to more recently than this
         base.update(_legacy(raw or {}) if not saved else {})
