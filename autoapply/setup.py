@@ -95,15 +95,6 @@ def base_resume(root: Path) -> Path | None:
     return next((d for d in docs if "resume" in d.stem.lower()), None)
 
 
-def _claude_json_signed_in(p: Path) -> bool:
-    """~/.claude.json is written the first time Claude Code starts, signed in or not; it names an account only after
-    /login (2026-11-22 install walk: a signed-out Run now made Setup say "signed in")."""
-    try:
-        return bool(json.loads(p.read_text()).get("oauthAccount"))
-    except (OSError, ValueError, AttributeError):
-        return False
-
-
 def agent_ready(prefs=None) -> dict:
     claude, codex = find_cli("claude"), find_cli("codex")
     if prefs is not None and prefs.data.get("daily_via") == "openrouter":
@@ -113,15 +104,21 @@ def agent_ready(prefs=None) -> dict:
         return {"done": has_cli and key, "claude": bool(claude), "codex": bool(codex), "who": [],
                 "note": ("runs on your OpenRouter key" if has_cli and key else
                          "OpenRouter picked, but no key yet" if has_cli else f"{cli} not installed")}
+    from .agentlogin import claude_login
     home = Path.home()
     # A long-lived token from `claude setup-token` in .env (CLAUDE_CODE_OAUTH_TOKEN) counts as signed in too.
-    claude_in = (bool(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")) or (home / ".claude" / ".credentials.json").exists()
-                 or _claude_json_signed_in(home / ".claude.json"))
+    # A browser sign-in whose refresh token has run out does not: the login file stays, but every call fails
+    # (2026-11-30: Setup said "signed in" while email sorting failed with "OAuth session expired").
+    login = claude_login(home)
+    claude_in = login["state"] in ("token", "ok", "expiring")
     codex_in = (home / ".codex" / "auth.json").exists()
     who = [n for n, ok in (("Claude Code", claude and claude_in), ("Codex", codex and codex_in)) if ok]
+    expired = bool(claude) and login["state"] == "expired"
     return {"done": bool(who), "claude": bool(claude), "codex": bool(codex), "who": who,
+            "claude_expired": expired,
             "note": f"{' and '.join(who)} signed in" if who else
-                    ("installed, not signed in yet" if claude or codex else "no agent CLI found")}
+                    ("Claude Code's sign-in ran out: paste a new token from claude setup-token" if expired else
+                     "installed, not signed in yet" if claude or codex else "no agent CLI found")}
 
 
 def _waiting_resume(settings):
