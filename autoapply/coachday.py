@@ -185,6 +185,8 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
     about, _ = oneshot.about_you(settings.root)
     ivs = [r for r in prep.interviews(db, settings.data_dir) if _day(r["latest"]) >= (today - timedelta(days=30)).isoformat()]
     plan = coach.plan_line(coach.plan(db, s["this_week_start"]))
+    from . import strategy as strat
+    mine = strat.load(settings)
     tv = goals.today_view(db, today)
     events = [{"day": fmt_day(datetime.strptime(_day(e["at"]), "%Y-%m-%d").date()), "kind": e["kind"],
                "company": next((j["company"] for j in [db.get(e["job_id"])] if j), "") if e["job_id"] else "",
@@ -199,6 +201,8 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
     screens = [{"job": r["job"]["id"], "company": r["job"]["company"], "title": r["job"]["title"],
                 "last_email": fmt_day(datetime.strptime(_day(r["latest"]), "%Y-%m-%d").date())} for r in ivs[:5]]
     head = [f"Today is {fmt_day(today)}.", "# About the person", about,
+            "# Their strategy", (strat.text(mine) + (f"\n(written {mine['updated']})" if mine.get("updated") else "")
+                                 if mine else "None written yet: suggest one in strategy.suggest."),
             "# Record", _fence("record", record), "# Events, last 30 days", _fence("events", events[:40]),
             "# Patterns (computed; use as given)", "\n".join(f"- {line}" for line in patterns(db, now)) or "- none yet",
             "# Open threads", _fence("threads", threads),
@@ -220,7 +224,7 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
             "nudges": {n["key"]: n for n in todo}, "recent_outreach": recent,
             "picks_per_day": Prefs(settings.data_dir, settings.raw).limits()["picks_per_day"],
             "jobs": {j["id"] for j in db.all()}, "screens": screens, "dismissed": dismissed_keys(db),
-            "names": vocab(db, ppl, about, plan, todo, now)}
+            "names": vocab(db, ppl, about, plan + " " + strat.text(mine), todo, now), "has_strategy": bool(mine)}
     return text, refs
 
 
@@ -316,7 +320,8 @@ def validate(reply: dict, refs: dict, digest_text: str, now: datetime) -> tuple[
         v = reply.get(key)
         return [x for x in v if isinstance(x, dict) or isinstance(x, str)] if isinstance(v, list) else []
 
-    clean = {"note": [], "picks": [], "skips": [], "outreach": [], "followups": [], "prep": [], "check": [], "week": {}, "later": []}
+    clean = {"note": [], "picks": [], "skips": [], "outreach": [], "followups": [], "prep": [], "check": [], "week": {}, "later": [],
+             "strategy": {}}
     clean["note"] = [t for t in (txt(x, "note") for x in items("note") if isinstance(x, str)) if t]
     cands = refs.get("candidates") or {}
     picked_cos: set[str] = set()
@@ -390,6 +395,16 @@ def validate(reply: dict, refs: dict, digest_text: str, now: datetime) -> tuple[
         t = txt(x.get("text"), "later")
         if t:
             clean["later"].append({"day": day, "text": t})
+    # Strategy: one line on how the record lines up with it, at most one change to try, and (only when the person has
+    # none) a suggested one. The person's own strategy is never changed here.
+    from . import strategy as _strat
+    st = reply.get("strategy") if isinstance(reply.get("strategy"), dict) else {}
+    out = {k: t for k in ("read", "adjust") if isinstance(st.get(k), str) and (t := txt(st[k], f"strategy {k}"))}
+    sug = st.get("suggest") if isinstance(st.get("suggest"), dict) and not refs.get("has_strategy") else {}
+    sug = {k: t for k in _strat.KEYS if isinstance(sug.get(k), str) and (t := txt(sug[k][:_strat.MAX_CHARS], f"strategy {k}"))}
+    if sug:
+        out["suggest"] = sug
+    clean["strategy"] = out
     return clean, dropped
 
 
@@ -662,7 +677,7 @@ def card(db, settings, day: date) -> dict | None:
     prep = [p | {"job": db.get(p["job"])} for p in row.get("prep") or [] if db.get(p["job"])]
     return {"note": row.get("note") or [], "picks": picks, "skips": skips, "prep": prep, "check": row.get("check") or [],
             "people": rows(db, settings, day), "followups": row.get("followups") or [],
-            "later": row.get("later") or [], "week": row.get("week") or {}}
+            "later": row.get("later") or [], "week": row.get("week") or {}, "strategy": row.get("strategy") or {}}
 
 
 def with_panel(panel: dict, card_: dict | None) -> dict:
