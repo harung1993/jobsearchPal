@@ -671,7 +671,10 @@ def make_app(settings, db: DB) -> FastAPI:
         suggested = None if wk_plan else coachday.suggested_totals(coach_card)
         wk_panel = goals.panel(db, now.date(), s["this_week"], s["dua_floor"], work_search(settings)[0])
         aim_rows, people_rows = coachday.page_rows(coach_card)
+        from . import strategy
         resp = page("plan.html", nav="coach", coach_card=coach_card, suggested=bool(suggested),
+                    strategy=strategy.load(settings), strategy_fields=strategy.FIELDS,
+                    strategy_saved=request.query_params.get("strategy") == "saved",
                     aim_rows=aim_rows, people_rows=people_rows, week_strip=wk_panel["strip"],
                     week_nums=coachday.week_numbers(db, now.date()), ws_label=work_search(settings)[0],
                     today_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",
@@ -749,6 +752,14 @@ def make_app(settings, db: DB) -> FastAPI:
         else:
             raise HTTPException(400)
         return RedirectResponse("/#today", status_code=303)
+
+    @app.post("/coach/strategy")
+    async def strategy_save(request: Request):
+        """Your strategy, in your words (strategy.py). The coach reads it each morning; it never writes it."""
+        from . import strategy
+        f = await request.form()
+        strategy.save(settings, {k: str(f.get(k) or "") for k in strategy.KEYS})
+        return RedirectResponse("/coach?strategy=saved#strategy", status_code=303)
 
     @app.post("/plan/note")
     def plan_note(week: str = Form(""), text: str = Form("")):

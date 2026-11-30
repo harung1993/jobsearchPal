@@ -1,4 +1,4 @@
-{# Your coach, direction A, refocused 2026-11-22 on strategy (where to aim, who can help, getting ready); replies and
+{# Imported by plan.html (macros focus and side). Your coach, direction A, refocused 2026-11-22 on strategy (where to aim, who can help, getting ready); replies and
    follow-ups stay in the dashboard's To do. Then then Worth checking and Skipped as quiet disclosure rows.
    One filled button on the page (the first Today row); everything else for a row lives in its More menu. #}
 {% set c = coach_card %}
@@ -7,8 +7,8 @@
 {% else %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M19 8v6M22 11h-6"/></svg>{% endif %}{% endmacro %}
 
 {% macro chev() %}<svg class="yc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>{% endmacro %}
-{% macro item(r) %}<div class="yc-item yc-{{ r.kind }}">
-  <span class="yc-ic" aria-hidden="true">{{ icon(r.kind) }}</span>
+{% macro item(r, n=0) %}<div class="yc-item yc-{{ r.kind }}">
+  <span class="yc-ic" aria-hidden="true">{% if n %}{{ n }}{% else %}{{ icon(r.kind) }}{% endif %}</span>
   <div class="yc-txt"><div class="yc-title">{{ r.title }}</div>{% if r.detail %}<div class="yc-detail">{{ r.detail }}</div>{% endif %}
    {% if r.person %}<details class="yc-edit"><summary>Edit the note{% if not r.person.email %} or add their address{% endif %}</summary>
     <form method="post" action="/outreach/{{ r.person.key }}" class="yc-form"><input type="hidden" name="action" value="save">
@@ -27,22 +27,25 @@
   </div>
  </div>{% endmacro %}
 
-{% if c %}<div class="yc-pair">
-<section class="yc-sec" id="coach" aria-labelledby="yc-aim-h">
- <h2 id="yc-aim-h">Where to aim</h2>
- {% if aim_rows %}<div class="yc-card yc-list">{% for r in aim_rows %}{{ item(r) }}{% endfor %}</div>
- {% else %}<p class="yc-empty">No new roles stood out today. The coach looks again tomorrow morning.</p>{% endif %}
-</section>
-
-<section class="yc-sec" aria-labelledby="yc-people-h">
- <h2 id="yc-people-h">People who can help</h2>
- {% if people_rows %}<p class="yc-detail">Each note is drafted for you. You send it from your own email; nothing goes out on its own.</p>
- <div class="yc-card yc-list">{% for r in people_rows %}{{ item(r) }}{% endfor %}</div>
+{# Redesign 2026-11-30: one full-width "Today's focus" list (roles to apply to, then people to reach, numbered in the
+   coach's order), then two columns: your strategy on the left (plan.html), what's coming up and the quiet extras on the
+   right. #}
+{% macro focus(c, aim_rows, people_rows) %}
+<section class="yc-sec" id="coach" aria-labelledby="yc-focus-h">
+ <div class="yc-sec-head"><h2 id="yc-focus-h">Today's focus</h2>
+  <span class="yc-n">{{ (aim_rows + people_rows)|length }} thing{{ '' if (aim_rows + people_rows)|length == 1 else 's' }}, in order</span></div>
+ <div class="yc-card yc-list yc-focus">
+ {% if aim_rows %}<div class="yc-group" id="yc-aim-h">Where to aim</div>{% for r in aim_rows %}{{ item(r, loop.index) }}{% endfor %}
+ {% else %}<div class="yc-group">Where to aim</div><p class="yc-empty">No new roles stood out today. The coach looks again tomorrow morning.</p>{% endif %}
+ <div class="yc-group" id="yc-people-h">People who can help</div>
+ {% if people_rows %}{% for r in people_rows %}{{ item(r, aim_rows|length + loop.index) }}{% endfor %}
+  <p class="yc-foot">Each note is drafted for you. You send it from your own email; nothing goes out on its own.</p>
  {% else %}<p class="yc-empty">Referrals open more doors than applications alone. <a href="/dua#people">Add people you know</a> at companies you'd like to work for, and the coach will suggest who to ask and draft the note.</p>{% endif %}
+ </div>
 </section>
-</div>
+{% endmacro %}
 
-{% if (c.later or c.prep) or (c.check or c.skips) %}<div class="yc-pair">
+{% macro side(c) %}
 {% if c.later or c.prep %}<section class="yc-sec" aria-labelledby="yc-ready-h">
  <h2 id="yc-ready-h">Getting ready</h2>
  <div class="yc-card yc-ready">
@@ -61,4 +64,4 @@
    <form method="post" action="/coach/undo-skip/{{ sk.id|urlencode }}"><button class="yc-link">Undo</button></form></li>{% endfor %}</ul></details>{% endif %}
  </div>
 </section>{% endif %}
-</div>{% endif %}{% endif %}
+{% endmacro %}
