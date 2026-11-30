@@ -73,6 +73,9 @@ class Prefs:
                 "picks_per_day": 2, "prep_enabled": True, "prep_per_day": 2, "drafts_enabled": True,
                 "drafts_per_day": 5, "monthly_api_budget": 5.0,
                 "reapply_after_days": 90,
+                # Fresh roles (fresh.py): only rank roles posted in the last N hours (0 = any time), skip roles over an
+                # applicant cap where a source shows the count (0 = no cap), and lift roles with few applicants.
+                "fresh_hours": 0, "max_applicants": 0, "favor_few_applicants": True,
                 # Optional AI skill matching (skills.py). Off by default: it spends tokens on every role it reads.
                 "skills_enabled": False, "skills_via": "openrouter", "skills_model": "", "skills_per_day": 25}  # don't spend a run on a company you applied to more recently than this
         base.update(_legacy(raw or {}) if not saved else {})

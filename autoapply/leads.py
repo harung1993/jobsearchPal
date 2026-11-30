@@ -15,7 +15,8 @@ from . import alerts
 
 NOISE = re.compile(r"actively hiring|connection|alumni|apply with|easy apply|promoted|your job alert|^hi\b|^hello\b|"
                    r"work setting:|^new\b.*\bjobs?\b|matches your|be an early applicant|^view job|^apply now|^\W*$|"
-                   r"easily apply|responsive employer|urgently hiring|^jobs are based on|^salaries estimated", re.I)
+                   r"easily apply|responsive employer|urgently hiring|^jobs are based on|^salaries estimated|"
+                   r"\bago$|just posted|\bapplicants?\b", re.I)  # age and applicant lines (fresh.py reads them)
 SEPARATOR = re.compile(r"^-{5,}$|^_{5,}$|^={5,}$")
 VIEW = re.compile(r"^(?:view job|view this job|see job|apply now)\s*:?\s*(https?://\S+)", re.I)
 # Indeed's multi-job digest: no label, just the job's tracking link on its own line under each block.
@@ -60,8 +61,11 @@ def _is_linkedin(url: str) -> bool:
     return host == "linkedin.com" or host.endswith(".linkedin.com")
 
 
-def parse(text: str) -> list[dict]:
-    """Jobs from an alert's plain text: the short lines just above each "View job: <url>"."""
+def parse(text: str, now: datetime | None = None) -> list[dict]:
+    """Jobs from an alert's plain text: the short lines just above each "View job: <url>". Each also gets posted_at
+    ("2 days ago", "Just posted", counted back from `now`, the email's time) and applicants ("Be an early applicant",
+    "37 applicants") when the alert shows them; None when it doesn't."""
+    from .fresh import age_from_text, applicants_from_text, stamp
     lines = [l.strip() for l in (text or "").splitlines()]
     out = []
     for i, line in enumerate(lines):
@@ -82,8 +86,11 @@ def parse(text: str) -> list[dict]:
         if " - " in company and (not location or BARE.match(line)):  # Indeed: "Company - Location"
             company, location = (x.strip() for x in company.split(" - ", 1))
         url = m.group(1).split("?")[0] if _is_linkedin(m.group(1)) else m.group(1)
+        raw = "\n".join(block)
+        when = age_from_text(raw, now)
         out.append({"title": title[:200], "company": company[:120], "location": location[:120],
-                    "salary": salary[:80], "url": url[:1000]})
+                    "salary": salary[:80], "url": url[:1000], "posted_at": stamp(when) if when else "",
+                    "applicants": applicants_from_text(raw)})
     return out
 
 
@@ -100,6 +107,11 @@ def ensure(db):
     # alone no longer does (the free company-board lookup, resolve(), still tries starred leads first).
     if "want_lookup" not in have:
         db.conn.execute("alter table leads add column want_lookup integer default 0")
+    # posted_at, applicants (11/30): when the alert or pasted post says it went up, and how many applied (fresh.py).
+    if "posted_at" not in have:
+        db.conn.execute("alter table leads add column posted_at text")
+    if "applicants" not in have:
+        db.conn.execute("alter table leads add column applicants integer")
 
 
 def save(db, found: list[dict], source: str, when: datetime, search: dict, terms: set) -> int:
@@ -115,13 +127,18 @@ def save(db, found: list[dict], source: str, when: datetime, search: dict, terms
         row = db.conn.execute("select seen, source from leads where key = ?", (k,)).fetchone()
         if row:
             srcs = sorted(set(filter(None, (row["source"] or "").split(", "))) | {source})
+            # the newest alert's applicant count wins; the posting date is the earliest one seen
             db.conn.execute("update leads set seen = seen + 1, last_seen = max(last_seen, ?), source = ?, "
-                            "salary = coalesce(nullif(salary, ''), ?) where key = ?", (at, ", ".join(srcs), j["salary"], k))
+                            "salary = coalesce(nullif(salary, ''), ?), applicants = coalesce(?, applicants), "
+                            "posted_at = coalesce(posted_at, nullif(?, '')) where key = ?",
+                            (at, ", ".join(srcs), j["salary"], j.get("applicants"), j.get("posted_at") or "", k))
             continue
-        s = score({"title": j["title"], "description": "", "found_at": at}, search, terms, now=when)
-        db.conn.execute("insert into leads (key, title, company, location, salary, url, source, first_seen, last_seen, score) "
-                        "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (k, j["title"], j["company"], j["location"], j["salary"], j["url"], source, at, at, round(s, 2)))
+        s = score({"title": j["title"], "description": "", "found_at": at, "posted_at": j.get("posted_at"),
+                   "applicants": j.get("applicants")}, search, terms, now=when)
+        db.conn.execute("insert into leads (key, title, company, location, salary, url, source, first_seen, last_seen, score, "
+                        "posted_at, applicants) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (k, j["title"], j["company"], j["location"], j["salary"], j["url"], source, at, at, round(s, 2),
+                         j.get("posted_at") or None, j.get("applicants")))
         new += 1
     db.conn.commit()
     return new
@@ -151,7 +168,8 @@ def sync(db, settings, days: int = 3) -> dict:
     senders = settings.raw.get("alert_senders") or alerts.DEFAULT_SENDERS
     emails = jobs = new = 0
     for _, _, addr, _, when, text, raw in alerts.messages(days, senders):
-        found = parse(plain_text(raw)) or parse(text)
+        local = when.astimezone().replace(tzinfo=None) if when.tzinfo else when
+        found = parse(plain_text(raw), local) or parse(text, local)
         emails += 1
         jobs += len(found)
         new += save(db, found, source_of(addr), when.replace(tzinfo=None) if when.tzinfo else when, search, terms)
@@ -179,7 +197,8 @@ def explain_scores(rows: list[dict], settings):
         except ValueError:
             when = None
         parts = score_parts({"title": r.get("title"), "description": r.get("description") or "",
-                             "found_at": r.get("first_seen")}, search, terms, now=when)
+                             "found_at": r.get("first_seen"), "posted_at": r.get("posted_at"),
+                             "applicants": r.get("applicants")}, search, terms, now=when)
         now_total = round(sum(p for _, p in parts), 1)
         r["score_why"] = parts
         r["score_note"] = "" if abs(now_total - round(r.get("score") or 0, 1)) < 0.05 else \
@@ -216,6 +235,10 @@ def add_pasted(db, settings, fields: dict, now: datetime | None = None) -> dict:
         raise ValueError("A company and a role title are needed.")
     k = key(f["company"], f["title"])
     at = (now or datetime.now()).strftime("%Y-%m-%d %H:%M")
+    from .fresh import age_from_text, applicants_from_text, stamp
+    head = f["description"][:600]  # a LinkedIn post starts "Boston, MA · Reposted 2 days ago · Over 100 applicants"
+    when = age_from_text(head, now or datetime.now())
+    posted_at, n_applied = (stamp(when) if when else None), applicants_from_text(head)
     row = get(db, k)
     if not row:  # a lead you already have opens as it is, even once you prepped or applied to it
         days = int(Prefs(settings.data_dir, settings.raw).data.get("reapply_after_days", 90) or 0)
@@ -227,16 +250,18 @@ def add_pasted(db, settings, fields: dict, now: datetime | None = None) -> dict:
         db.conn.execute("update leads set source = ?, last_seen = max(coalesce(last_seen, ''), ?), "
                         "description = coalesce(nullif(description, ''), ?), work_setting = coalesce(nullif(work_setting, ''), ?), "
                         "salary = coalesce(nullif(salary, ''), ?), location = coalesce(nullif(location, ''), ?), "
-                        "url = coalesce(nullif(url, ''), ?) where key = ?",
-                        (", ".join(srcs), at, f["description"], f["work_setting"], f["pay"], f["location"], f["url"], k))
+                        "url = coalesce(nullif(url, ''), ?), posted_at = coalesce(posted_at, ?), "
+                        "applicants = coalesce(?, applicants) where key = ?",
+                        (", ".join(srcs), at, f["description"], f["work_setting"], f["pay"], f["location"], f["url"],
+                         posted_at, n_applied, k))
         db.conn.commit()
         return {"key": k, "result": "updated", "why": ""}
-    s = score({"title": f["title"], "description": f["description"], "found_at": at},
-              settings.raw.get("search") or {}, profile_terms(settings.root), now=now or datetime.now())
+    s = score({"title": f["title"], "description": f["description"], "found_at": at, "posted_at": posted_at,
+               "applicants": n_applied}, settings.raw.get("search") or {}, profile_terms(settings.root), now=now or datetime.now())
     db.conn.execute("insert into leads (key, title, company, location, salary, url, source, first_seen, last_seen, score, "
-                    "description, work_setting) values (?, ?, ?, ?, ?, ?, 'pasted', ?, ?, ?, ?, ?)",
+                    "description, work_setting, posted_at, applicants) values (?, ?, ?, ?, ?, ?, 'pasted', ?, ?, ?, ?, ?, ?, ?)",
                     (k, f["title"], f["company"], f["location"], f["pay"], f["url"], at, at, round(s, 2),
-                     f["description"], f["work_setting"]))
+                     f["description"], f["work_setting"], posted_at, n_applied))
     db.conn.commit()
     return {"key": k, "result": "added", "why": ""}
 
@@ -263,7 +288,8 @@ def from_paste(db, k: str) -> str | None:
     jid = "manual:" + hashlib.sha1(k.encode()).hexdigest()[:10]
     url = _web(r.get("apply_url") or r.get("url") or "")
     db.upsert_job({"id": jid, "ats": "manual", "company": r["company"], "title": r["title"], "location": r["location"] or "",
-                   "url": url, "apply_url": url, "description": r["description"]})
+                   "url": url, "apply_url": url, "description": r["description"], "posted_at": r.get("posted_at"),
+                   "applicants": r.get("applicants")})
     if r.get("salary") and not (db.get(jid) or {}).get("pay"):
         db.update(jid, pay=r["salary"])
     st = TRACKED.get(db.get(jid)["status"], "tracked")
@@ -357,6 +383,8 @@ def resolve(db, settings, limit: int = 30, fetchers: dict | None = None, now: da
         if best and same_title(r["title"], best["title"]) >= 0.75:
             job = {k: ("" if v is None else v) for k, v in best.items()}
             job["company"] = r["company"]  # the board only knows its slug
+            if r["applicants"] is not None:  # only the alert knew how many applied; the board doesn't say
+                job["applicants"] = r["applicants"]
             db.upsert_job(job)  # already tracked from a watched board: keeps that job and its status
             st = TRACKED.get(db.get(job["id"])["status"], "tracked")
             db.conn.execute("update leads set job_id = ?, apply_url = ?, status = case when status = 'starred' and ? = 'tracked' "
