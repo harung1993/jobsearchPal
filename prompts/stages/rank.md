@@ -18,6 +18,8 @@ Already done before you started: email sync and `autoapply find` (new roles from
 {{DISCOVER}}
 4. Pick the best N by fit (against materials/ and CLAUDE.local.md), then freshness and fewer applicants (a candidate's
    `posted_at` and `applicants` fields, where the source gave them), then pay; at most one role per company.
+   Company sites first: pick a role from the company's own careers site (any ats but "feed") over one you'd still have to
+   find there, and for a feed or alert role, find it on the company's site before picking it; if it isn't there, skip it.
    Levels: when config.yaml lists `search.levels`, every level there is equally wanted. A mid-level title ("Data
    Engineer", no Senior) is not a weaker fit than a senior one, and a lower posted range alone is no reason to skip it.
    Fit decides, never the weekly work-search number: don't pick a weak fit to make up a count. Fewer, better applications
