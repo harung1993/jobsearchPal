@@ -700,6 +700,43 @@ def week_numbers(db, today: date) -> dict:
     return {"sent": sent, "replies": replies}
 
 
+def job_tags(j: dict) -> list[tuple[str, str]]:
+    """(text, tone) chips for a role on Your coach: how fresh, how crowded, where it lives. tone: good or plain."""
+    from . import fresh
+    tags: list[tuple[str, str]] = []
+    if j.get("posted_at"):
+        h = fresh.age_hours(j)
+        tags.append(("Posted " + fresh.age_label(j), "good" if h is not None and h <= 48 else "plain"))
+    crowd = fresh.competition(j.get("applicants"))
+    if crowd:
+        tags.append((fresh.applicants_label(j["applicants"]).capitalize(), "good" if crowd == "low" else "plain"))
+    if j.get("ats") and j["ats"] != "feed":
+        tags.append(("Company site", "plain"))
+    if j.get("location"):
+        tags.append((str(j["location"])[:40], "plain"))
+    return tags
+
+
+def week_bars(today_goals: dict | None) -> list[dict]:
+    """This week's goals against what's done so far, for the Your coach side card. Times are minutes."""
+    from .goals import GOALS, LABELS, TIMED
+    if not today_goals:
+        return []
+    goal, did = today_goals.get("goals") or {}, today_goals.get("week_so_far") or {}
+
+    def fmt(g, n):
+        if g not in TIMED:
+            return str(int(n))
+        return f"{n // 60} h" if n % 60 == 0 else (f"{n} min" if n < 60 else f"{n / 60:.1f} h")
+    out = []
+    for g in GOALS:
+        n = int(goal.get(g) or 0)
+        if n > 0:
+            d = int(did.get(g) or 0)
+            out.append({"label": LABELS[g], "text": f"{fmt(g, d)} of {fmt(g, n)}", "pct": max(3, min(100, round(100 * d / n)))})
+    return out
+
+
 def page_rows(card_: dict | None) -> tuple[list[dict], list[dict]]:
     """(where to aim, people who can help) for the Your coach page. Replies and follow-ups are not here: they stay in
     the dashboard's To do (2026-11-22). Each row has one action and a More menu; the page's first row is its one filled
@@ -709,9 +746,10 @@ def page_rows(card_: dict | None) -> tuple[list[dict], list[dict]]:
     for p in (card_ or {}).get("picks") or []:
         j = p.get("job") or {}
         aim.append({"kind": "apply", "title": f"{j.get('company', '')} · {j.get('title', '')}",
-                    "detail": f"Lead with {p['angle']}" if p.get("angle") else (p.get("why") or ""),
+                    "detail": f"Lead with {p['angle']}." if p.get("angle") else (p.get("why") or ""),
                     "label": "Review", "href": f"/job/{quote(p['id'], safe='')}", "external": False,
-                    "who": j.get("company", "")})
+                    "who": j.get("company", ""), "tags": job_tags(j),
+                    "sub": "apply by hand" if p.get("by_hand") else "ready to review" if j.get("status") == "filled" else ""})
     people: list[dict] = []
     for o in (card_ or {}).get("people") or []:
         detail = o.get("why") or ""
