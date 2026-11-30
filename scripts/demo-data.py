@@ -128,5 +128,14 @@ db.conn.execute("insert or replace into coach_day (day, json) values (?, ?)", (n
     "outreach": [], "followups": [], "prep": [],
     "check": ["Fennel doesn't say which time zones it hires in. Confirm before applying."],
     "week": {"apps": 4, "reach": 120, "prep": 60, "learn": 0, "why": "Your replies came from Analytics Engineer roles, so four of those, plus time to reach people there."},
-    "later": [{"day": coach_days[min(6, today_i + 2)], "text": "Check in on your Fennel application if there's no reply."}] if today_i < 5 else []})))
+    "later": [{"day": coach_days[min(6, today_i + 2)], "text": "Check in on your Fennel application if there's no reply."}] if today_i < 5 else [],
+    "strategy": {"read": "Your replies came from Analytics Engineer roles where you reached someone first, which is your plan working.",
+                 "adjust": "Two of this week's applications had no note to anyone; try one note per application."}})))
 db.conn.commit()
+from autoapply import strategy  # the person's own strategy (Your coach page), fictional
+from autoapply.config import Settings
+strategy.save(Settings(root=root, raw={"data_dir": "data"}, profile={}), {
+    "aim": "Senior analytics engineer roles at remote-first companies, mid-size and up",
+    "edge": "I own a dbt and Snowflake stack end to end and turn it into numbers finance teams trust",
+    "channels": "Roles posted in the last 48 hours, and a note to someone on the team before I apply",
+    "not_now": "On-site roles and staff titles that want 10 years of management"})

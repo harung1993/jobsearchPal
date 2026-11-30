@@ -4,28 +4,54 @@
 {% import "_goals.html" as g %}{{ g.goals_css() }}
 {% set c = coach_card %}
 <div class="yc">
-<header class="yc-head"><div class="yc-date">{{ today_label }}</div><h1>Your coach</h1></header>
-
-<div class="yc-top{{ ' solo' if not (c and c.note) }}">
-{% if c and c.note %}<section class="yc-card yc-note" aria-label="The coach's note">
- <p class="yc-next">{{ c.note[0] }}</p>
- {% for line in c.note[1:] %}<p class="yc-line">{{ line }}</p>{% endfor %}
-</section>{% endif %}
-
-<section class="yc-card yc-week" aria-labelledby="yc-week-h">
- {{ g.strip(week_strip) }}
- <div class="yc-week-txt">
+{% import "_coach.html" as yc with context %}
+{# Redesign 2026-11-30: a hero with the coach's one shift and this week's numbers; Today's focus as one ordered list;
+   then your strategy beside what's coming up; the week's plan folded at the bottom. #}
+<header class="yc-card yc-hero" aria-label="The coach's note">
+ <div class="yc-hero-txt">
+  <div class="yc-date">{{ today_label }} · Your coach</div>
+  {% if c and c.note %}<h1 class="yc-next">{{ c.note[0] }}</h1>
+  {% for line in c.note[1:] %}<p class="yc-line">{{ line }}</p>{% endfor %}
+  {% else %}<h1 class="yc-h1">Your coach</h1><p class="yc-line">Each morning after the daily run, the coach writes here: where to aim, who can help, and how your strategy is going.</p>{% endif %}
+ </div>
+ <section class="yc-week" aria-labelledby="yc-week-h">
   <h2 id="yc-week-h">This week</h2>
+  {{ g.strip(week_strip) }}
   <div class="yc-nums">
    <div><div class="yc-num"><span data-count="{{ week_nums.sent }}">{{ week_nums.sent }}</span></div><div class="yc-lbl">application{{ '' if week_nums.sent == 1 else 's' }} sent</div></div>
    <div><div class="yc-num"><span data-count="{{ week_nums.replies }}">{{ week_nums.replies }}</span></div><div class="yc-lbl">repl{{ 'y' if week_nums.replies == 1 else 'ies' }}</div></div>
    {% if s.dua_floor %}<div><div class="yc-num"><span data-count="{{ s.this_week }}">{{ s.this_week }}</span> <span class="yc-of">of {{ s.dua_floor }}</span></div><div class="yc-lbl">{{ ws_label|lower_words }}{{ ', covered' if s.this_week >= s.dua_floor }}</div></div>{% endif %}
   </div>
- </div>
-</section>
-</div>
+ </section>
+</header>
 
-{% include "_coach.html" %}
+{% if c %}{{ yc.focus(c, aim_rows, people_rows) }}{% endif %}
+
+<div class="yc-cols{{ ' solo' if not (c and (c.later or c.prep or c.check or c.skips)) }}">
+{% set st = (c.strategy if c else {}) or {} %}{% set sug = st.suggest or {} %}
+<section class="yc-card yc-strat" id="strategy" aria-labelledby="yc-strat-h">
+ <div class="yc-strat-head"><h2 id="yc-strat-h">Your strategy</h2>
+  {% if strategy.updated %}<span class="yc-n">written {{ strategy.updated }}</span>{% endif %}
+  {% if strategy_saved %}<span class="yc-tag" role="status">Saved</span>{% endif %}</div>
+ {% if strategy %}
+ <dl class="yc-strat-list">{% for k, label, hint in strategy_fields if strategy[k] %}<div><dt>{{ label }}</dt><dd>{{ strategy[k] }}</dd></div>{% endfor %}</dl>
+ {% elif sug %}
+ <p class="ink2 yc-strat-why">Here's a strategy from your record and notes. Change anything and it's yours. Nothing is saved until you press Use this.</p>
+ {% else %}
+ <p class="ink2 yc-strat-why">A few lines on where you're aiming and how you'll get in. The coach reads it each morning and keeps its picks, outreach and note on it.</p>
+ {% endif %}
+ {% if st.read or st.adjust %}<div class="yc-strat-coach">
+  {% if st.read %}<p><b>How it's going:</b> {{ st.read }}</p>{% endif %}
+  {% if st.adjust %}<p><b>One thing to try:</b> {{ st.adjust }}</p>{% endif %}</div>{% endif %}
+ <details class="yc-edit"{% if not strategy %} open{% endif %}><summary>{{ 'Edit' if strategy else ('Look it over' if sug else 'Write yours') }}</summary>
+  <form method="post" action="/coach/strategy" class="yc-form">
+   {% for k, label, hint in strategy_fields %}<label class="fld"><span>{{ label }}</span>
+    <textarea name="{{ k }}" rows="2" maxlength="400" placeholder="{{ hint }}">{{ strategy[k] if strategy else (sug[k] or '') }}</textarea></label>{% endfor %}
+   <div><button class="yc-btn">{{ 'Save' if strategy else ('Use this' if sug else 'Save') }}</button></div>
+  </form></details>
+</section>
+{% if c and (c.later or c.prep or c.check or c.skips) %}<div class="yc-side">{{ yc.side(c) }}</div>{% endif %}
+</div>
 
 {% set plan_summary = g_summary|replace('Goals: ', '') if plan else ('a suggested week to look at' if suggested else 'none yet, and that\'s fine') %}
 <details class="yc-card yc-plancard" id="plan"{% if planned or lookback or suggested or (plan_open and not c) %} open{% endif %}>
@@ -52,20 +78,28 @@
 
 <style>
 .yc{display:flex;flex-direction:column;gap:24px}
-.yc-top,.yc-pair{display:grid;gap:24px;align-items:start}.yc-top.solo{grid-template-columns:1fr!important}
-@media (min-width:1100px){.yc-top{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr)}.yc-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
- .yc-top{align-items:stretch}.yc-top .yc-week{flex-direction:column;align-items:flex-start;justify-content:center;gap:20px}.yc-top .yc-week-txt{flex:none}.yc-top .yc-note{justify-content:center}
- .yc-pair .yc-item{grid-template-columns:36px minmax(0,1fr)}.yc-pair .yc-acts{grid-column:2;justify-content:flex-start}}
-.yc-head{display:flex;flex-direction:column;gap:6px}.yc-head h1{margin:0;font-size:28px;font-weight:700;line-height:1.2;text-wrap:balance}
+.yc-hero{padding:28px 32px;display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+.yc-hero-txt{display:flex;flex-direction:column;gap:10px;min-width:0}
+.yc-h1{margin:0;font-size:28px;font-weight:700;line-height:1.2}
+.yc-cols{display:grid;gap:24px;align-items:start}
+.yc-side{display:flex;flex-direction:column;gap:24px}
+@media (min-width:1000px){.yc-hero{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .yc-hero .yc-week{border-left:1px solid var(--line);padding-left:28px}
+ .yc-cols{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}.yc-cols.solo{grid-template-columns:1fr}}
+.yc-sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yc-sec-head .yc-n{font-size:14px}
+.yc-group{padding:14px 24px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);border-top:1px solid var(--line)}
+.yc-group:first-child{border-top:0}
+.yc-group+.yc-item{border-top:0}
+.yc-focus .yc-ic{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.yc-foot{margin:0;padding:0 24px 16px 76px;font-size:13px;color:var(--ink-3)}
+.yc-focus .yc-empty{margin:0;padding:8px 24px 18px;font-size:14px;color:var(--ink-2)}
 .yc-date{font-size:13px;color:var(--ink-3)}
 .yc-card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
-.yc-note{padding:28px 32px;display:flex;flex-direction:column;gap:12px}
-.yc-next{margin:0;font-size:22px;font-weight:600;line-height:1.35;text-wrap:balance}
+.yc-next{margin:0;font-size:24px;font-weight:700;line-height:1.3;text-wrap:balance;max-width:40ch}
 .yc-line{margin:0;font-size:16px;line-height:1.55;color:var(--ink-2);max-width:62ch;text-wrap:pretty}
-.yc-week{padding:24px 32px;display:flex;gap:32px;align-items:center;flex-wrap:wrap}
+.yc-week{display:flex;flex-direction:column;gap:12px}
 .yc-week .g-strip{margin:0;max-width:none;width:auto;grid-template-columns:repeat(7,28px);gap:6px;flex:none}
 .yc-week .g-col{height:44px;border-radius:8px}
-.yc-week-txt{display:flex;flex-direction:column;gap:10px;flex:1 1 280px;min-width:0}
 .yc h2{margin:0;font-size:18px;font-weight:600;line-height:1.3}
 .yc-nums{display:flex;gap:28px;flex-wrap:wrap}
 .yc-num{font-size:28px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.yc-of{font-size:16px;font-weight:400;color:var(--ink-3)}
@@ -106,10 +140,20 @@ details[open]>summary>.yc-chev{transform:rotate(180deg)}
 .yc-skips{list-style:none;padding-left:24px}.yc-skips li{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
 .yc-link{border:0;background:none;padding:0;font-size:14px;font-weight:600;color:var(--accent-ink);cursor:pointer;flex:none}
 .yc-n{color:var(--ink-3)}
+.yc-strat{padding:24px 32px;display:flex;flex-direction:column;gap:12px}
+.yc-strat-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yc-strat-head .yc-n{font-size:13px}
+.yc-strat-list{margin:0;display:grid;gap:14px}.yc-strat-list div{display:flex;flex-direction:column;gap:2px}
+.yc-strat-list dt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}.yc-strat-list dd{margin:0;font-size:16px;line-height:1.5;max-width:66ch}
+.yc-strat-why{margin:0;max-width:66ch}
+.yc-strat-coach{border-left:3px solid var(--accent);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:6px}
+.yc-strat-coach p{margin:0;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.yc-strat textarea{width:100%}
+@media (max-width:640px){.yc-strat{padding:20px}}
 .yc-plancard>summary{border-radius:12px}.yc-plancard[open]>summary{border-bottom:1px solid var(--line);border-radius:12px 12px 0 0}
 .yc-plan-h{font-weight:600}.yc-plancard .yc-n{font-weight:400;font-size:14px}
 .yc-plan{display:flex;flex-direction:column;gap:16px;padding:20px 24px 24px}.yc-plan .plan-why{max-width:66ch}.yc-plan h3{margin:0 0 6px;font-size:18px;font-weight:600}
-@media (max-width:640px){.yc-note{padding:20px}.yc-next{font-size:18px}.yc-week{padding:20px;gap:20px}.yc-week .g-strip{width:100%;grid-template-columns:repeat(7,minmax(0,1fr))}
+@media (max-width:640px){.yc-hero{padding:20px}.yc-next{font-size:20px}.yc-week .g-strip{width:100%;grid-template-columns:repeat(7,minmax(0,1fr))}
+ .yc-foot{padding-left:16px}
  .yc-item{grid-template-columns:36px minmax(0,1fr);padding:16px}.yc-acts{grid-column:2;justify-content:flex-start}}
 @media (prefers-reduced-motion:reduce){.yc-btn,.yc-chev{transition:none}}
 </style>

@@ -215,7 +215,7 @@ def test_coach_page_shows_note_today_and_later(env):
     db.conn.commit()
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/coach").text
-    assert "<h1>Your coach</h1>" in html and 'aria-current="page"' in html
+    assert "Your coach</div>" in html and 'aria-current="page"' in html  # the hero's date line names the page
     assert html.index("Priya Rao wrote back") < html.index(">Where to aim<") < html.index(">Getting ready<")
     assert "Thank Priya Rao after your screen." in html and "Dana Wu" in html
     assert "Your coach</span>" in html  # the side nav label
@@ -326,14 +326,54 @@ def test_people_section_invites_contacts_when_empty(env):
     assert 'href="/dua#people"' in sec[:1500]
 
 
-def test_wide_layout_pairs_sections(env):
+def test_layout_hero_focus_then_strategy_beside_side(env):
+    """Redesign 2026-11-30: hero (note + week), Today's focus numbered in order, then strategy beside the extras."""
     from datetime import date
     s, db = env
-    _coach_row(db)
+    _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/coach").text
-    assert 'class="yc-top"' in html and 'class="yc-pair"' in html
+    assert 'class="yc-card yc-hero"' in html and 'class="yc-cols"' in html and 'class="yc-side"' in html
+    marks = ['class="yc-next"', ">Today's focus<", ">Where to aim<", ">People who can help<", ">Your strategy<",
+             ">Getting ready<", ">Your plan for the week"]
+    at = [html.index(m) for m in marks]
+    assert at == sorted(at), dict(zip(marks, at))
+    focus = html[html.index(">Today's focus<"):html.index(">Your strategy<")]
+    assert '<span class="yc-ic" aria-hidden="true">1</span>' in focus
     assert ".yc{max-width:880px" not in html
+
+
+def test_strategy_saved_shown_and_fed_to_the_coach(env):
+    from autoapply import strategy
+    s, db = env
+    c = _client(s, db)
+    html = c.get("/coach").text
+    assert ">Your strategy<" in html and "Write yours" in html
+    r = c.post("/coach/strategy", data={"aim": "Senior analytics engineer, remote", "channels": "Referrals first",
+                                        "edge": "", "not_now": ""}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("#strategy")
+    assert strategy.load(s)["aim"] == "Senior analytics engineer, remote"
+    html = c.get("/coach?strategy=saved").text
+    assert "Referrals first" in html and ">Saved<" in html and ">Edit<" in html
+    text, refs = coachday.digest(db, s, NOW)
+    assert "# Their strategy" in text and "Referrals first" in text and refs["has_strategy"]
+    c.post("/coach/strategy", data={k: "" for k in strategy.KEYS})  # all blank clears it
+    assert strategy.load(s) == {}
+
+
+def test_strategy_read_adjust_and_suggest_are_checked(env):
+    s, db = env
+    text, refs = coachday.digest(db, s, NOW)
+    assert "None written yet" in text and not refs["has_strategy"]
+    reply = {"strategy": {"read": "Your applications are steady.", "adjust": "Reach 99 people at Zorblax.",
+                          "suggest": {"aim": "Senior analytics engineer roles", "edge": "", "bogus": "x"}}}
+    clean, dropped = coachday.validate(reply, refs, text, NOW)
+    st = clean["strategy"]
+    assert st["read"] == "Your applications are steady."
+    assert "adjust" not in st and any("strategy adjust" in d for d in dropped)  # an invented number and name
+    assert st["suggest"] == {"aim": "Senior analytics engineer roles"}
+    refs["has_strategy"] = True  # never suggest over the person's own
+    assert "suggest" not in coachday.validate(reply, refs, text, NOW)[0]["strategy"]
 
 
 
