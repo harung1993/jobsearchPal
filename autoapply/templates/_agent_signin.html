@@ -4,7 +4,7 @@
   {% if not agent_login.claude %}<small class="muted">Claude Code isn't installed here.</small>
   {% elif agent_login.token_env %}<small class="muted">Signed in with a token from <code>.env</code> ({{ agent_login.token }}).</small>
   {% else %}
-  <form method="post" action="/setup/claude-token">
+  <form method="post" action="/setup/claude-token" style="display:grid;gap:10px;margin:6px 0">
    <input type="hidden" name="back" value="{{ back }}">{% if back == "welcome" %}<input type="hidden" name="wizard" value="4">{% endif %}
    <ol class="muted" style="font-size:14px;padding-left:18px;margin:6px 0">
     {% if back == "welcome" %}<li>No Claude Code yet? On your Mac or Linux laptop, open Terminal and run <code>curl -fsSL https://claude.ai/install.sh | bash</code> (Windows: see <a href="https://docs.claude.com/en/docs/claude-code/setup" target="_blank" rel="noopener">the install guide</a>).</li>{% endif %}
@@ -12,8 +12,8 @@
     <li>Paste the token it prints here. It's checked with one tiny call, then every run uses it.</li></ol>
    <label class="fld"><span>Token{% if agent_login.token_saved %} ({{ agent_login.token }}){% endif %}</span>
     <input type="password" name="token" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
-   <div class="row"><button type="submit">{{ 'Replace token' if agent_login.token_saved else 'Save and check' }}</button>
-    {% if agent_login.token_saved %}<button type="submit" name="action" value="forget" class="ghost">Remove</button>{% endif %}</div>
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="btn primary">{{ 'Replace token' if agent_login.token_saved else 'Save and check' }}</button>
+    {% if agent_login.token_saved %}<button type="submit" name="action" value="forget" class="btn ghost">Remove</button>{% endif %}</div>
   </form>
   <small class="muted">Or in a terminal on the server: <code>docker compose run --rm web claude</code>, then <code>/login</code>.</small>
   {% endif %}</div>
@@ -26,8 +26,8 @@
     <p style="margin:6px 0">Code: <b class="cx-code" style="font-size:20px;letter-spacing:.08em"></b></p>
     <small class="muted cx-note">Waiting for you to finish in the browser...</small></div>
    <pre class="cx-lines muted" hidden style="font-size:12px;white-space:pre-wrap"></pre>
-   <div class="row"><button type="button" class="cx-start">{{ 'Sign in again' if agent_login.codex_in else 'Sign in with ChatGPT' }}</button>
-    <button type="button" class="cx-cancel ghost" hidden>Cancel</button></div>
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary cx-start">{{ 'Sign in again' if agent_login.codex_in else 'Sign in with ChatGPT' }}</button>
+    <button type="button" class="btn ghost cx-cancel" hidden>Cancel</button></div>
   </div>
   <script>
   (() => {
