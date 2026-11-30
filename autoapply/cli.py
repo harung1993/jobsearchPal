@@ -1,6 +1,8 @@
 """autoapply: the hands for the daily agent run. The agent decides; this opens, fills and uploads.
 
   autoapply find                      pull new matching roles from boards and feeds
+  autoapply fresh [--hours N] [--max-applicants N]  open roles posted in the last N hours (default: Settings, else
+                                      48), from boards, feeds and alert emails, fewest applicants first, as JSON
   autoapply board add ATS SLUG        watch another company's job board (checked first)
   autoapply board list                boards being watched
   autoapply leads resolve [N]         find the top N leads on the company's own job board (no AI)
@@ -130,6 +132,7 @@ def main(argv=None):
     ap.add_argument("--config", default="config.yaml")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("find")
+    a = sub.add_parser("fresh"); a.add_argument("--hours", type=int, default=0); a.add_argument("--max-applicants", type=int, default=-1)
     a = sub.add_parser("board"); a.add_argument("action", choices=["add", "list"]); a.add_argument("ats", nargs="?", choices=sorted(finder.FETCHERS)); a.add_argument("slug", nargs="?")
     a = sub.add_parser("alerts"); a.add_argument("--days", type=int, default=1)
     a = sub.add_parser("sync-email"); a.add_argument("--days", type=int, default=60); a.add_argument("--rebuild", action="store_true"); a.add_argument("--no-review", action="store_true")
@@ -435,6 +438,14 @@ def main(argv=None):
         (s.data_dir / "daily" / "picks.json").write_text(json.dumps(picks, indent=1))
         names = [f"{j['company']} ({j['title']})" for j in (db.get(p["id"]) for p in picks) if j]
         print("Picked: " + ", ".join(names) if names else "No good matches today")
+    elif args.cmd == "fresh":
+        from . import fresh
+        from .prefs import Prefs
+        o = fresh.settings_of(Prefs(s.data_dir, s.raw).data)
+        rows = fresh.listing(db, s, args.hours or o["hours"] or 48,
+                             o["max_applicants"] if args.max_applicants < 0 else args.max_applicants)
+        _out([{k: r.get(k) for k in ("kind", "id", "key", "company", "title", "location", "source", "age",
+                                     "applicants_label", "url") if r.get(k)} for r in rows])
     elif args.cmd == "candidates":
         from . import rank
         _out(rank.candidates(db, s, args.limit))
