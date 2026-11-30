@@ -4,12 +4,14 @@ import stat
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from autoapply import agentlogin, classify, config
 from test_setup import fresh  # noqa: F401  (the fixture)
 
 TOKEN = "sk-ant-oat01-" + "a" * 60
+REAL_WARNING = agentlogin.login_warning  # conftest swaps it out for every other test
 
 
 def test_clean_token():
@@ -69,3 +71,55 @@ def test_codex_device_login_shows_link_and_code(tmp_path, monkeypatch):
     agentlogin.cancel_codex()
     time.sleep(0.3)
     assert not agentlogin.codex_state()["running"] and not agentlogin.codex_state()["signed_in"]
+
+
+# ---- a browser sign-in runs out about 30 days in (ubuntu server, 2026-11-28) ---------------------------
+
+def _login_file(home: Path, ends: datetime | None, **extra):
+    (home / ".claude").mkdir(parents=True, exist_ok=True)
+    oauth = {"accessToken": "x", "refreshToken": "y", "expiresAt": 0, **extra}
+    if ends is not None:
+        oauth["refreshTokenExpiresAt"] = int(ends.timestamp() * 1000)
+    (home / ".claude" / ".credentials.json").write_text(json.dumps({"claudeAiOauth": oauth}))
+
+
+def test_claude_login_states(tmp_path, monkeypatch):
+    monkeypatch.delenv(agentlogin.TOKEN_KEY, raising=False)
+    now = datetime(2026, 11, 30, 6, 30)
+    assert agentlogin.claude_login(tmp_path, now)["state"] == "none"
+    _login_file(tmp_path, datetime(2026, 11, 28, 21, 35))
+    assert agentlogin.claude_login(tmp_path, now)["state"] == "expired"
+    _login_file(tmp_path, now + timedelta(days=3))
+    assert agentlogin.claude_login(tmp_path, now)["state"] == "expiring"
+    _login_file(tmp_path, now + timedelta(days=20))
+    assert agentlogin.claude_login(tmp_path, now)["state"] == "ok"
+    _login_file(tmp_path, None)  # an older Claude Code that doesn't write the end date
+    assert agentlogin.claude_login(tmp_path, now)["state"] == "ok"
+    monkeypatch.setenv(agentlogin.TOKEN_KEY, TOKEN)  # a setup-token token wins over the stale file
+    _login_file(tmp_path, datetime(2026, 11, 28))
+    assert agentlogin.claude_login(tmp_path, now)["state"] == "token"
+
+
+def test_login_warning_names_the_fix(tmp_path, monkeypatch):
+    monkeypatch.delenv(agentlogin.TOKEN_KEY, raising=False)
+    now = datetime(2026, 11, 30, 6, 30)
+    _login_file(tmp_path, datetime(2026, 11, 28, 21, 35))
+    w = REAL_WARNING(tmp_path, now)
+    assert "ran out on Nov 28" in w and "email sorting" in w and "claude setup-token" in w
+    _login_file(tmp_path, now + timedelta(days=2))
+    assert "runs out on Dec 2" in REAL_WARNING(tmp_path, now)
+    _login_file(tmp_path, now + timedelta(days=20))
+    assert REAL_WARNING(tmp_path, now) is None
+
+
+def test_expired_sign_in_error_says_what_to_do(monkeypatch):
+    out = json.dumps({"is_error": True, "result": "Failed to authenticate: OAuth session expired and could not be refreshed"})
+    monkeypatch.setattr(classify, "find_cli", lambda name: "/usr/bin/claude")
+    monkeypatch.setattr(classify.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess(a, 1, stdout=out, stderr=""))
+    try:
+        classify._ask_claude("sort these", "haiku")
+    except RuntimeError as e:
+        assert "sign-in ran out" in str(e) and "claude setup-token" in str(e)
+    else:
+        raise AssertionError("expected a RuntimeError")

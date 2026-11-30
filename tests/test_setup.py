@@ -277,3 +277,20 @@ def test_a_picked_but_unsaved_look_says_so(fresh, tmp_path):
             t.dispatchEvent(new Event("input", {bubbles: true})); }""")
         assert shown()
         b.close()
+
+
+def test_agent_ready_expired_browser_sign_in_is_not_signed_in(tmp_path, monkeypatch):
+    """The login file stays after its refresh token runs out; Setup said "signed in" while every call failed."""
+    import json as _json
+    from autoapply import setup as su
+    monkeypatch.setattr(su.Path, "home", staticmethod(lambda: tmp_path))
+    monkeypatch.setattr(su, "find_cli", lambda name: "/usr/bin/claude" if name == "claude" else None)
+    monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude.json").write_text(_json.dumps({"oauthAccount": {"emailAddress": "a@example.org"}}))
+    (tmp_path / ".claude" / ".credentials.json").write_text(_json.dumps(
+        {"claudeAiOauth": {"accessToken": "x", "refreshToken": "y", "expiresAt": 0, "refreshTokenExpiresAt": 1000}}))
+    r = su.agent_ready()
+    assert r["done"] is False and r["claude_expired"] is True and "setup-token" in r["note"]
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "test-token")
+    assert su.agent_ready()["done"] is True

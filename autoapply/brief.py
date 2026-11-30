@@ -74,7 +74,9 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
     g = pal.greeting(db, s, now, first)
     market = g["market"] or (pal.market_line(now.date()) if now.day <= 7 else None)  # once a month, in the first week
     count = f" · {label} {s['this_week']}/{s['dua_floor']}" if s["dua_floor"] else ""  # no goal, no count (not claiming)
-    subject = f"Job search brief: {headline(db, news, ready)}{count}" + (
+    from .agentlogin import login_warning
+    signin = login_warning()  # first, in the subject and above the news: nothing below runs until it's fixed
+    subject = f"Job search brief: {'Claude sign-in needs you · ' if signin else ''}{headline(db, news, ready)}{count}" + (
         f" · {len(todo)} to do" if todo else "")
     base = review_url.rstrip("/")
     from . import finish_here
@@ -83,7 +85,7 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
     from . import coachday
     cday = coachday.today(db, (today or date.today()))
     cnote = (cday or {}).get("note") or []
-    t = [g["title"], *(cnote or [g["line"]]), ""]
+    t = ([f"FIX FIRST: {signin}", ""] if signin else []) + [g["title"], *(cnote or [g["line"]]), ""]
     if market:
         t += [f"{market['text']} ({market['source']}, checked {market['checked']})", ""]
     from . import coach
@@ -133,7 +135,9 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
 
     def li(items):
         return "".join(f"<li>{i}</li>" for i in items)
-    h = [f"<p style='font-size:18px;margin:0 0 4px'><b>{escape(g['title'])}</b></p>"
+    h = ([f"<p style='font-size:15px;background:#fde8e6;color:#7a1d14;padding:8px 12px;border-radius:8px'>"
+          f"<b>Fix first:</b> {escape(signin)}</p>"] if signin else [])
+    h += [f"<p style='font-size:18px;margin:0 0 4px'><b>{escape(g['title'])}</b></p>"
          + "".join(f"<p style='font-size:15px;margin:0 0 6px'>{escape(x)}</p>" for x in (cnote or [g['line']])) + "<div style='height:6px'></div>"]
     if market:
         h.append(f"<p style='font-size:14px;background:#fcefd2;padding:8px 12px;border-radius:8px'>{escape(market['text'])}<br>"

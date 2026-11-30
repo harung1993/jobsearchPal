@@ -134,6 +134,7 @@ def _claude_json(stdout: str) -> str:
                 tokens=int(sum(u.get(k) or 0 for k in ("input_tokens", "output_tokens", "cache_read_input_tokens",
                                                          "cache_creation_input_tokens"))))
     if d.get("is_error"):
+        _raise_if_signed_out(str(d.get("result") or ""))
         raise RuntimeError(str(d.get("result") or "claude reported an error")[:300])
     return d.get("result") or ""
 
@@ -148,8 +149,16 @@ def _ask_claude(prompt: str, model: str) -> str:
         if r.returncode and "unknown option" in (r.stderr or "").lower():  # older Claude Code without --tools
             r = subprocess.run(base + CLAUDE_NO_TOOLS, input=prompt, capture_output=True, text=True, cwd=d, timeout=300)
     if r.returncode:
+        _raise_if_signed_out(f"{r.stderr}\n{r.stdout}")
         raise RuntimeError(f"claude exited {r.returncode}: {(r.stderr or r.stdout).strip()[-300:]}")
     return _claude_json(r.stdout)
+
+
+def _raise_if_signed_out(text: str):
+    """Says what to do instead of a slice of Claude Code's JSON (2026-11-30: "claude exited 1: ...OAuth session expired")."""
+    from .agentlogin import FIX, is_auth_error
+    if is_auth_error(text):
+        raise RuntimeError(f"Claude's sign-in ran out: {FIX}")
 
 
 def _ask_codex(prompt: str, model: str) -> str:
