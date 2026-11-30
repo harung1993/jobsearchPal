@@ -674,6 +674,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import strategy
         resp = page("plan.html", nav="coach", coach_card=coach_card, suggested=bool(suggested),
                     strategy=strategy.load(settings), strategy_fields=strategy.FIELDS,
+                    rules=strategy.rules(settings), rule_windows=strategy.RULE_WINDOWS,
                     strategy_saved=request.query_params.get("strategy") == "saved",
                     aim_rows=aim_rows, people_rows=people_rows, week_strip=wk_panel["strip"],
                     week_nums=coachday.week_numbers(db, now.date()), ws_label=work_search(settings)[0],
@@ -756,9 +757,21 @@ def make_app(settings, db: DB) -> FastAPI:
     @app.post("/coach/strategy")
     async def strategy_save(request: Request):
         """Your strategy, in your words (strategy.py). The coach reads it each morning; it never writes it."""
-        from . import strategy
+        from . import fresh, strategy
+        from .prefs import Prefs
         f = await request.form()
-        strategy.save(settings, {k: str(f.get(k) or "") for k in strategy.KEYS})
+        if "rules_form" in f:  # the search rules beside it: the same settings as Settings > Daily run
+            pr = Prefs(settings.data_dir, settings.raw)
+            try:
+                h = int(f.get("fresh_hours") or 0)
+            except (TypeError, ValueError):
+                h = -1
+            if h in {w for w, _ in fresh.WINDOWS}:
+                pr.data["fresh_hours"] = h
+            pr.data["company_first"] = bool(f.get("company_first"))
+            pr.save()
+        if any(k in f for k in strategy.KEYS):
+            strategy.save(settings, {k: str(f.get(k) or "") for k in strategy.KEYS})
         return RedirectResponse("/coach?strategy=saved#strategy", status_code=303)
 
     @app.post("/plan/note")
@@ -901,7 +914,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import fresh
         fopts = fresh.settings_of(pr.data)
         hours = hours if hours in {h for h, _ in fresh.WINDOWS if h} else (fopts["hours"] or 48)
-        fresh_rows = fresh.listing(db, settings, hours, fopts["max_applicants"])
+        fresh_rows = fresh.listing(db, settings, hours, fopts["max_applicants"], company_first=fopts["company_first"])
         for r in every:
             r["applied"] = "" if r["job_id"] else applied.why(r["company"], r["title"], r["url"])
         groups = {"open": [r for r in every if r["status"] in ("new", "starred") and not r["job_id"]],

@@ -104,12 +104,14 @@ def test_listing_merges_jobs_and_leads_fewest_applicants_first(tmp_path):
     db.update("wd:c:3", posted_at=(NOW - timedelta(hours=60)).strftime("%Y-%m-%d %H:%M:%S"))
     db.update("gh:b:2", posted_at=(NOW - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S"), applicants=150)
     leads.save(db, leads.parse(LINKEDIN, NOW), "Linkedin", NOW, s.raw["search"], set())
-    rows = fresh.listing(db, s, hours=48, now=NOW)
+    rows = fresh.listing(db, s, hours=48, now=NOW, company_first=False)
     names = [r["company"] for r in rows]
     assert names[0] == "Hooli"  # early applicant first
     assert "Initech" not in names  # the 3-day-old alert role and the 60-hour board role are outside 48 hours
     assert names.index("Acme") < names.index("Globex")  # unknown count before a crowded one
     assert "Globex" not in [r["company"] for r in fresh.listing(db, s, hours=48, max_applicants=100, now=NOW)]
+    first = [r["company"] for r in fresh.listing(db, s, hours=48, now=NOW)]  # company sites first (the default)
+    assert first[-1] == "Hooli" and first.index("Acme") < first.index("Globex")  # the alert-only lead waits
 
 
 def test_settings_and_fresh_tab(tmp_path):
@@ -125,5 +127,30 @@ def test_settings_and_fresh_tab(tmp_path):
     page = c.get("/settings?tab=daily").text
     assert "Only roles posted within" in page and "Favor roles with few applicants" in page
     page = c.get("/leads?show=fresh").text
-    assert "Fresh" in page and "Senior Analytics Engineer" in page and "fewest applicants first" in page.lower()
+    assert "Fresh" in page and "Senior Analytics Engineer" in page and "company sites first, then fewest applicants" in page.lower()
     assert c.get("/leads?show=fresh&hours=48").status_code == 200
+
+
+def test_company_first_ranks_feed_roles_down(tmp_path):
+    s, db, _ = make(tmp_path)
+    feed = {"title": "Analytics Engineer", "ats": "feed", "description": "", "found_at": "2026-11-30 06:30:00"}
+    on = dict(rank.score_parts(feed, s.raw["search"], set(), now=NOW, company_first=True))
+    off = dict(rank.score_parts(feed, s.raw["search"], set(), now=NOW, company_first=False))
+    assert -3.0 in on.values() and -0.5 in off.values()
+
+
+def test_strategy_rules_save_and_reach_the_coach(tmp_path):
+    from autoapply import coachday, strategy
+    s, db, _ = make(tmp_path)
+    c = client(s, db)
+    assert strategy.rules(s) == {"hours": 0, "company_first": True}
+    page = c.get("/coach").text
+    assert "Pull roles posted in the" in page and "Company's own site first." in page
+    r = c.post("/coach/strategy", data={"rules_form": "1", "fresh_hours": "48"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert strategy.rules(s) == {"hours": 48, "company_first": False}  # unticked box: off
+    assert strategy.load(s) == {}  # a rules-only save leaves the written strategy alone
+    c.post("/coach/strategy", data={"rules_form": "1", "fresh_hours": "24", "company_first": "1"})
+    assert Prefs(s.data_dir, s.raw).data["fresh_hours"] == 24  # the same setting as Settings > Daily run
+    text, _ = coachday.digest(db, s)
+    assert "only roles posted in the last 24 hours; the company's own careers site first" in text

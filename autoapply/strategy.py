@@ -56,3 +56,20 @@ def save(settings, fields: dict, today: date | None = None) -> dict:
 def text(s: dict) -> str:
     """The strategy as the lines the coach reads, or ''."""
     return "\n".join(f"- {label}: {s[k]}" for k, label, _ in FIELDS if s.get(k))
+
+
+# The search rules shown with the strategy. They are Settings (data/settings.json), shared with Settings > Daily run,
+# so the daily run's ranking, the Fresh tab and the company-site lookup all follow them.
+RULE_WINDOWS = [(24, "Last 24 hours"), (48, "Last 48 hours"), (0, "Any time")]
+
+
+def rules(settings) -> dict:
+    from .fresh import settings_of
+    from .prefs import Prefs
+    o = settings_of(Prefs(settings.data_dir, settings.raw).data)
+    return {"hours": o["hours"], "company_first": o["company_first"]}
+
+
+def rules_text(r: dict) -> str:
+    when = f"only roles posted in the last {r['hours']} hours" if r.get("hours") else "roles posted any time"
+    return f"- Search rules: {when}" + ("; the company's own careers site first" if r.get("company_first") else "")

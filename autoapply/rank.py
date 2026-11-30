@@ -61,7 +61,7 @@ def level_of(title: str) -> str:
 
 
 def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None = None,
-                my_skills: list | None = None, favor_few: bool = True) -> list[tuple[str, float]]:
+                my_skills: list | None = None, favor_few: bool = True, company_first: bool = False) -> list[tuple[str, float]]:
     """The score taken apart: (plain label, points) for each thing that moved it. The Leads page shows these when you
     hover a score; score() is their sum."""
     title = (job.get("title") or "").lower()
@@ -101,7 +101,8 @@ def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None =
         if crowd:
             parts.append(crowd)
     if job.get("ats") == "feed":
-        parts.append(("From a job feed: needs a hop to the real posting", -0.5))
+        parts.append(("Not on the company's own site yet: your strategy puts company sites first", -3.0) if company_first
+                     else ("From a job feed: needs a hop to the real posting", -0.5))
     if my_skills:  # optional AI skill matching (skills.py): the posting's must-haves you have count most
         from .skills import for_job
         m = for_job(job, my_skills)
@@ -112,8 +113,8 @@ def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None =
 
 
 def score(job: dict, search: dict, terms: set[str], now: datetime | None = None, my_skills: list | None = None,
-          favor_few: bool = True) -> float:
-    return round(sum(p for _, p in score_parts(job, search, terms, now, my_skills, favor_few)), 2)
+          favor_few: bool = True, company_first: bool = False) -> float:
+    return round(sum(p for _, p in score_parts(job, search, terms, now, my_skills, favor_few, company_first)), 2)
 
 
 DONE = {"submitted": "applied", "filled": "filled a form", "prepped": "prepped an application"}
@@ -190,7 +191,7 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[di
         if why:
             db.update(j["id"], status="skipped", error=why)
             continue
-        sc = score(j, search, terms, my_skills=my, favor_few=fresh["favor_few"])
+        sc = score(j, search, terms, my_skills=my, favor_few=fresh["favor_few"], company_first=fresh["company_first"])
         if j.get("score") != sc:
             db.update(j["id"], score=sc)
         if why_not(j, fresh):
@@ -241,7 +242,8 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
 
 QUICK_PROMPT = """You pick which new job postings are worth applying to today, for the person described below.
 Pick at most {n}, at most one per company. Fit to the person comes first, then freshness and how few people have applied
-(where a candidate shows "applicants"), then pay. Skip roles they already applied to.
+(where a candidate shows "applicants"), then pay. Prefer a role on the company's own careers site (any ats but "feed").
+Skip roles they already applied to.
 It's fine to pick fewer, or none, if nothing fits well. Fit decides, never a weekly quota: don't pick a weak fit to make up a count.
 
 About the person:

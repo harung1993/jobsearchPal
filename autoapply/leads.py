@@ -352,16 +352,22 @@ def same_title(a: str, b: str) -> float:
 def resolve(db, settings, limit: int = 30, fetchers: dict | None = None, now: datetime | None = None) -> dict:
     """Looks up the best untracked leads on the company's public Greenhouse, Lever, Ashby or Workable board (plain
     HTTP, no model). A match is added as a job, so it joins the normal pipeline, and the lead links to it.
-    Each lead is tried once a week; starred leads first, then by score."""
+    Each lead is tried once a week; starred leads first, then (with Strategy's "company sites first") the newest,
+    then by score. Company sites first also looks up twice as many."""
     from datetime import timedelta
     from . import finder
     fetchers = fetchers or {a: finder.FETCHERS[a] for a in RESOLVE_ATS}
     ensure(db)
     now = now or datetime.now()
     week_ago = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M")
+    from .fresh import settings_of
+    from .prefs import Prefs
+    first = settings_of(Prefs(settings.data_dir, settings.raw).data)["company_first"]
+    newest = "coalesce(posted_at, first_seen) desc, " if first else ""
     todo = db.conn.execute("select * from leads where job_id is null and status in ('new', 'starred') "
                            "and (ats_checked is null or ats_checked < ?) "
-                           "order by (status = 'starred') desc, score desc, last_seen desc limit ?", (week_ago, limit)).fetchall()
+                           f"order by (status = 'starred') desc, {newest}score desc, last_seen desc limit ?",
+                           (week_ago, limit * 2 if first else limit)).fetchall()
     watched = {_norm(b["slug"]).replace(" ", ""): b for b in finder.boards(settings)}
     boards: dict[str, list] = {}
     found = 0

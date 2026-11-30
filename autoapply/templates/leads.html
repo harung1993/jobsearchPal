@@ -67,13 +67,14 @@ You can follow it on the Run log page.{% endset %}<template id="confirm-auto">{{
 <section class="card mt" id="leads">
  <div class="lead-tools fresh-tools"><span class="ink2">Posted in the</span>
   {% for h, label in windows %}<a class="chip" href="/leads?show=fresh&hours={{ h }}#leads" {% if h == hours %}aria-current="true"{% endif %}>{{ label|lower }}</a>{% endfor %}
-  <span class="ink2" style="margin-left:auto">Fewest applicants first, then newest.{% if fopts.max_applicants %} Over {{ fopts.max_applicants }} applicants hidden.{% endif %}
+  <span class="ink2" style="margin-left:auto">{% if fopts.company_first %}Company sites first, then fewest{% else %}Fewest{% endif %} applicants, then newest.{% if fopts.max_applicants %} Over {{ fopts.max_applicants }} applicants hidden.{% endif %}
    <a href="/settings?tab=daily#fresh">Daily run uses {{ 'last ' ~ fopts.hours ~ ' hours' if fopts.hours else 'any time' }}</a></span></div>
  {% if rows %}<table class="leads stack"><thead><tr><th>Role</th><th class="hide-sm">Location</th><th class="hide-sm">Source</th>
   <th>Posted</th><th>Applicants</th><th class="num hide-sm">Score</th></tr></thead><tbody>
  {% for r in rows %}<tr>
   <td><b style="font-weight:600">{{ r.company }}</b> · {% if r.kind == 'job' %}<a href="/job/{{ r.id|urlencode }}">{{ r.title }}</a>{% else %}<a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% endif %}
-   {% if r.url %} <a class="ext" href="{{ r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}</td>
+   {% if r.url %} <a class="ext" href="{{ r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}
+   {% if r.direct %}<div><span class="pill submitted" style="text-transform:none">company site</span></div>{% endif %}</td>
   <td class="ink2 hide-sm">{{ r.location or "" }}</td>
   <td class="ink2 hide-sm">{{ r.source }}</td>
   <td class="ink2" data-label="Posted" style="white-space:nowrap" {% if not r.posted_at %}title="The source didn't give a date; this is when the search first saw it"{% endif %}>{{ r.age }}</td>

@@ -443,7 +443,8 @@ def main(argv=None):
         from .prefs import Prefs
         o = fresh.settings_of(Prefs(s.data_dir, s.raw).data)
         rows = fresh.listing(db, s, args.hours or o["hours"] or 48,
-                             o["max_applicants"] if args.max_applicants < 0 else args.max_applicants)
+                             o["max_applicants"] if args.max_applicants < 0 else args.max_applicants,
+                             company_first=o["company_first"])
         _out([{k: r.get(k) for k in ("kind", "id", "key", "company", "title", "location", "source", "age",
                                      "applicants_label", "url") if r.get(k)} for r in rows])
     elif args.cmd == "candidates":
