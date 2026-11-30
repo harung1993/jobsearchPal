@@ -145,7 +145,7 @@ def test_strategy_rules_save_and_reach_the_coach(tmp_path):
     c = client(s, db)
     assert strategy.rules(s) == {"hours": 0, "company_first": True}
     page = c.get("/coach").text
-    assert "Pull roles posted in the" in page and "Company's own site first." in page
+    assert "Pull roles posted in the" in page and "Company's own site first" in page
     r = c.post("/coach/strategy", data={"rules_form": "1", "fresh_hours": "48"}, follow_redirects=False)
     assert r.status_code == 303
     assert strategy.rules(s) == {"hours": 48, "company_first": False}  # unticked box: off

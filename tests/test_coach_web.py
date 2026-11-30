@@ -215,7 +215,7 @@ def test_coach_page_shows_note_today_and_later(env):
     db.conn.commit()
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/coach").text
-    assert "Your coach</div>" in html and 'aria-current="page"' in html  # the hero's date line names the page
+    assert "<b>Your coach</b>" in html and 'aria-current="page"' in html  # the top line names the page
     assert html.index("Priya Rao wrote back") < html.index(">Where to aim<") < html.index(">Getting ready<")
     assert "Thank Priya Rao after your screen." in html and "Dana Wu" in html
     assert "Your coach</span>" in html  # the side nav label
@@ -327,19 +327,20 @@ def test_people_section_invites_contacts_when_empty(env):
 
 
 def test_layout_hero_focus_then_strategy_beside_side(env):
-    """Redesign 2026-11-30: hero (note + week), Today's focus numbered in order, then strategy beside the extras."""
+    """Morning brief (2026-11-30): hero (this week's shift + the week's count), Today's three numbered in the coach's
+    order with Getting ready under them, then the strategy and the week's plan in the side column, the plan last."""
     from datetime import date
     s, db = env
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/coach").text
-    assert 'class="yc-card yc-hero"' in html and 'class="yc-cols"' in html and 'class="yc-side"' in html
-    marks = ['class="yc-next"', ">Today's focus<", ">Where to aim<", ">People who can help<", ">Your strategy<",
-             ">Getting ready<", ">Your plan for the week"]
+    assert 'class="yc-card yc-hero"' in html and 'class="yc-cols"' in html and 'class="yc-aside"' in html
+    marks = ['class="yc-next"', ">This week<", ">Today's ", ">Where to aim<", ">People who can help<",
+             ">Getting ready<", ">Your strategy<", ">This week's plan<", ">Your plan for the week"]
     at = [html.index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
-    focus = html[html.index(">Today's focus<"):html.index(">Your strategy<")]
-    assert '<span class="yc-ic" aria-hidden="true">1</span>' in focus
+    focus = html[html.index(">Today's "):html.index(">Getting ready<")]
+    assert '<span class="yc-ic" aria-hidden="true">1</span>' in focus and "is-first" in focus
     assert ".yc{max-width:880px" not in html
 
 
