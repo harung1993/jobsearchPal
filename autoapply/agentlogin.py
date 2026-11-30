@@ -7,15 +7,23 @@
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 import subprocess
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 from .prefs import find_cli
 
 TOKEN_KEY = "CLAUDE_CODE_OAUTH_TOKEN"
+WARN_DAYS = 5  # the brief warns this many days before a browser sign-in runs out
+FIX = "run claude setup-token on any computer and paste what it prints on the Setup page (it lasts about a year)"
+# What Claude Code says when its sign-in is gone; the run then fails every Claude step until someone signs in again.
+AUTH_ERRORS = ("oauth session expired", "failed to authenticate", "invalid api key", "not logged in",
+               "please run /login", "oauth token has expired")
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07")
 _URL = re.compile(r"https://\S+")
 _CODE = re.compile(r"\b[A-Z0-9]{4,5}-[A-Z0-9]{4,5}\b")
@@ -89,3 +97,51 @@ def cancel_codex():
         p = _codex.get("proc")
         if p and p.poll() is None:
             p.kill()
+
+
+def is_auth_error(text: str) -> bool:
+    t = (text or "").lower()
+    return any(a in t for a in AUTH_ERRORS)
+
+
+def claude_login(home: Path | None = None, now: datetime | None = None) -> dict:
+    """How Claude Code is signed in on this machine, and when that ends.
+
+    A browser /login (~/.claude/.credentials.json on Linux) keeps working only until its refresh token runs out,
+    about 30 days after signing in; then every Claude step fails with "OAuth session expired" (the ubuntu server,
+    2026-11-28: email sorting, the coach and drafts all stopped). A `claude setup-token` token lasts about a year.
+    state: token (setup-token saved or in .env), ok, expiring (within WARN_DAYS), expired, or none.
+    'ends' is the end date when the login file says one, else None (macOS keeps it in the keychain)."""
+    if os.environ.get(TOKEN_KEY):
+        return {"state": "token", "ends": None, "days": None}
+    home = home or Path.home()
+    now = now or datetime.now()
+    try:
+        oauth = json.loads((home / ".claude" / ".credentials.json").read_text()).get("claudeAiOauth") or {}
+    except (OSError, ValueError, AttributeError):
+        oauth = None
+    if oauth is None:  # ~/.claude.json exists after the first start, signed in or not; it names an account only after /login
+        try:
+            signed = bool(json.loads((home / ".claude.json").read_text()).get("oauthAccount"))
+        except (OSError, ValueError, AttributeError):
+            signed = False
+        return {"state": "ok" if signed else "none", "ends": None, "days": None}
+    ms = oauth.get("refreshTokenExpiresAt")
+    if not isinstance(ms, (int, float)) or ms <= 0:
+        return {"state": "ok" if oauth.get("refreshToken") or oauth.get("accessToken") else "none", "ends": None, "days": None}
+    ends = datetime.fromtimestamp(ms / 1000)
+    days = (ends - now).total_seconds() / 86400
+    state = "expired" if days <= 0 else "expiring" if days <= WARN_DAYS else "ok"
+    return {"state": state, "ends": ends, "days": days}
+
+
+def login_warning(home: Path | None = None, now: datetime | None = None) -> str | None:
+    """One line for the brief when Claude's sign-in has run out or is about to, else None."""
+    lg = claude_login(home, now)
+    if lg["state"] == "expired":
+        return (f"Claude's sign-in on this server ran out on {lg['ends']:%b %-d}, so email sorting, the coach and the "
+                f"drafts can't run. To fix it, {FIX}.")
+    if lg["state"] == "expiring":
+        return (f"Claude's sign-in on this server runs out on {lg['ends']:%b %-d}. After that, email sorting, the "
+                f"coach and the drafts stop. To keep them going, {FIX}.")
+    return None

@@ -208,3 +208,14 @@ def test_offer_card_motion_is_finite_and_respects_reduced_motion(tmp_path, db):
     _job(db, 1, "Analytics Engineer", sent=datetime.now().strftime("%Y-%m-%d %H:%M"))
     html = _app(tmp_path, db).get("/").text
     assert "offer-up .5s ease-out 1" in html and "@media (prefers-reduced-motion:reduce){.offer{animation:none}}" in html
+
+
+def test_brief_leads_with_an_expired_claude_sign_in(tmp_path, db, monkeypatch):
+    from autoapply import agentlogin, brief
+    monkeypatch.setattr(agentlogin, "login_warning", lambda *a, **k: None)
+    subject, text, _ = brief.compose(db, today=TODAY)
+    assert "FIX FIRST" not in text and "sign-in" not in subject
+    monkeypatch.setattr(agentlogin, "login_warning", lambda *a, **k: "Claude's sign-in on this server ran out on Nov 28.")
+    subject, text, html = brief.compose(db, today=TODAY)
+    assert text.startswith("FIX FIRST: Claude's sign-in") and "Fix first:" in html
+    assert subject.startswith("Job search brief: Claude sign-in needs you")
