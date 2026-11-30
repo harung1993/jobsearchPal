@@ -63,6 +63,28 @@ You can follow it on the Run log page.{% endset %}<template id="confirm-auto">{{
 </nav>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-star-on" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></symbol></svg>
+{% if show == 'fresh' %}
+<section class="card mt" id="leads">
+ <div class="lead-tools fresh-tools"><span class="ink2">Posted in the</span>
+  {% for h, label in windows %}<a class="chip" href="/leads?show=fresh&hours={{ h }}#leads" {% if h == hours %}aria-current="true"{% endif %}>{{ label|lower }}</a>{% endfor %}
+  <span class="ink2" style="margin-left:auto">Fewest applicants first, then newest.{% if fopts.max_applicants %} Over {{ fopts.max_applicants }} applicants hidden.{% endif %}
+   <a href="/settings?tab=daily#fresh">Daily run uses {{ 'last ' ~ fopts.hours ~ ' hours' if fopts.hours else 'any time' }}</a></span></div>
+ {% if rows %}<table class="leads stack"><thead><tr><th>Role</th><th class="hide-sm">Location</th><th class="hide-sm">Source</th>
+  <th>Posted</th><th>Applicants</th><th class="num hide-sm">Score</th></tr></thead><tbody>
+ {% for r in rows %}<tr>
+  <td><b style="font-weight:600">{{ r.company }}</b> · {% if r.kind == 'job' %}<a href="/job/{{ r.id|urlencode }}">{{ r.title }}</a>{% else %}<a href="/lead/{{ r.key|urlencode }}">{{ r.title }}</a>{% endif %}
+   {% if r.url %} <a class="ext" href="{{ r.url }}" target="_blank" rel="noopener" title="Open the posting" aria-label="Open the posting"><svg width="14" height="14" aria-hidden="true"><use href="#i-ext"/></svg></a>{% endif %}</td>
+  <td class="ink2 hide-sm">{{ r.location or "" }}</td>
+  <td class="ink2 hide-sm">{{ r.source }}</td>
+  <td class="ink2" data-label="Posted" style="white-space:nowrap" {% if not r.posted_at %}title="The source didn't give a date; this is when the search first saw it"{% endif %}>{{ r.age }}</td>
+  <td data-label="Applicants">{% if r.crowd %}<span class="pill {{ {'low': 'submitted', 'high': 'waiting'}.get(r.crowd, '') }}" style="text-transform:none">{{ r.applicants_label }}</span>{% else %}<span class="ink2" title="This source doesn't show applicant counts">not shown</span>{% endif %}</td>
+  <td class="num hide-sm">{{ '%.1f'|format(r.score or 0) }}</td>
+ </tr>{% endfor %}</tbody></table>
+ {% if total > rows|length %}<p class="ink2" style="margin:12px 0 0">Showing {{ rows|length }} of {{ total }}. <a href="/leads?show=fresh&hours={{ hours }}&more=1#leads">Show all {{ total }}</a></p>{% endif %}
+ {% else %}<div class="empty-state"><b>Nothing posted in the last {{ hours }} hours yet.</b><span>The daily search runs each weekday morning. Try a wider window above.</span></div>{% endif %}
+ <p class="ink2" style="margin:12px 0 0;font-size:14px">Applicant counts come from LinkedIn alert emails ("Be an early applicant") and pasted LinkedIn posts. Company boards and the other job sites don't publish them.</p>
+</section>
+{% else %}
 <section class="card mt" id="leads">
  {% if rows %}<div class="lead-tools"><input type="search" id="q" placeholder="Filter by company, title or place" aria-label="Filter leads"></div>
  <table class="leads stack"><thead><tr>
@@ -102,8 +124,12 @@ Heads up: {{ r.applied }}."{% else %}data-confirm-ref="confirm-auto"{% endif %}>
  {% else %}<div class="empty-state"><b>No leads here yet.</b><span><button type="button" class="btn sm primary" data-open-paste>Paste a job post</button> They also come in with each email sync, from the job-alert emails in Gmail.
   Set up job alerts on LinkedIn or Indeed, and connect Gmail on Settings &gt; Setup.</span></div>{% endif %}
 </section>
+{% endif %}
 <style>
 .tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs a{padding:6px 12px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);font-size: 14px;font-weight:600}
+.fresh-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);font-size:14px}
+.chip[aria-current]{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent}
 .tabs a:hover{text-decoration:none;background:var(--surface-2)}.tabs a[aria-current]{background:var(--accent-soft);color:var(--accent-ink);border-color:transparent}
 .lead-tools{margin:-4px 0 10px}.lead-tools input{max-width:340px}
 table.leads th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}

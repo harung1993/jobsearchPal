@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 import httpx
 
 from .finder import UA, _strip_html
+from .fresh import stamp
 
 KEYS = {"adzuna": ("ADZUNA_APP_ID", "ADZUNA_APP_KEY"), "usajobs": ("USAJOBS_API_KEY", "USAJOBS_EMAIL")}
 MAX_KEYWORDS = 8  # searches per keyed source per run; keeps Adzuna well inside its free 2,500 calls a month
@@ -63,9 +64,10 @@ def parse_feed(xml: bytes | str, source: str) -> list[dict]:
         company = _text(it, f"{DC}creator", "author", f"{A}author/{A}name")
         loc = _text(it, "location", "{http://www.jobs.ac.uk/rss}location")
         guid = _text(it, "guid", f"{A}id") or link
+        when = _text(it, "pubDate", f"{A}published", f"{DC}date", f"{A}updated")
         out.append({"id": f"rss:{source}:{_slug(guid)}", "ats": "feed", "company": company or channel,
                     "title": title, "location": loc, "url": link, "apply_url": link,
-                    "description": desc})
+                    "description": desc, "posted_at": stamp(when)})
     return out
 
 
@@ -97,7 +99,8 @@ def themuse(search: dict | None = None, categories=("Data and Analytics", "Data 
                 out.append({"id": f"themuse:{j['id']}", "ats": "feed", "company": (j.get("company") or {}).get("name", ""),
                             "title": j.get("name", ""), "url": url, "apply_url": url,
                             "location": "; ".join(l.get("name", "") for l in j.get("locations") or []),
-                            "description": _strip_html(j.get("contents", ""))})
+                            "description": _strip_html(j.get("contents", "")),
+                            "posted_at": stamp(j.get("publication_date"))})
             if len(res) < 20:
                 break
     return out
@@ -115,7 +118,8 @@ def himalayas(search: dict | None = None, pages: int = 5) -> list[dict]:
             url = j.get("applicationLink") or j.get("guid") or ""
             out.append({"id": f"himalayas:{_slug(j.get('guid') or url)}", "ats": "feed", "company": j.get("companyName", ""),
                         "title": j.get("title", ""), "location": f"Remote {where}", "url": j.get("guid") or url,
-                        "apply_url": url, "description": _strip_html(j.get("description") or j.get("excerpt", ""))})
+                        "apply_url": url, "description": _strip_html(j.get("description") or j.get("excerpt", "")),
+                        "posted_at": stamp(j.get("pubDate"))})
         if len(jobs) < 20:
             break
     return out
@@ -129,7 +133,8 @@ def jobicy(search: dict | None = None) -> list[dict]:
     r.raise_for_status()
     return [{"id": f"jobicy:{j['id']}", "ats": "feed", "company": j.get("companyName", ""), "title": j.get("jobTitle", ""),
              "location": f"Remote {j.get('jobGeo') or ''}", "url": j.get("url", ""), "apply_url": j.get("url", ""),
-             "description": _strip_html(j.get("jobDescription") or j.get("jobExcerpt", ""))}
+             "description": _strip_html(j.get("jobDescription") or j.get("jobExcerpt", "")),
+             "posted_at": stamp(j.get("pubDate"))}
             for j in r.json().get("jobs") or []]
 
 
@@ -150,7 +155,7 @@ def adzuna(search: dict | None = None) -> list[dict]:
             out.append({"id": f"adzuna:{j['id']}", "ats": "feed", "company": (j.get("company") or {}).get("display_name", ""),
                         "title": _strip_html(j.get("title", "")), "location": (j.get("location") or {}).get("display_name", ""),
                         "url": j.get("redirect_url", ""), "apply_url": j.get("redirect_url", ""),
-                        "description": _strip_html(j.get("description", ""))})
+                        "description": _strip_html(j.get("description", "")), "posted_at": stamp(j.get("created"))})
     return out
 
 
@@ -172,7 +177,8 @@ def usajobs(search: dict | None = None) -> list[dict]:
             out.append({"id": f"usajobs:{d.get('PositionID') or it.get('MatchedObjectId')}", "ats": "feed",
                         "company": d.get("OrganizationName", ""), "title": d.get("PositionTitle", ""),
                         "location": d.get("PositionLocationDisplay", "") + " United States",
-                        "url": d.get("PositionURI", ""), "apply_url": apply, "description": _strip_html(summary)})
+                        "url": d.get("PositionURI", ""), "apply_url": apply, "description": _strip_html(summary),
+                        "posted_at": stamp(d.get("PublicationStartDate"))})
     return out
 
 
