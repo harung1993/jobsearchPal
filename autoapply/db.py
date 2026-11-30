@@ -47,7 +47,9 @@ create table if not exists usage (   -- one row per call to an email-sorting mod
 """
 
 # Columns added after v0.1; ALTERed into older databases on open.
-MIGRATIONS = {"pay": "text", "outcome": "text", "outcome_at": "text", "skills_json": "text"}
+# posted_at, applicants (11/30): when the source says the role went up, and how many applied where it says (fresh.py).
+MIGRATIONS = {"pay": "text", "outcome": "text", "outcome_at": "text", "skills_json": "text",
+              "posted_at": "text", "applicants": "integer"}
 
 STATUSES = ["new", "skipped", "prepped", "filled", "submitted", "failed"]  # prepped: files and answers, no form filled
 
@@ -81,13 +83,20 @@ class DB:
 
     def upsert_job(self, job: dict) -> bool:
         """Insert if unseen. Returns True when the job is new."""
+        row = {"posted_at": None, "applicants": None, **job}
+        row["posted_at"] = row["posted_at"] or None
+        row["applicants"] = None if row["applicants"] in (None, "") else int(row["applicants"])
         cur = self.conn.execute(
-            "insert or ignore into jobs (id, ats, company, title, location, url, apply_url, description)"
-            " values (:id, :ats, :company, :title, :location, :url, :apply_url, :description)",
-            job,
+            "insert or ignore into jobs (id, ats, company, title, location, url, apply_url, description, posted_at, applicants)"
+            " values (:id, :ats, :company, :title, :location, :url, :apply_url, :description, :posted_at, :applicants)",
+            row,
         )
+        is_new = cur.rowcount == 1
+        if not is_new and (row["posted_at"] or row["applicants"] is not None):  # seen again: fill in what we know now
+            self.conn.execute("update jobs set posted_at = coalesce(posted_at, :posted_at),"
+                              " applicants = coalesce(:applicants, applicants) where id = :id", row)
         self.conn.commit()
-        return cur.rowcount == 1
+        return is_new
 
     def update(self, job_id: str, **fields):
         for k in ("plan_json", "report_json"):

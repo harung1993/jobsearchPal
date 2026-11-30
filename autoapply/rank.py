@@ -61,7 +61,7 @@ def level_of(title: str) -> str:
 
 
 def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None = None,
-                my_skills: list | None = None) -> list[tuple[str, float]]:
+                my_skills: list | None = None, favor_few: bool = True) -> list[tuple[str, float]]:
     """The score taken apart: (plain label, points) for each thing that moved it. The Leads page shows these when you
     hover a score; score() is their sum."""
     title = (job.get("title") or "").lower()
@@ -86,12 +86,20 @@ def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None =
     elif not desc:
         parts.append(("No posting text, so no resume match yet", 0.0))
     try:
-        age = ((now or datetime.now()) - datetime.fromisoformat(str(job.get("found_at"))[:19])).days
+        # The source's posting date when it sent one (fresh.py); else when the search first saw the role.
+        verb = "Posted" if job.get("posted_at") else "Found"
+        age = ((now or datetime.now()) - datetime.fromisoformat(str(job.get("posted_at") or job.get("found_at"))[:19])).days
         fresh = max(0.0, 2.0 - 0.25 * age)
         when = "fresh" if age <= 0 else f"{age} day{'' if age == 1 else 's'} ago"
-        parts.append(("New when scored" if age <= 0 else f"Found {when}" if fresh else f"Found {when}, too old for a freshness lift", fresh))
+        today = "New when scored" if verb == "Found" else "Posted today"
+        parts.append((today if age <= 0 else f"{verb} {when}" if fresh else f"{verb} {when}, too old for a freshness lift", fresh))
     except ValueError:
         pass
+    if favor_few:  # how crowded it is, where the source says (LinkedIn alerts, pasted posts)
+        from .fresh import score_part
+        crowd = score_part(job)
+        if crowd:
+            parts.append(crowd)
     if job.get("ats") == "feed":
         parts.append(("From a job feed: needs a hop to the real posting", -0.5))
     if my_skills:  # optional AI skill matching (skills.py): the posting's must-haves you have count most
@@ -103,8 +111,9 @@ def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None =
     return parts
 
 
-def score(job: dict, search: dict, terms: set[str], now: datetime | None = None, my_skills: list | None = None) -> float:
-    return round(sum(p for _, p in score_parts(job, search, terms, now, my_skills)), 2)
+def score(job: dict, search: dict, terms: set[str], now: datetime | None = None, my_skills: list | None = None,
+          favor_few: bool = True) -> float:
+    return round(sum(p for _, p in score_parts(job, search, terms, now, my_skills, favor_few)), 2)
 
 
 DONE = {"submitted": "applied", "filled": "filled a form", "prepped": "prepped an application"}
@@ -164,11 +173,14 @@ class Applied:
 
 def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[dict]:
     """New roles, best first, with trimmed descriptions. Saves each score on the job. Companies you applied to
-    lately are skipped here, before any model sees them."""
+    lately are skipped here, before any model sees them. Roles outside Settings' "posted within" window or over its
+    applicant cap are left out too, but stay new: widen the window and they come back."""
+    from .fresh import applicants_label, settings_of, why_not
     from .prefs import Prefs
     search = settings.raw.get("search") or {}
     terms = profile_terms(settings.root)
     prefs = Prefs(settings.data_dir, settings.raw)
+    fresh = settings_of(prefs.data)
     applied = Applied(db, int(prefs.data.get("reapply_after_days", 90) or 0))
     from . import skills
     my = skills.mine(settings) if skills.enabled(prefs) else []
@@ -178,16 +190,20 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[di
         if why:
             db.update(j["id"], status="skipped", error=why)
             continue
-        sc = score(j, search, terms, my_skills=my)
-        rows.append((sc, j))
+        sc = score(j, search, terms, my_skills=my, favor_few=fresh["favor_few"])
         if j.get("score") != sc:
             db.update(j["id"], score=sc)
+        if why_not(j, fresh):
+            continue
+        rows.append((sc, j))
     rows.sort(key=lambda r: r[0], reverse=True)
     out = []
     for sc, j in rows[:limit]:
         d = re.sub(r"\s+", " ", j.get("description") or "").strip()
         out.append({"id": j["id"], "score": sc, "company": j["company"], "title": j["title"], "location": j["location"],
                     "ats": j["ats"], "url": j["url"], "found_at": j["found_at"],
+                    **({"posted_at": j["posted_at"]} if j.get("posted_at") else {}),
+                    **({"applicants": applicants_label(j["applicants"])} if j.get("applicants") is not None else {}),
                     "description": d[:desc_chars] + ("…" if len(d) > desc_chars else ""),
                     **({"skills": skills.summary(skills.for_job(j, my))} if my and j.get("skills_json") else {})})
     return out
@@ -196,10 +212,13 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[di
 def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
     """Today's best roles not prepared yet, for the dashboard: the run's own picks first, then the best-scored new
     roles. One per company, none you applied to lately. Read only: no scores or statuses are written."""
+    from .fresh import settings_of, why_not
     from .prefs import Prefs
     if n <= 0:
         return []
-    applied = Applied(db, int(Prefs(settings.data_dir, settings.raw).data.get("reapply_after_days", 90) or 0))
+    pr = Prefs(settings.data_dir, settings.raw)
+    applied = Applied(db, int(pr.data.get("reapply_after_days", 90) or 0))
+    fresh = settings_of(pr.data)
     try:
         picks = json.loads((settings.data_dir / "daily" / "picks.json").read_text())
     except (OSError, ValueError):
@@ -211,6 +230,8 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
         c = _norm(j["company"])
         if j["status"] != "new" or not c or c in seen or applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url")):
             continue
+        if j["id"] not in why and why_not(j, fresh):  # the run's own picks stay; other roles keep to the window
+            continue
         seen.add(c)
         out.append({**j, "why": why.get(j["id"], "")})
         if len(out) >= n:
@@ -219,7 +240,8 @@ def shortlist(db, settings, n: int = 5, skip_companies=()) -> list[dict]:
 
 
 QUICK_PROMPT = """You pick which new job postings are worth applying to today, for the person described below.
-Pick at most {n}, at most one per company. Fit to the person comes first, then freshness, then pay. Skip roles they already applied to.
+Pick at most {n}, at most one per company. Fit to the person comes first, then freshness and how few people have applied
+(where a candidate shows "applicants"), then pay. Skip roles they already applied to.
 It's fine to pick fewer, or none, if nothing fits well. Fit decides, never a weekly quota: don't pick a weak fit to make up a count.
 
 About the person:

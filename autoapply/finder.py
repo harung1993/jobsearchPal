@@ -10,6 +10,7 @@ import yaml
 
 from .config import Settings
 from .db import DB
+from .fresh import stamp
 
 
 def _strip_html(s: str) -> str:
@@ -29,6 +30,7 @@ def greenhouse(slug: str) -> list[dict]:
             "url": j["absolute_url"],
             "apply_url": f"https://job-boards.greenhouse.io/embed/job_app?for={slug}&token={j['id']}",
             "description": _strip_html(j.get("content", "")),
+            "posted_at": stamp(j.get("first_published")),  # updated_at moves on every edit, so it isn't a post date
         }
         for j in r.json().get("jobs", [])
     ]
@@ -49,6 +51,7 @@ def lever(slug: str) -> list[dict]:
             "description": j.get("descriptionPlain", "") + " " + _strip_html(
                 " ".join(l.get("content", "") for l in j.get("lists", []))
             ),
+            "posted_at": stamp(j.get("createdAt")),
         }
         for j in r.json()
     ]
@@ -67,6 +70,7 @@ def ashby(slug: str) -> list[dict]:
             "url": j["jobUrl"],
             "apply_url": j.get("applyUrl") or j["jobUrl"] + "/application",
             "description": j.get("descriptionPlain") or _strip_html(j.get("descriptionHtml", "")),
+            "posted_at": stamp(j.get("publishedAt")),
         }
         for j in r.json().get("jobs", [])
     ]
@@ -86,6 +90,7 @@ def workable(slug: str) -> list[dict]:
             "url": j.get("url") or j.get("shortlink", ""),
             "apply_url": j.get("application_url") or j.get("url", ""),
             "description": _strip_html(j.get("description", "")),
+            "posted_at": stamp(j.get("published_on") or j.get("created_at")),
         }
         for j in r.json().get("jobs", [])
     ]
@@ -108,6 +113,7 @@ def smartrecruiters(slug: str) -> list[dict]:
             "url": url,
             "apply_url": url,
             "description": "",  # needs a per-posting call; `autoapply show` callers can open the url
+            "posted_at": stamp(j.get("releasedDate")),
         })
     return out
 
@@ -134,6 +140,7 @@ def remoteok() -> list[dict]:
             "url": j.get("url", ""),
             "apply_url": j.get("apply_url") or j.get("url", ""),
             "description": _strip_html(j.get("description", "")),
+            "posted_at": stamp(j.get("epoch") or j.get("date")),
         }
         for j in r.json() if isinstance(j, dict) and j.get("id")  # first item is a legal notice
     ]
@@ -152,6 +159,7 @@ def remotive() -> list[dict]:
             "url": j.get("url", ""),
             "apply_url": j.get("url", ""),
             "description": _strip_html(j.get("description", "")),
+            "posted_at": stamp(j.get("publication_date")),
         }
         for j in r.json().get("jobs", [])
     ]
@@ -184,6 +192,7 @@ def hn_whos_hiring() -> list[dict]:
             "url": f"https://news.ycombinator.com/item?id={c['id']}",
             "apply_url": "",
             "description": text,
+            "posted_at": stamp(c.get("created_at_i") or c.get("created_at")),
         })
     return out
 

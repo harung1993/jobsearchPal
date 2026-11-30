@@ -139,6 +139,22 @@
     <small>Sonnet is plenty and much lighter on limits.</small></div>
    <div data-when="daily_agent=codex"><input type="text" name="daily_codex_light_model" value="{{ p.daily_codex_light_model }}" placeholder="blank = same as above"></div></div></div>
 
+ <input type="hidden" name="fresh_form" value="1">
+ <div class="srow" id="fresh"><div class="sl"><b>Only roles posted within</b><p>The daily run ranks and picks only roles this new.
+   Older ones stay on Leads, so widening it brings them back. <a href="/leads?show=fresh">See what's fresh now</a></p></div>
+  <div class="sc"><select name="fresh_hours">{% for v, l in fresh_windows %}<option value="{{ v }}" {% if p.fresh_hours == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+   <details class="more"><summary>Where the date comes from</summary><p>Company boards (Greenhouse, Lever, Ashby, Workable,
+    SmartRecruiters) and the job sites send each role's posting date. Alert emails and pasted posts give it as "2 days ago" or
+    "Just posted". When a source doesn't say, the day the search first saw the role stands in, which is usually within a day of
+    posting (a company you just added is the exception).</p></details></div></div>
+ <div class="srow"><div class="sl"><b>Fewer applicants</b><p>Rank roles with few applicants higher, and skip crowded ones.</p></div>
+  <div class="sc"><label class="toggle"><input type="checkbox" name="favor_few_applicants" value="1" {% if p.favor_few_applicants %}checked{% endif %}> <span>Favor roles with few applicants</span></label>
+   <label class="fld"><span>Skip roles with more than</span><select name="max_applicants">{% for v, l in applicant_caps %}<option value="{{ v }}" {% if p.max_applicants == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+   <details class="more"><summary>Which sources show a count</summary><p>Only LinkedIn shows how many people applied, and only
+    in its alert emails ("Be an early applicant") and on the posting itself, so paste a LinkedIn post to get its count
+    ("Over 100 applicants"). Company boards and the other job sites don't publish counts, and jobsearchPal doesn't sign in to
+    LinkedIn to read them. A role with no count is never skipped for it.</p></details></div></div>
+
  <div class="srow"><div class="sl"><b>Look for new companies</b><p>Once a week the run finds about 10 companies hiring for roles like yours and watches their boards.</p></div>
   <div class="sc"><select name="discover_weekday">{% for v, l in [(0, 'Never'), (1, 'Mondays'), (2, 'Tuesdays'), (3, 'Wednesdays'), (4, 'Thursdays'), (5, 'Fridays')] %}<option value="{{ v }}" {% if p.discover_weekday == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div></div>
 

@@ -861,7 +861,7 @@ def make_app(settings, db: DB) -> FastAPI:
 
     @app.get("/leads")
     def leads_page(show: str = "open", more: int = 0, view: str = "inbox", card: str = "", moved: str = "", done: str = "",
-                   msg: str = "", log: str = ""):
+                   msg: str = "", log: str = "", hours: int = 0):
         """Leads has three views (11/18): Inbox (every lead, as before), Board (the roles you starred, worked step by
         step) and Applied (the applications list that used to sit on the dashboard)."""
         from . import board, leads
@@ -884,22 +884,31 @@ def make_app(settings, db: DB) -> FastAPI:
             s = stats.compute(db, floor=work_search(settings)[1])
             return page("leads.html", s=s, n_inbox=len(leads.rows(db, "new")) + len(leads.rows(db, "starred")), **common)
         every = leads.rows(db)
-        applied = Applied(db, int(Prefs(settings.data_dir, settings.raw).data.get("reapply_after_days", 90) or 0))
+        pr = Prefs(settings.data_dir, settings.raw)
+        applied = Applied(db, int(pr.data.get("reapply_after_days", 90) or 0))
+        # Fresh (11/30): roles posted in the last N hours, from boards and alerts together, fewest applicants first.
+        from . import fresh
+        fopts = fresh.settings_of(pr.data)
+        hours = hours if hours in {h for h, _ in fresh.WINDOWS if h} else (fopts["hours"] or 48)
+        fresh_rows = fresh.listing(db, settings, hours, fopts["max_applicants"])
         for r in every:
             r["applied"] = "" if r["job_id"] else applied.why(r["company"], r["title"], r["url"])
         groups = {"open": [r for r in every if r["status"] in ("new", "starred") and not r["job_id"]],
                   "starred": [r for r in every if r["status"] == "starred"],
                   "tracked": [r for r in every if r["job_id"]],
-                  "dismissed": [r for r in every if r["status"] == "dismissed"], "all": every}
+                  "dismissed": [r for r in every if r["status"] == "dismissed"], "all": every, "fresh": fresh_rows}
         show = show if show in groups else "open"
-        tabs = [("open", "To look at"), ("starred", "Starred"), ("tracked", "Tracked"), ("dismissed", "Dismissed"), ("all", "All")]
+        tabs = [("open", "To look at"), ("fresh", "Fresh"), ("starred", "Starred"), ("tracked", "Tracked"), ("dismissed", "Dismissed"),
+                ("all", "All")]
         from . import jobsources
         src = jobsources.overview(settings, db)
         cap = 2000 if more else 150  # 500 rows made the page 1.2-1.4 MB (11/10)
         shown = groups[show][:cap]
-        leads.explain_scores(shown, settings)  # what each score is made of, for the hover on the Score column
+        if show != "fresh":
+            leads.explain_scores(shown, settings)  # what each score is made of, for the hover on the Score column
         return page("leads.html", rows=shown, total=len(groups[show]), more=more, tabs=[(k, l, len(groups[k])) for k, l in tabs], show=show,
                     src=src, src_open=src["on"] < src["total"] // 2 or not every, n_inbox=len(groups["open"]),
+                    hours=hours, windows=[w for w in fresh.WINDOWS if w[0]], fopts=fopts,
                     s=stats.compute(db, floor=work_search(settings)[1]), **common)
 
     # ---------- the board (11/18): plain forms, each back to the board with the card still picked ----------
@@ -1441,7 +1450,9 @@ def make_app(settings, db: DB) -> FastAPI:
                     p=pr.data, prefs=pr, providers=PROVIDERS, status=st, usage=u30, costs=costs,
                     or_models=orm, daily_models=DAILY_MODELS, daily_agents=DAILY_AGENTS, key_hint=pr.key_hint("OPENROUTER_API_KEY"),
                     pending=len(db.pending_events()), msg=msg, nav="settings", tab=tab,
-                    daily=pr.daily(db.spend_this_month()), or_default=__import__("autoapply.prefs", fromlist=["x"]).DAILY_OR_DEFAULT)
+                    daily=pr.daily(db.spend_this_month()), or_default=__import__("autoapply.prefs", fromlist=["x"]).DAILY_OR_DEFAULT,
+                    fresh_windows=__import__("autoapply.fresh", fromlist=["x"]).WINDOWS,
+                    applicant_caps=__import__("autoapply.fresh", fromlist=["x"]).APPLICANT_CAPS)
 
     @app.post("/settings")
     async def save_settings(request: Request):
@@ -1490,6 +1501,16 @@ def make_app(settings, db: DB) -> FastAPI:
                 d[k] = max(lo, min(hi, int(f.get(k, d[k]))))
             except (TypeError, ValueError):
                 pass
+        if "fresh_form" in f:
+            from .fresh import APPLICANT_CAPS, WINDOWS
+            for k, ok in (("fresh_hours", {h for h, _ in WINDOWS}), ("max_applicants", {n for n, _ in APPLICANT_CAPS})):
+                try:
+                    v = int(f.get(k) or 0)
+                except (TypeError, ValueError):
+                    continue
+                if v in ok:
+                    d[k] = v
+            d["favor_few_applicants"] = bool(f.get("favor_few_applicants"))
         if "one_call_form" in f:
             d["apply_one_call"] = bool(f.get("apply_one_call"))
         if "coach_form" in f:
