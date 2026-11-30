@@ -674,6 +674,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import strategy
         resp = page("plan.html", nav="coach", coach_card=coach_card, suggested=bool(suggested),
                     strategy=strategy.load(settings), strategy_fields=strategy.FIELDS,
+                    week_bars=coachday.week_bars(today_goals),
                     rules=strategy.rules(settings), rule_windows=strategy.RULE_WINDOWS,
                     strategy_saved=request.query_params.get("strategy") == "saved",
                     aim_rows=aim_rows, people_rows=people_rows, week_strip=wk_panel["strip"],
