@@ -850,12 +850,20 @@ def make_app(settings, db: DB) -> FastAPI:
             dayplan.suggest(db, settings, day, now)
         planned = [i["job_id"] for i in (existing or {}).get("items", []) if i["kind"] == "apply" and i.get("job_id")]
         choices = dayplan.apply_choices(db, settings)
+        have = {c["job_id"] for c in choices}
+        for jid in reversed(planned):  # roles already in the plan stay on the list, ticked
+            j = db.get(jid)
+            if j and jid not in have:
+                choices.insert(0, {"job_id": j["id"], "company": j["company"], "title": j["title"],
+                                   "location": j.get("location") or "", "state": dayplan.READY.get(j["status"], ""), "fit": ""})
         goal = dayplan.apply_goal(db, day, rough)
+        morning = day == now.date()
         label, floor = work_search(settings)
         s_ = stats.compute(db, today, floor=floor)
         rejected = any(e["kind"] == "rejected" and str(e["at"])[:10] == today.isoformat() for e in db.events())
         return page("tomorrow.html", nav="dashboard", today_label=fmt_day(today) + (" evening" if day > today else ""),
-                    how_today=evening.how_today(db, settings, today), ask_mood=bool(pr.get("ask_mood", True)),
+                    how_today=evening.how_today(db, settings, today), ask_mood=bool(pr.get("ask_mood", True)) and not morning,
+                    morning=morning,
                     mood=(dayplan.get(db, today) or {}).get("mood"), rejection_today=rejected,
                     for_label=("Tomorrow, " if day > now.date() else "Today, ") + fmt_day(day), choices=choices,
                     apply_goal=goal, apply_from_plan=goal > 1, items=items, kinds=PLAN_KINDS, planned=planned,

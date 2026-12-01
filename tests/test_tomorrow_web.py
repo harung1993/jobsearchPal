@@ -130,3 +130,20 @@ def test_page_copy_has_no_banned_words(s, db):
     _job(db)
     html = _visible(_client(s, db).get("/plan/tomorrow").text).lower()
     assert not any(b in html for b in BANNED)
+
+
+def test_daytime_page_plans_today_without_mood(s, db):
+    html = _visible(_client(s, db, evening_at="23:59").get("/plan/tomorrow").text).replace("&#39;", "'")
+    if datetime.now().strftime("%H:%M") >= "23:59" or datetime.now().hour < 4:
+        pytest.skip("runs in the daytime only")
+    assert "Save today's plan" in html and "Save tomorrow's plan" not in html
+    assert "How was today?" not in html
+
+
+def test_existing_apply_choice_stays_checked(s, db):
+    _job(db, "Fennel")
+    acme = _job(db, "Acme", status="new")
+    dayplan.save(db, _tomorrow(), [{"text": "Send Acme", "kind": "apply", "job_id": acme}], "evening")
+    html = _client(s, db).get("/plan/tomorrow").text
+    checked = re.findall(r'name="apply" value="([^"]+)" checked', html)
+    assert checked == [acme]

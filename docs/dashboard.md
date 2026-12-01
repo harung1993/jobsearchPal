@@ -92,6 +92,28 @@ Light and dark mode, and it works on a phone. It looks like the other palStack a
 app itself from `/static/fonts`, no font service), a light sidebar, and a sunrise scene on the dashboard and the sign-in page.
 Motion is finite and plays once; with Reduce Motion the finished picture shows.
 
+## Coach checks in (Today page and the evening check-in)
+
+Off until you turn it on: **Settings > Daily run > Coach checks in** (evening time, and whether to ask how your day
+was). Then the dashboard becomes **Today**: today's plan at the top (items tick themselves when the app sees them
+done: an application sent, a note logged, a work-search activity, a claim step; tap the rest), your work-search week
+(how many of the minimum, claim day, the next claim step, benefit weeks left), then roles and people as before.
+
+Each evening (a phone push through ntfy if it's set up, and on Today from that hour) the coach asks what you'll do
+tomorrow. The page says what you did today, counting up, asks **How was today?** (Rough, OK or Good; optional, only
+you see it), and offers tomorrow's list filled in for you: up to three roles that fit your resume to apply to (picked
+by the same score the Leads page shows; a role not prepared yet is tailored the next morning, inside your usual
+picks), anything with a date, your weekly plan's share of reaching out, prep and learning, and a line for something
+that isn't the search. If there's no plan by morning, the morning push asks for today's. After a rough day the next
+list is smaller; after three rough days out of five a **A rough few days** card lists free and low-cost help.
+
+None of this uses AI: the only AI is the morning coach, which now starts from your plan. If something you type reads
+like thoughts of suicide or self-harm, a fixed card (written by a person) gives the 988 Suicide and Crisis Lifeline
+(call or text 988) and 911, and offers to **pause the coach** for a week. A pause stops every push and question; the
+daily run keeps finding and preparing roles. Pushes carry counts only, never your plan, names or how you felt.
+
+The phone bar is Today, Roles, People, Log and More (Your coach, Stats, Skills, Emails, Settings).
+
 ## The coach (Your coach page)
 
 When the morning run's coach has run (Settings > Daily run > Coach), **Your coach** is your strategy page (refocused

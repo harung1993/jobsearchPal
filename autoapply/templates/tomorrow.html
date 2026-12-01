@@ -18,7 +18,7 @@
  <section class="card" aria-labelledby="tmr-h">
   <h2 id="tmr-h" style="margin:0 0 12px;font-size:19px">{{ for_label }}</h2>
   {% if choices %}<fieldset class="tmr-apply"><legend>Apply · pick {{ apply_goal }}{% if apply_from_plan %} (your weekly plan){% endif %}</legend>
-   {% for c in choices %}<label class="tmr-role"><input type="checkbox" name="apply" value="{{ c.job_id }}" {% if loop.index <= apply_goal %}checked{% endif %}>
+   {% for c in choices %}<label class="tmr-role"><input type="checkbox" name="apply" value="{{ c.job_id }}" {% if (planned and c.job_id in planned) or (not planned and loop.index <= apply_goal) %}checked{% endif %}>
     <span class="tmr-role-b"><span class="tmr-role-t"><b>{{ c.company }}</b><span class="tmr-state">{{ c.state }}</span></span>
      <span class="ink2">{{ c.title }}{% if c.location %} · {{ c.location }}{% endif %}</span>
      {% if c.fit %}<span class="ink2" style="font-size:13px">{{ c.fit }}</span>{% endif %}</span></label>{% endfor %}
@@ -35,7 +35,7 @@
     <input type="hidden" name="kind" value="other"><input type="hidden" name="task_id" value=""><input type="hidden" name="person" value=""><input type="hidden" name="company" value=""></div>
   </div>
  </section>
- <button class="btn primary" style="justify-content:center;font-size:17px;padding:14px">Save tomorrow's plan</button>
+ <button class="btn primary" style="justify-content:center;font-size:17px;padding:14px">Save {{ "today's" if morning else "tomorrow's" }} plan</button>
  {% if dua %}<p class="ink2" style="margin:0;font-size:14px">{{ dua }}</p>{% endif %}
 </form>
 <style>

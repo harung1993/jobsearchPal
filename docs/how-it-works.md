@@ -48,6 +48,15 @@ you ─► dashboard ─► check answers, decide consents ─► Submit
    finish on your laptop when a site wants a code. Then the confirmation email arrives and the next
    morning's sync files it.
 
+## An evening, step by step (Coach checks in)
+
+Only when **Settings > Daily run > Coach checks in** is on. At the evening time you set, the same scheduler runs
+`autoapply evening --push` (crontab installs add that line; see [Setup](setup.md)). It reads your mail so today's count
+is current, ticks what you did on today's plan, and, when tomorrow is one of your search days and has no plan yet,
+sends one push with counts only. No AI runs in the evening. The morning coach then reads your plan, how yesterday went
+(counts, and whether it was a rough day), and your claim's dates. Roles you picked for tomorrow go first in the
+morning's picks, inside the usual limit. More in [Dashboard](dashboard.md#coach-checks-in-today-page-and-the-evening-check-in).
+
 ## Where jobs come from
 
 - **Company job boards you watch** (Greenhouse, Lever, Ashby, Workable, SmartRecruiters) through

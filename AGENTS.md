@@ -16,6 +16,9 @@ next (who to follow up with, which role to chase), not what you skipped. With th
 the morning's picks, drafts and coach note come from one call each that the run makes before you (never run them yourself), and
 you run only when a call fails or a role needs a web search.
 
+Coach checks in (2026-12-01): the person's day plans (`day_plan`), mood answers and Think-it-through notes are theirs.
+Never read them into a summary, never edit them, never write a reply to anything they typed about how they feel.
+
 ## Hard rules
 - Run each shell command on its own. Commands chained with `;`, `&&` or `|` are refused and stop the step. Put every
   link in single quotes (`autoapply scan 'https://...?a=1&b=2'`): an unquoted `&` splits the command the same way.
