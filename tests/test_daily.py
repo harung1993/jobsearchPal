@@ -426,3 +426,17 @@ def test_daily_sh_drafts_after_the_coach():
     from pathlib import Path
     sh = (Path(__file__).resolve().parent.parent / "scripts" / "daily.sh").read_text()
     assert sh.index("autoapply coach") < sh.index("autoapply drafts-once") < sh.index("autoapply daily-picks")
+
+
+def test_daily_picks_queued_first_and_capped(tmp_path, capsys):
+    """Coach checks in (2026-12-01): roles the person chose the evening before take the day's first slots; they never
+    add to the day's limit."""
+    from datetime import date
+    from autoapply import dayplan
+    s, db, cfg = make(tmp_path)
+    (s.data_dir / "daily").mkdir(exist_ok=True)
+    (s.data_dir / "daily" / "picks.json").write_text(json.dumps([{"id": "gh:a:1"}, {"id": "gh:b:2"}]))
+    dayplan.save(db, date.today(), [{"text": "Send Initech", "kind": "apply", "job_id": "wd:c:3"},
+                                    {"text": "Send Globex", "kind": "apply", "job_id": "gh:b:2"}], "evening")
+    cli.main(["--config", str(cfg), "daily-picks"])
+    assert capsys.readouterr().out.split() == ["wd:c:3", "gh:b:2"]  # limit 2: the two queued ones, coach pick waits

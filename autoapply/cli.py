@@ -349,7 +349,11 @@ def main(argv=None):
         from .rank import Applied
         applied = Applied(db, int(Prefs(s.data_dir, s.raw).data.get("reapply_after_days", 90) or 0))
         ids, companies = [], set()
+        from . import dayplan  # roles chosen the evening before (Coach checks in) take the first slots
+        picks = [{"id": q} for q in dayplan.queued_jobs(db, date.today())] + [p for p in picks if isinstance(p, dict)]
         for p in picks:
+            if p.get("id") in ids:
+                continue
             j = db.get(p.get("id", "")) if isinstance(p, dict) else None
             if not j or j["status"] != "new":
                 continue
