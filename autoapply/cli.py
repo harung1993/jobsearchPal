@@ -43,7 +43,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from . import config, finder
@@ -140,6 +140,8 @@ def main(argv=None):
     sub.add_parser("daily-model")
     a = sub.add_parser("daily-agent"); a.add_argument("--stage", default="apply")
     sub.add_parser("daily-stages"); sub.add_parser("daily-picks"); sub.add_parser("todo-line"); sub.add_parser("pal-line")
+    a = sub.add_parser("evening"); a.add_argument("--push", action="store_true")  # Coach checks in (2026-12-01)
+    sub.add_parser("coach-paused")
     a = sub.add_parser("daily-prompt"); a.add_argument("stage"); a.add_argument("job_id", nargs="?", default="")
     a = sub.add_parser("candidates"); a.add_argument("--limit", type=int, default=12)
     sub.add_parser("coach"); sub.add_parser("drafts-once"); sub.add_parser("resume-rebuild")
@@ -294,10 +296,47 @@ def main(argv=None):
         if open_:
             names = "; ".join(n["title"] for n in open_[:4]) + ("; ..." if len(open_) > 4 else "")
             print(f"{len(open_)} to do: {names}")
+    elif args.cmd == "coach-paused":
+        # Exit 0 while the coach is paused, so daily.sh skips its phone push (a pause stops every push and ask).
+        from . import evening
+        sys.exit(0 if evening.paused_now(s) else 1)
+    elif args.cmd == "evening":
+        # The evening check-in, plain code: read mail, tick the day plan, and send the counts-only push when due.
+        from . import coachday, emailsync, evening
+        from . import benefits
+        from .web import my_state
+
+        def sync():
+            emailsync.sync(db, 2, s.raw.get("recruiter_senders"), s.data_dir / "proof",
+                           state_domain=benefits.state_domain(my_state(s)))
+            coachday.mark_sent_from_mail(db)
+
+        def send(msg: str):
+            import urllib.request
+            review = os.environ.get("REVIEW_URL", "").rstrip("/")
+            req = urllib.request.Request(f"https://ntfy.sh/{os.environ['NTFY_TOPIC']}", data=msg.encode(), method="POST",
+                                         headers={"Title": "jobsearchPal", **({"Click": review + "/plan/tomorrow"} if review else {})})
+            try:
+                urllib.request.urlopen(req, timeout=10).read()
+            except Exception as e:  # noqa: BLE001
+                db.log_run("evening", False, f"push: {e}"[:300])
+
+        spec_days = os.environ.get("DAILY_DAYS", "1-5")
+        days = set()
+        for part in spec_days.split(","):
+            a_, _, b_ = part.strip().partition("-")
+            if a_.isdigit():
+                days.update(range(int(a_), int(b_ or a_) + 1))
+        print(evening.run(db, s, push=args.push, now=datetime.now(), send=send, sync=sync,
+                          topic=os.environ.get("NTFY_TOPIC", ""), daily_days=days or {1, 2, 3, 4, 5}))
     elif args.cmd == "pal-line":
         # The pal's one line for the top of the phone push (pal.push_line): good news first, never a promise.
         from . import pal, stats
         from .web import work_search
+        from . import dayplan, evening, safety
+        from .prefs import Prefs
+        if safety.active(Prefs(s.data_dir, s.raw).data, date.today()) and not (dayplan.get(db, date.today()) or {}).get("items"):
+            print(evening.push_morning_ask())  # no plan for today yet: ask first (the coach checks in)
         print(pal.push_line(db, stats.compute(db, floor=work_search(s)[1]), datetime.now()))
     elif args.cmd == "daily-picks":
         from .prefs import Prefs

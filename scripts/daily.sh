@@ -179,8 +179,8 @@ echo "$(date -Is) $summary"
 if [ "$trigger" != manual ]; then
   autoapply brief --send || autoapply log-run brief fail "brief email failed; see data/cron.log"
 fi
-# Optional phone push via ntfy (set NTFY_TOPIC in .env and subscribe in the ntfy app).
-if [ -n "${NTFY_TOPIC:-}" ]; then
+# Optional phone push via ntfy (set NTFY_TOPIC in .env and subscribe in the ntfy app). A paused coach sends none.
+if [ -n "${NTFY_TOPIC:-}" ] && ! autoapply coach-paused; then
   todo=$(autoapply todo-line 2>/dev/null || true)
   line=$(autoapply pal-line 2>/dev/null || true)
   msg=$summary; [ -n "$line" ] && msg="$line

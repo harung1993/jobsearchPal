@@ -61,3 +61,53 @@ def should_ask(db, prefs_data: dict, now: datetime) -> bool:
         return False
     p = dayplan.get(db, dayplan.target_day(now, prefs_data.get("evening_at") or "20:00"))
     return not (p and p["items"])
+
+
+def asks_tonight(db, now: datetime, daily_days: set[int]) -> bool:
+    """Whether tomorrow is a search day: one of this week's plan days when the person set them, else a daily-run day
+    (ISO weekdays, Monday=1)."""
+    from datetime import timedelta
+
+    from . import coach, goals
+    from .stats import week_start
+    tomorrow = now.date() + timedelta(days=1)
+    days = (coach.plan(db, week_start(tomorrow)) or {}).get("days") or []
+    if days:
+        return goals.day_name(tomorrow) in days
+    return tomorrow.isoweekday() in daily_days
+
+
+def paused_now(settings, today: date | None = None) -> bool:
+    from . import safety
+    from .prefs import Prefs
+    return safety.paused(Prefs(settings.data_dir, settings.raw).data, today or date.today())
+
+
+def run(db, settings, push: bool, now: datetime, send=None, sync=None, topic: str = "",
+        daily_days: set[int] | None = None) -> str:
+    """The evening pass, plain code: read the mail first so today's count is current, tick what was done, then (when
+    the coach checks in, isn't paused, tomorrow is a search day and has no plan yet) send the counts-only push.
+    Returns what happened: "off", "paused", "rest day", "planned", "no topic" or "sent"."""
+    from . import safety
+    from .prefs import Prefs
+    data = Prefs(settings.data_dir, settings.raw).data
+    if not data.get("coach_checks_in"):
+        return "off"
+    if safety.paused(data, now.date()):
+        return "paused"
+    if sync:
+        try:
+            sync()
+        except Exception as e:  # noqa: BLE001  a mail hiccup must not stop the evening ask
+            db.log_run("evening", False, f"mail sync: {e}"[:300])
+    dayplan.refresh_done(db, settings, now.date())
+    if daily_days is not None and not asks_tonight(db, now, daily_days):
+        return "rest day"
+    if not should_ask(db, data, now):
+        return "planned"
+    if not push:
+        return "ready"
+    if not topic or not send:
+        return "no topic"
+    send(push_evening(db, now.date()))
+    return "sent"
