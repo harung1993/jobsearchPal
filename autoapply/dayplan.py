@@ -301,3 +301,46 @@ def target_day(now: datetime, evening_at: str = "20:00") -> date:
     except ValueError:
         h, m = 20, 0
     return now.date() + timedelta(days=1) if (now.hour, now.minute) >= (h, m) else now.date()
+
+
+# ---- the Today page: the DUA strip and the Talk to someone card -----------------------------------
+
+TALK_KEY = "talk:last"
+TALK_EVERY_DAYS = 14
+
+
+def dua_strip(db, settings, today: date) -> dict | None:
+    """This work-search week and the claim's next dates, for the Today page. None when not claiming."""
+    from . import benefits, stats
+    from .web import my_state, work_search
+    ws = settings.raw.get("work_search") or {}
+    if ws.get("claiming", True) is False:
+        return None
+    label, floor = work_search(settings)
+    week = stats.week_start(today)
+    done = next((w["count"] for w in stats.dua_weeks(db, today) if w["start"] == week), 0)
+    left = max(0, floor - done)
+    claim = benefits.claim(settings)
+    nxt = next((t for t in benefits.tasks(db) if t["due"]), None)
+    run = benefits.runway(settings, my_state(settings), today)
+    return {"label": label, "done": done, "floor": floor,
+            "left_line": (f"{left} more by Saturday covers this week" if left else "This week is covered"),
+            "claim_day": claim["certify_day"] or "",
+            "next_step": {"title": nxt["title"], "when": _fmt(date.fromisoformat(nxt["due"]))} if nxt else None,
+            "weeks_left": run["left"] if run else None, "weeks_allowed": run["allowed"] if run else None}
+
+
+def talk_due(db, today: date, prefs_data: dict) -> bool:
+    """Show the Talk to someone card: 3 rough answers among the last 5, not shown in the last 14 days, the coach on.
+    Calling it when due records it as shown (once per 14 days; "Not now" is the same)."""
+    from . import coach, safety
+    if not safety.active(prefs_data, today) or rough_recent(db, today) < 3:
+        return False
+    last = coach.note(db, TALK_KEY)
+    try:
+        if last and (today - date.fromisoformat(last)).days < TALK_EVERY_DAYS:
+            return False
+    except (TypeError, ValueError):
+        pass
+    coach.set_note(db, TALK_KEY, today.isoformat())
+    return True

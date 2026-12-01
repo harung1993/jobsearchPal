@@ -388,7 +388,7 @@ def make_app(settings, db: DB) -> FastAPI:
         not_set_up = set() if st["steps"]["gmail"]["done"] else {"sync-email", "classify", "brief"}
         if st["left"]:
             not_set_up.add("daily")
-        resp = page("index.html", not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        resp = page("index.html", checkin=_checkin(now), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan=wk_plan, plan_popup=plan_popup,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
                     celebrate=cel, rejection=pal.rejection_note(db, now.date()), week_left=_week_left(s, now.date()),
@@ -805,6 +805,36 @@ def make_app(settings, db: DB) -> FastAPI:
 
     PLAN_KINDS = {"apply": "Apply", "reach": "Reach out", "prep": "Prep", "learn": "Learning", "dua": "Work search",
                    "you": "For you", "other": "Other"}
+
+    def _checkin(now: datetime) -> dict | None:
+        """What the Today page shows when the coach checks in: the ask, today's plan, the DUA strip, the Talk card."""
+        from . import dayplan, evening, safety
+        pr = _prefs().data
+        if not pr.get("coach_checks_in"):
+            return None
+        today = now.date()
+        if safety.paused(pr, today):
+            return {"paused_until": pr.get("coach_paused_until"), "plan": None, "dua": dayplan.dua_strip(db, settings, today)}
+        plan = dayplan.refresh_done(db, settings, today)
+        ask = None
+        if evening.should_ask(db, pr, now):
+            ask = "evening" if dayplan.target_day(now, pr.get("evening_at") or "20:00") > today else "morning"
+        return {"paused_until": "", "plan": plan, "counts": dayplan.counts(plan), "ask": ask,
+                "dua": dayplan.dua_strip(db, settings, today), "talk": dayplan.talk_due(db, today, pr),
+                "rough_morning": dayplan.was_rough(db, today - timedelta(days=1))}
+
+    @app.post("/plan/today/tick")
+    def plan_today_tick(i: int = Form(...), done: str = Form("1")):
+        from . import dayplan
+        try:
+            dayplan.tick(db, date.today(), i, done == "1")
+        except IndexError:
+            raise HTTPException(400)
+        return RedirectResponse("/#today-plan", status_code=303)
+
+    @app.get("/more")
+    def more_page():
+        return page("more.html", nav="more")
 
     @app.get("/plan/tomorrow")
     def plan_tomorrow():

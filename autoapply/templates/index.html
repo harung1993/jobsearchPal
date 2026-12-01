@@ -39,7 +39,7 @@
    <button class="btn sm" name="back" value="/">Put it away</button></form>
  </div>{% endif %}
 </section>
-{{ g.week_panel(week_panel, start, last_wk, just_met, today) }}{% if last_wk %}{{ g.lookback_dialog(last_wk, last_wk_summary) }}{% endif %}
+{% if checkin %}{% include "_checkin.html" %}{% else %}{{ g.week_panel(week_panel, start, last_wk, just_met, today) }}{% endif %}{% if last_wk %}{{ g.lookback_dialog(last_wk, last_wk_summary) }}{% endif %}
 
 <style>.welcome{overflow:hidden;margin-bottom:24px;padding:0}
 .welcome .hz.scene{--hz-h:140px}
