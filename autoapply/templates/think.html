@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Think it through{% endblock %}
+{% block body %}
+{% if crisis %}{% include "_crisis.html" %}{% else %}
+<div class="ph"><div><h1>Think it through</h1>
+ <div class="sub">Two minutes, three questions. Only you see the answers.</div></div></div>
+<form method="post" action="/think" class="card" style="max-width:640px;display:flex;flex-direction:column;gap:14px">
+ <label class="fld"><span>What happened?</span><textarea name="what" rows="3" maxlength="600">{{ prev.what or '' }}</textarea></label>
+ <label class="fld"><span>What's one other way to see it?</span><textarea name="other" rows="3" maxlength="600">{{ prev.other or '' }}</textarea></label>
+ <label class="fld"><span>What's one small thing in your control?</span><textarea name="next" rows="2" maxlength="300">{{ prev.next or '' }}</textarea></label>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary">Save</button><a class="btn" href="/plan/tomorrow">Back</a></div>
+</form>
+{% endif %}
+{% endblock %}

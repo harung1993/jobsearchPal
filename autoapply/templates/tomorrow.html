@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Tomorrow{% endblock %}
+{% block body %}
+{% if crisis %}{% include "_crisis.html" %}{% else %}
+<div class="ph"><div><div class="sub">{{ today_label }}</div>
+ <h1 style="line-height:1.2">{{ how_today }}</h1></div></div>
+
+<form method="post" action="/plan/tomorrow" class="tmr" style="max-width:640px;display:flex;flex-direction:column;gap:14px">
+ {% if ask_mood %}<section class="card" aria-labelledby="mood-h">
+  <h2 id="mood-h" style="margin:0 0 10px;font-size:17px">How was today?</h2>
+  <div class="tmr-mood" role="radiogroup" aria-labelledby="mood-h">
+   {% for v, l in [('rough', 'Rough'), ('ok', 'OK'), ('good', 'Good')] %}<label class="tmr-m"><input type="radio" name="mood" value="{{ v }}" {% if mood == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}
+  </div>
+  {% if rejection_today %}<p style="margin:10px 0 0"><a href="/think">Think it through (2 minutes)</a></p>{% endif %}
+  <p class="ink2" style="margin:8px 0 0;font-size:13px">Optional. Only you see it.</p>
+ </section>{% endif %}
+
+ <section class="card" aria-labelledby="tmr-h">
+  <h2 id="tmr-h" style="margin:0 0 12px;font-size:19px">{{ for_label }}</h2>
+  {% if choices %}<fieldset class="tmr-apply"><legend>Apply · pick {{ apply_goal }}{% if apply_from_plan %} (your weekly plan){% endif %}</legend>
+   {% for c in choices %}<label class="tmr-role"><input type="checkbox" name="apply" value="{{ c.job_id }}" {% if loop.index <= apply_goal %}checked{% endif %}>
+    <span class="tmr-role-b"><span class="tmr-role-t"><b>{{ c.company }}</b><span class="tmr-state">{{ c.state }}</span></span>
+     <span class="ink2">{{ c.title }}{% if c.location %} · {{ c.location }}{% endif %}</span>
+     {% if c.fit %}<span class="ink2" style="font-size:13px">{{ c.fit }}</span>{% endif %}</span></label>{% endfor %}
+   <a href="/leads?sort=score" style="font-size:14px">See more roles that fit</a>
+  </fieldset>{% endif %}
+  <div class="tmr-rows">
+   {% for it in items %}<div class="tmr-row">
+    <label class="fld"><span class="tmr-kind">{{ kinds[it.kind] }}</span>
+     <input type="text" name="text" maxlength="120" value="{{ it.text }}" {% if it.kind == 'you' %}placeholder="Something for you, like a walk"{% endif %}></label>
+    <input type="hidden" name="kind" value="{{ it.kind }}"><input type="hidden" name="task_id" value="{{ it.task_id or '' }}">
+    <input type="hidden" name="person" value="{{ it.person or '' }}"><input type="hidden" name="company" value="{{ it.company or '' }}">
+   </div>{% endfor %}
+   <div class="tmr-row"><label class="fld"><span class="tmr-kind">Anything else</span><input type="text" name="text" maxlength="120" value=""></label>
+    <input type="hidden" name="kind" value="other"><input type="hidden" name="task_id" value=""><input type="hidden" name="person" value=""><input type="hidden" name="company" value=""></div>
+  </div>
+ </section>
+ <button class="btn primary" style="justify-content:center;font-size:17px;padding:14px">Save tomorrow's plan</button>
+ {% if dua %}<p class="ink2" style="margin:0;font-size:14px">{{ dua }}</p>{% endif %}
+</form>
+<style>
+.tmr-mood{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tmr-m{position:relative}.tmr-m input{position:absolute;opacity:0;inset:0}
+.tmr-m span{display:block;text-align:center;padding:12px 0;border:1px solid var(--line-2);border-radius:var(--r-ctl);font-weight:600;cursor:pointer;min-height:20px}
+.tmr-m input:checked+span{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.tmr-m input:focus-visible+span{box-shadow:var(--focus)}
+.tmr-apply{border:0;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px}
+.tmr-apply legend{font-size:12px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.tmr-role{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line-2);border-radius:14px;cursor:pointer}
+.tmr-role:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
+.tmr-role input{margin-top:4px;width:18px;height:18px;accent-color:var(--accent)}
+.tmr-role-b{display:flex;flex-direction:column;gap:3px;flex:1}.tmr-role-t{display:flex;justify-content:space-between;gap:8px}
+.tmr-state{font-size:12px;font-weight:700;color:var(--good)}
+.tmr-rows{display:flex;flex-direction:column;gap:10px}
+.tmr-kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+</style>
+{% endif %}
+{% endblock %}

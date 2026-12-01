@@ -1,0 +1,19 @@
+{# The crisis card (Coach checks in, 2026-12-01). Fixed copy written by a person, never by a model; the wording is in
+   VOICE.md's phrase bank. Shown instead of the usual reply when safety.screen() matches what the person typed. #}
+<section class="card crisis" aria-labelledby="crisis-h" style="max-width:560px">
+ <h1 id="crisis-h" style="margin:0 0 10px;font-size:26px;line-height:1.25">What you wrote sounds really hard.</h1>
+ <p style="margin:0 0 16px;font-size:17px;line-height:1.5">jobsearchPal is an app, not a person, so it can't help with this the way a
+  person can. People at the 988 Suicide and Crisis Lifeline can, any time, for free.</p>
+ <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+  <a class="btn primary" href="tel:988" style="justify-content:center;font-size:18px;padding:14px">Call 988</a>
+  <a class="btn" href="sms:988" style="justify-content:center;font-size:18px;padding:14px">Text 988</a>
+ </div>
+ <p style="margin:0 0 16px;font-size:16px">If you might be in immediate danger, call 911.</p>
+ <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+  <form method="post" action="/coach/pause"><input type="hidden" name="days" value="7">
+   <button class="btn" style="width:100%;justify-content:center">Pause the coach for a week</button></form>
+  <p class="ink2" style="margin:0;font-size:14px">No pushes or questions while it's paused. Your search keeps running quietly, so nothing
+   falls behind. What you wrote is saved here, for you.</p>
+  <a href="/">Back to my plan</a>
+ </div>
+</section>
