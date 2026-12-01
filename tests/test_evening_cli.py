@@ -88,3 +88,12 @@ def test_coach_paused_exit_code(s, db):
     assert evening.paused_now(s) is True
     _on(s, coach_paused_until="")
     assert evening.paused_now(s) is False
+
+
+def test_wait_stops_when_the_evening_time_changes(tmp_path):
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "settings.json").write_text(json.dumps({"coach_checks_in": True, "evening_at": "20:00"}))
+    t, kind = sch.next_job(datetime(2026, 12, 2, 12, 0), "06:30", {1, 2, 3, 4, 5}, sch.evening_settings(tmp_path))
+    assert not sch.plan_changed(tmp_path, datetime(2026, 12, 2, 12, 5), "06:30", {1, 2, 3, 4, 5}, t, kind)
+    (tmp_path / "data" / "settings.json").write_text(json.dumps({"coach_checks_in": True, "evening_at": "18:00"}))
+    assert sch.plan_changed(tmp_path, datetime(2026, 12, 2, 12, 5), "06:30", {1, 2, 3, 4, 5}, t, kind)

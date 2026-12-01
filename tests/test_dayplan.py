@@ -110,3 +110,12 @@ def test_target_day_after_evening_time_is_tomorrow():
     assert dayplan.target_day(datetime(2026, 12, 2, 20, 0)) == date(2026, 12, 3)
     assert dayplan.target_day(datetime(2026, 12, 2, 19, 59)) == date(2026, 12, 2)
     assert dayplan.target_day(datetime(2026, 12, 2, 18, 0), "17:30") == date(2026, 12, 3)
+
+
+def test_save_again_keeps_ticks_on_unchanged_items(db):
+    dayplan.save(db, DAY, [{"text": "A walk", "kind": "you"}, {"text": "Prep", "kind": "prep"}], "evening")
+    dayplan.tick(db, DAY, 0, True)
+    dayplan.save(db, DAY, [{"text": "A walk", "kind": "you"}, {"text": "Prep", "kind": "prep"}, {"text": "New", "kind": "other"}],
+                 "morning")
+    items = dayplan.get(db, DAY)["items"]
+    assert items[0]["done"] is True and items[0]["done_by"] == "tap" and items[2]["done"] is False

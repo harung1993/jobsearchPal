@@ -117,3 +117,17 @@ def test_dua_strip_values(s, db):
     assert d["label"] == "DUA" and d["floor"] == 3 and d["done"] == 0
     assert d["claim_day"] == "Sunday" and d["next_step"]["title"] == "Initial RESEA review"
     assert d["weeks_allowed"] == 26 and 0 < d["weeks_left"] <= 26
+
+
+def test_phone_more_carries_badges_and_people_highlights(s, db):
+    c = _client(s, db)
+    html = c.get("/dua?tab=people").text
+    tab = html[html.find('<nav class="tabbar"'):]
+    tab = tab[:tab.find("</nav>")]
+    people = tab[tab.find('href="/dua?tab=people'):]
+    assert people[:people.find(">")].count('aria-current="page"') == 1
+    html = c.get("/").text
+    tab = html[html.find('<nav class="tabbar"'):]
+    tab = tab[:tab.find("</nav>")]
+    more = tab[tab.find('href="/more"'):]
+    assert 'class="tb-dot"' in more[:more.find("</a>")]  # setup isn't finished in a test install

@@ -185,6 +185,13 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
     about, _ = oneshot.about_you(settings.root)
     ivs = [r for r in prep.interviews(db, settings.data_dir) if _day(r["latest"]) >= (today - timedelta(days=30)).isoformat()]
     plan = coach.plan_line(coach.plan(db, s["this_week_start"]))
+    from . import safety
+    from .prefs import Prefs as _Prefs
+    if safety.screen(plan):  # crisis-matched words the person wrote never reach a model (safety.py)
+        plan = ""
+    checkin = bool(_Prefs(settings.data_dir, settings.raw).data.get("coach_checks_in"))
+    tv = None if checkin else goals.today_view(db, today)
+    ck_sections = checkin_sections(db, settings, today) if checkin else []
     from . import strategy as strat
     mine = strat.load(settings)
     events = [{"day": fmt_day(datetime.strptime(_day(e["at"]), "%Y-%m-%d").date()), "kind": e["kind"],
@@ -208,8 +215,9 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
             "# Open threads", _fence("threads", threads),
             "# People (use only these refs)", _fence("people", person_rows),
             "# Recent outreach (don't repeat these)", _fence("recent_outreach", [{k: r[k] for k in ("key", "person", "company", "kind", "state")} for r in recent]),
-            "# This week", (f"Their plan: {plan}" if plan else "No plan written this week."),
-            *checkin_sections(db, settings, today),
+            "# This week", (f"Their plan: {plan}" if plan else "No plan written this week.") +
+            (f"\nToday's goals: {json.dumps(tv, default=str)[:600]}" if tv else ""),
+            *ck_sections,
             "# Upcoming screens", _fence("screens", screens)]
     head_text = "\n\n".join(head)
     room = DIGEST_CHARS - len(head_text) - 200
@@ -224,7 +232,7 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
             "nudges": {n["key"]: n for n in todo}, "recent_outreach": recent,
             "picks_per_day": Prefs(settings.data_dir, settings.raw).limits()["picks_per_day"],
             "jobs": {j["id"] for j in db.all()}, "screens": screens, "dismissed": dismissed_keys(db),
-            "names": vocab(db, ppl, about, plan + " " + strat.text(mine), todo, now), "has_strategy": bool(mine)}
+            "names": vocab(db, ppl, about, plan + " " + strat.text(mine) + " " + " ".join(ck_sections), todo, now), "has_strategy": bool(mine)}
     return text, refs
 
 

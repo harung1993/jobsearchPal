@@ -65,6 +65,11 @@ def save(db, day: date, items: list[dict], made_from: str) -> dict:
     """Replace the day's items; a plan saved again keeps its mood and when it was first made."""
     clean = [c for c in (_clean(i) for i in items or []) if c][:MAX_ITEMS]
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
+    before = {(i["text"], i["kind"]): i for i in (get(db, day) or {}).get("items", []) if i.get("done")}
+    for c in clean:  # an unchanged item keeps its tick when the plan is saved again
+        old = before.get((c["text"], c["kind"]))
+        if old and not c["done"]:
+            c["done"], c["done_by"] = True, old.get("done_by")
     if _row(db, day):
         db.conn.execute("update day_plan set items = ?, made_from = ? where day = ?",
                         (json.dumps(clean), made_from, day.isoformat()))

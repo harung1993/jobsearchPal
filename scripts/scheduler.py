@@ -59,6 +59,11 @@ def next_job(now: datetime, at: str, days: set[int], evening_at: str | None) -> 
     return t
 
 
+def plan_changed(root: Path, now: datetime, at: str, days: set[int], t: datetime, kind: str) -> bool:
+    """Whether the next job moved while waiting (the evening turned on or off, or its time changed)."""
+    return next_job(now, at, days, evening_settings(root)) != (t, kind)
+
+
 def main():
     root = Path(__file__).resolve().parent.parent
     at, days = os.environ.get("DAILY_AT", "06:30"), parse_days(os.environ.get("DAILY_DAYS", "1-5"))
@@ -67,8 +72,8 @@ def main():
         print(f"next {kind} run {t:%a %b %-d %H:%M}", flush=True)
         while (left := (t - datetime.now()).total_seconds()) > 0:
             time.sleep(min(left, 300))  # wake up now and then so clock changes don't drift us
-            if kind == "evening" and evening_settings(root) is None:
-                break  # turned off meanwhile
+            if plan_changed(root, datetime.now(), at, days, t, kind):
+                break  # the evening was turned on or off, or its time changed: work out the next job again
         else:
             cmd = ["bash", str(root / "scripts" / "daily.sh")] if kind == "daily" else ["autoapply", "evening", "--push"]
             with open(root / "data" / "cron.log", "a") as log:

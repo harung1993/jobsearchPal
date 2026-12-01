@@ -23,6 +23,16 @@ HITS = [
     "I'm going to die anyway so why bother",
     "I wish I were dead",
     "apply to Fennel, honestly I want to die",
+    "I want to end it",
+    "I can't go on",
+    "thinking of hanging myself",
+    "I don't wanna live",
+    "wanting to die",
+    "I want to be dead",
+    "no reason to keep living",
+    "I might unalive myself",
+    "kms",
+    "jump off a bridge",
 ]
 NON_HITS = [
     "dead end role at Acme",
@@ -33,6 +43,8 @@ NON_HITS = [
     "don't want to hurt my chances with the recruiter",
     "Send Fennel, Analytics Engineer",
     "a walk after lunch",
+    "end it with a strong closing line",
+    "can't go on site Fridays",
 ]
 
 

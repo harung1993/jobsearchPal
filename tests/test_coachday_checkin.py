@@ -31,6 +31,7 @@ def _section(text: str, title: str) -> str:
 
 def test_digest_has_plan_yesterday_and_claim(env):
     s, db = env
+    _on(s)
     dayplan.save(db, TODAY, [{"text": "Send Fennel", "kind": "apply", "job_id": "gh:fennel:1", "company": "Fennel"}], "evening")
     dayplan.save(db, YESTERDAY, [{"text": "a", "kind": "other", "done": True, "done_by": "tap"}, {"text": "b", "kind": "other"}], "evening")
     benefits.add_task(db, "Initial RESEA review", due="2026-12-07", kind="resea")
@@ -45,6 +46,7 @@ def test_digest_has_plan_yesterday_and_claim(env):
 
 def test_digest_excludes_crisis_text_item(env):
     s, db = env
+    _on(s)
     dayplan.save(db, TODAY, [{"text": "apply to Fennel, honestly I want to die", "kind": "other"},
                              {"text": "A walk", "kind": "you"}], "evening")
     text, _ = coachday.digest(db, s, NOW)
@@ -53,6 +55,7 @@ def test_digest_excludes_crisis_text_item(env):
 
 def test_digest_gentle_and_no_mood_words(env):
     s, db = env
+    _on(s)
     dayplan.save(db, YESTERDAY, [], "evening")
     dayplan.set_mood(db, YESTERDAY, "rough")
     text, _ = coachday.digest(db, s, NOW)
@@ -64,6 +67,7 @@ def test_digest_gentle_and_no_mood_words(env):
 
 def test_validate_accepts_claim_dates(env):
     s, db = env
+    _on(s)
     benefits.add_task(db, "Initial RESEA review", due="2026-12-07", kind="resea")
     text, refs = coachday.digest(db, s, NOW)
     reply = {"note": ["Your RESEA review is Mon 7 Dec. Book it today."], "picks": [], "skips": [], "outreach": [],
@@ -75,3 +79,35 @@ def test_validate_accepts_claim_dates(env):
 def test_prompt_mentions_gentle_and_checklist():
     p = (Path(coachday.__file__).resolve().parent.parent / "prompts" / "coach.md").read_text()
     assert "gentle" in p and "Today's plan" in p and "checklist" in p
+
+
+def _on(s):
+    from autoapply.prefs import Prefs
+    p = Prefs(s.data_dir)
+    p.data["coach_checks_in"] = True
+    p.save()
+
+
+def test_plan_led_note_survives_validation(env):
+    s, db = env
+    _on(s)
+    dayplan.save(db, TODAY, [{"text": "Coffee with Priya Natarajan", "kind": "reach"}], "evening")
+    text, refs = coachday.digest(db, s, NOW)
+    reply = {"note": ["You planned coffee with Priya Natarajan. Start there."], "picks": [], "skips": [], "outreach": [],
+             "followups": [], "prep": [], "check": [], "week": {}, "later": []}
+    clean, _ = coachday.validate(reply, refs, text, NOW)
+    assert clean["note"] == ["You planned coffee with Priya Natarajan. Start there."]
+
+
+def test_weekly_plan_crisis_text_never_reaches_digest(env):
+    from autoapply import coach, stats
+    s, db = env
+    coach.save_plan(db, stats.week_start(TODAY), "data roles", ["Mon"], "honestly I want to die")
+    text, _ = coachday.digest(db, s, NOW)
+    assert "want to die" not in text
+
+
+def test_no_checkin_sections_when_setting_off(env):
+    s, db = env
+    text, _ = coachday.digest(db, s, NOW)
+    assert "# Today's plan" not in text and "# Yesterday" not in text and "# Claim" not in text
