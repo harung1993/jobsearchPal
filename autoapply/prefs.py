@@ -73,6 +73,8 @@ class Prefs:
                 "picks_per_day": 2, "prep_enabled": True, "prep_per_day": 2, "drafts_enabled": True,
                 "drafts_per_day": 5, "monthly_api_budget": 5.0,
                 "reapply_after_days": 90,
+                # Coach checks in (2026-12-01): the evening ask, the day plan, mood and the pause. Off by default.
+                "coach_checks_in": False, "evening_at": "20:00", "ask_mood": True, "coach_paused_until": "",
                 # Fresh roles (fresh.py): only rank roles posted in the last N hours (0 = any time), skip roles over an
                 # applicant cap where a source shows the count (0 = no cap), and lift roles with few applicants.
                 "fresh_hours": 0, "max_applicants": 0, "favor_few_applicants": True,
