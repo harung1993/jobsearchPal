@@ -9,7 +9,7 @@ or writes a plan. Mood is the person's own one-tap answer and never leaves this 
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 SCHEMA = """
 create table if not exists day_plan (   -- one plan per day: items as JSON, the evening's mood answer about that day
@@ -152,3 +152,140 @@ def tick(db, day: date, index: int, done: bool) -> dict:
     if done and it["kind"] in TIMED:
         goals.mark_done(db, day, TIMED[it["kind"]])
     return p
+
+
+# ---- mood over days --------------------------------------------------------------------------------
+
+def was_rough(db, day: date) -> bool:
+    p = get(db, day)
+    return bool(p and p["mood"] == "rough")
+
+
+def rough_recent(db, today: date, last: int = 5) -> int:
+    """How many of the last `last` answered days (before today) were rough."""
+    ensure(db)
+    rows = db.conn.execute("select mood from day_plan where mood is not null and day < ? order by day desc limit ?",
+                           (today.isoformat(), last)).fetchall()
+    return sum(1 for r in rows if r["mood"] == "rough")
+
+
+# ---- the Apply choices: roles that fit the resume, ranked by code ---------------------------------
+
+READY = {"filled": "Ready to submit", "prepped": "Materials ready"}
+
+
+def fit_line(job: dict, search: dict, terms: set[str]) -> str:
+    """One plain line from rank.score_parts: what about this role matches the person (no model)."""
+    from . import rank
+    bits = []
+    for label, pts in rank.score_parts(job, search, terms):
+        if pts <= 0:
+            continue
+        if label.startswith("Title has"):
+            if "Your title" not in bits:
+                bits.append("Your title")
+        elif "a level you picked" in label:
+            bits.append("a level you picked")
+        elif "in common with your resume" in label:
+            n = label.split(" ", 1)[0]
+            words = label.split(": ", 1)[1] if ": " in label else ""
+            bits.append(f"{n} resume word{'' if n == '1' else 's'}" + (f": {words}" if words else ""))
+        elif label == "New when scored":
+            bits.append("found today")
+    return " · ".join(bits)
+
+
+def apply_choices(db, settings, n: int = 3) -> list[dict]:
+    """Up to n roles to apply to tomorrow: ready ones first, then the morning's picks and the best-scored new roles
+    (rank.shortlist). One per company; nothing closed, skipped or already sent."""
+    from . import rank
+    search = settings.raw.get("search") or {}
+    terms = rank.profile_terms(settings.root)
+    seen, out = set(), []
+
+    def add(j: dict, state: str):
+        c = rank._norm(j["company"])
+        if not c or c in seen or len(out) >= n:
+            return
+        seen.add(c)
+        out.append({"job_id": j["id"], "company": j["company"], "title": j["title"], "location": j.get("location") or "",
+                    "state": state, "fit": fit_line(j, search, terms)})
+
+    for j in db.by_status("filled") + db.by_status("prepped"):
+        add(j, READY[j["status"]])
+    for j in rank.shortlist(db, settings, n=n + len(seen), skip_companies=()):
+        add(j, "Prepared by morning")
+    return out
+
+
+def apply_goal(db, day: date, rough: bool) -> int:
+    """How many roles to pick for a day: that day's share of the weekly applications goal (1 to 3), 1 after a rough day."""
+    from . import coach, goals
+    from .stats import week_start
+    if rough:
+        return 1
+    p = coach.plan(db, week_start(day)) or {}
+    n = int(((p.get("per_day") or {}).get(goals.day_name(day)) or {}).get("apps") or 0)
+    return max(1, min(3, n))
+
+
+# ---- tomorrow's suggestions ----------------------------------------------------------------------
+
+def _item(text: str, kind: str, **kw) -> dict:
+    return {"text": text, "kind": kind, "job_id": kw.get("job_id"), "person": kw.get("person"),
+            "company": kw.get("company"), "task_id": kw.get("task_id"), "done": False, "done_by": None}
+
+
+def suggest(db, settings, for_day: date, now: datetime) -> list[dict]:
+    """The prefilled list for a day's plan (the Apply choices are shown separately): anything with a date first, then
+    the weekly plan's share of reaching out, prep and learning, then outreach the coach suggested, then an empty line
+    for something that isn't the search. After a rough day: only the dated items and that last line."""
+    from . import benefits, coach, goals, stats
+    from .web import work_search
+    out: list[dict] = []
+    for t in benefits.tasks(db):
+        if t["due"] and t["due"] <= for_day.isoformat():
+            when = "overdue" if t["due"] < for_day.isoformat() else "due " + _fmt(for_day)
+            out.append(_item(f"{t['title']} ({when})", "dua" if t["kind"] == "resea" else "other", task_id=t["id"]))
+    claim = benefits.claim(settings)
+    if claim["certify_day"] and benefits.DAYS[for_day.weekday()] == claim["certify_day"]:
+        out.append(_item("Request this week's benefit payment (your claim day)", "dua"))
+    ws = settings.raw.get("work_search") or {}
+    label, floor = work_search(settings)
+    week = stats.week_start(for_day)
+    if ws.get("claiming", bool(ws.get("state"))) and floor and for_day.weekday() in (2, 3, 4, 5):  # Wed to Sat
+        done = next((w["count"] for w in stats.dua_weeks(db, for_day) if w["start"] == week), 0)
+        if done < floor:
+            left = floor - done
+            out.append(_item(f"{left} more {label} activit{'y' if left == 1 else 'ies'} covers this week", "dua"))
+    if not was_rough(db, for_day - timedelta(days=1)):
+        share = ((coach.plan(db, week) or {}).get("per_day") or {}).get(goals.day_name(for_day)) or {}
+        for kind, what in (("reach", "Reaching out"), ("prep", "Interview prep"), ("learn", "Learning")):
+            m = int(share.get(kind) or 0)
+            if m > 0:
+                out.append(_item(f"{what}, {goals.fmt_minutes(m)}", kind))
+        from . import coachday
+        coachday.ensure(db)
+        for r in db.conn.execute("select person, company from outreach where state = 'suggested' and day >= ? "
+                                 "order by day desc limit 2", ((now.date() - timedelta(days=1)).isoformat(),)):
+            who = r["person"] or ""
+            out.append(_item(f"Message {who}" + (f" about {r['company']}" if r["company"] else ""), "reach",
+                             person=who, company=r["company"]))
+    out.append(_item("", "you"))
+    return out
+
+
+def _fmt(d: date) -> str:
+    return f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
+
+
+def queued_jobs(db, day: date) -> list[str]:
+    """Roles the person chose for a day that still need preparing: the morning run takes these first."""
+    p = get(db, day)
+    out = []
+    for it in (p or {}).get("items") or []:
+        if it["kind"] == "apply" and it.get("job_id"):
+            j = db.get(it["job_id"])
+            if j and j["status"] == "new":
+                out.append(j["id"])
+    return out
