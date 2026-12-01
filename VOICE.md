@@ -33,6 +33,7 @@ rests on what the person has actually done. So jobsearchPal:
 | 10 | **Few messages; bad news batched.** A rejection is never a push. | Frequent bad-news contact harms (graded in the debt doc) | The brief: "The closed ones need nothing from you." | A push per rejection |
 | 11 | **Honest numbers stay honest.** "Closed" is the real rejected count; work-search counts are never softened. | finPal rule 9 | "12 still in play · 5 closed" | Hiding a count |
 | 12 | **Errors are ours, and kind, with a next step.** | House rule | "We couldn't save that. Try again in a moment." | "Failed." |
+| 13 | **The coach checks in only when the person turned it on** (Settings > Daily run > Coach checks in, off by default). Then: one ask an evening (or that morning), counts only in pushes, and a pause that stops every push and ask. | Process accountability raises follow-through; plain reminders added nothing (research/job-search-mental-health-and-the-coach.md, B) | "You did 2 things today. What's tomorrow?" | A second push the same evening; "You didn't finish your plan." |
 
 House rules: no emojis, one exclamation mark at most, "group" never "club", absolute dates in anything that is kept. "Research
 suggests", never "science proves", and copy never quotes a research figure.
@@ -93,6 +94,26 @@ suggests", never "science proves", and copy never quotes a research figure.
 | Filled by autoapply-finish | "Filled with the command" (chip) |
 | Command saw the confirmation | "Sent with the command. It saw the site's confirmation page at {time}. If it didn't go through, undo puts it back as filled." / "Not sent? Undo" |
 | Application notes page | "Application notes" / "Open as a page" / "Print or save as PDF" |
+
+Phrase bank (Coach checks in, 2026-12-01; `autoapply/evening.py`, `templates/tomorrow.html`, `_crisis.html`):
+
+| Moment | Line |
+|---|---|
+| How today went, all done | "You did all {n} you planned." (one or two done items are named first: "{a} and {b}: done.") |
+| How today went, some done | "You did {d} of the {n} you planned, and they count." |
+| How today went, no plan | "You logged {k} work-search activities today." |
+| Quiet day | "A quiet day. That's allowed." / "Nothing logged today, and that's fine. Rest counts too." |
+| Evening push | "You did {n} things today. What's tomorrow?" / "A quiet day. That's allowed. What's one thing for tomorrow?" |
+| Morning ask (no plan yet) | "What's today's plan? It takes a minute." |
+| Saved | "Saved. Tomorrow has a shape now." / "Saved. That's tomorrow sorted; the rest of tonight is yours." / "Saved. One step at a time is how searches move." |
+| Saved after a rough day | "Saved. A bad day is a bad day. Tomorrow can be small." / "Saved. Today was hard; tomorrow only needs one thing." |
+| Morning after a rough day | "Yesterday was hard. Today can be small: one thing for the search, one for you." |
+| The for-you line | placeholder "Something for you, like a walk" |
+| Talk to someone card | "A rough few days" / "A long search wears on anyone. Talking it through with someone can help." |
+| Crisis card | "What you wrote sounds really hard." / "jobsearchPal is an app, not a person, so it can't help with this the way a person can. People at the 988 Suicide and Crisis Lifeline can, any time, for free." / "Call 988" / "Text 988" / "If you might be in immediate danger, call 911." / "Pause the coach for a week" |
+| Paused | "Coach paused until {date}. Your search keeps running quietly." / "Resume" |
+
+Never in the coach's check-ins: "missed", "behind", "you didn't", "streak", "stay positive", "you are not alone" (from an app).
 
 ## Motion
 

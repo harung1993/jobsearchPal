@@ -289,3 +289,15 @@ def queued_jobs(db, day: date) -> list[str]:
             if j and j["status"] == "new":
                 out.append(j["id"])
     return out
+
+
+def target_day(now: datetime, evening_at: str = "20:00") -> date:
+    """The day a plan made now is for: before 4 am it's today (a late night still plans the coming day), from the
+    evening check-in time on it's tomorrow, otherwise today."""
+    if now.hour < 4:
+        return now.date()
+    try:
+        h, m = (int(x) for x in str(evening_at).split(":"))
+    except ValueError:
+        h, m = 20, 0
+    return now.date() + timedelta(days=1) if (now.hour, now.minute) >= (h, m) else now.date()

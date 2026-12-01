@@ -98,3 +98,15 @@ def test_set_mood_rejects_unknown(db):
         dayplan.set_mood(db, DAY, "meh")
     dayplan.set_mood(db, DAY, None)
     assert dayplan.get(db, DAY)["mood"] is None
+
+
+def test_target_day_after_midnight_is_today():
+    from datetime import datetime
+    assert dayplan.target_day(datetime(2026, 12, 3, 0, 30)) == date(2026, 12, 3)
+
+
+def test_target_day_after_evening_time_is_tomorrow():
+    from datetime import datetime
+    assert dayplan.target_day(datetime(2026, 12, 2, 20, 0)) == date(2026, 12, 3)
+    assert dayplan.target_day(datetime(2026, 12, 2, 19, 59)) == date(2026, 12, 2)
+    assert dayplan.target_day(datetime(2026, 12, 2, 18, 0), "17:30") == date(2026, 12, 3)
