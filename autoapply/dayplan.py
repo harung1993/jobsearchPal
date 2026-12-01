@@ -63,12 +63,13 @@ def _write(db, day: date, items: list[dict]) -> None:
 
 def save(db, day: date, items: list[dict], made_from: str) -> dict:
     """Replace the day's items; a plan saved again keeps its mood and when it was first made."""
-    clean = [c for c in (_clean(i) for i in items or []) if c][:MAX_ITEMS]
+    pairs = [(c, "done" in (i or {})) for c, i in ((_clean(i), i) for i in items or []) if c][:MAX_ITEMS]
+    clean = [c for c, _ in pairs]
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     before = {(i["text"], i["kind"]): i for i in (get(db, day) or {}).get("items", []) if i.get("done")}
-    for c in clean:  # an unchanged item keeps its tick when the plan is saved again
+    for c, said in pairs:  # an unchanged item keeps its tick when the form saves the plan again (it sends no "done")
         old = before.get((c["text"], c["kind"]))
-        if old and not c["done"]:
+        if old and not said:
             c["done"], c["done_by"] = True, old.get("done_by")
     if _row(db, day):
         db.conn.execute("update day_plan set items = ?, made_from = ? where day = ?",
