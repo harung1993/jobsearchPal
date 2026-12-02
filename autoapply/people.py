@@ -68,12 +68,20 @@ def parse_csv(data: bytes) -> list[dict]:
         raise ValueError("That file isn't LinkedIn's Connections.csv. It comes in the export from LinkedIn's "
                          "Settings, Data privacy, Get a copy of your data.") from None
     lines = text.splitlines()
-    start = next((i for i, line in enumerate(lines) if all(h in line for h in HEADER)), None)
+    start = delim = None
+    for i, line in enumerate(lines):  # the header is the first line whose cells are the export's columns
+        for d in (",", ";"):
+            cells = {c.strip() for c in next(csv.reader([line], delimiter=d), [])}
+            if all(h in cells for h in HEADER):
+                start, delim = i, d
+                break
+        if start is not None:
+            break
     if start is None:
         raise ValueError("That file isn't LinkedIn's Connections.csv: it has no First Name, Last Name and Company "
                          "columns. It comes in the export from LinkedIn's Settings, Data privacy, Get a copy of your data.")
     out = []
-    for r in csv.DictReader(io.StringIO("\n".join(lines[start:]))):
+    for r in csv.DictReader(io.StringIO("\n".join(lines[start:])), delimiter=delim):
         first, last = (r.get("First Name") or "").strip(), (r.get("Last Name") or "").strip()
         name = " ".join(x for x in (first, last) if x)
         if not name:
@@ -82,6 +90,8 @@ def parse_csv(data: bytes) -> list[dict]:
                     "email": (r.get("Email Address") or "").strip()[:200], "company": (r.get("Company") or "").strip()[:160],
                     "position": (r.get("Position") or "").strip()[:200],
                     "connected_on": (r.get("Connected On") or "").strip()[:40]})
+    if not out:
+        raise ValueError("That Connections.csv has no connections in it, so nothing was changed.")
     return out
 
 
@@ -120,7 +130,7 @@ def imported_at(db) -> str:
     return (r[0] or "") if r else ""
 
 
-def known_at(db, company: str, limit: int = PER_COMPANY) -> list[dict]:
+def known_at(db, company: str, limit: int = PER_COMPANY, known_only: bool = False) -> list[dict]:
     """People the person knows at a company: connections first, then people found there. At most PER_COMPANY unless a
     page asks for more (only the capped list ever goes to a model)."""
     key = company_key(company)
@@ -133,7 +143,14 @@ def known_at(db, company: str, limit: int = PER_COMPANY) -> list[dict]:
     out += [{"name": r["name"], "title": r["title"] or "", "link": r["link"] or "", "email": r["email"] or "",
              "company": r["company"], "kind": "found", "source": r["source"], "why": r["why"] or ""}
             for r in db.conn.execute("select * from found_people where company_key = ? order by id", (key,))]
+    if known_only:  # people the person actually knows: connections and people they added, not the search's finds
+        out = [p for p in out if p["kind"] == "connection" or p.get("source") == "you"]
     return out[:limit]
+
+
+def found_by_search(db, company: str) -> list[dict]:
+    """People the optional search found at a company: strangers, "found, not known yet"."""
+    return [p for p in known_at(db, company, limit=50) if p["kind"] == "found" and p.get("source") == "agent"]
 
 
 def add_found(db, name: str, company: str, title: str = "", link: str = "", email: str = "", source: str = "you",

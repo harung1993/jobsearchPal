@@ -112,3 +112,29 @@ def test_search_links_are_web_addresses_for_the_company():
     assert all(u.startswith("https://") for _, u in links) and len(links) == 4
     assert any("linkedin.com/search/results/people" in u and "Render" in u for _, u in links)
     assert people.search_links({"company": ""}) == []
+
+
+@pytest.mark.parametrize("data", [
+    b"First Name,Last Name,URL,Email Address,Company,Position,Connected On\r\n",                     # header only
+    "First Name;Last Name;URL;Email Address;Company;Position;Connected On\nPriya;Nair;;;Render;EM;1 Jan 2024\n".encode(),
+    b"Notes:\n\"Columns: First Name, Last Name, Company and more\"\n\n"
+    b"First Name,Last Name,URL,Email Address,Company,Position,Connected On\nPriya,Nair,,,Render,EM,1 Jan 2024\n",
+])
+def test_a_file_that_reads_as_no_rows_never_wipes_the_set(db, data):
+    people.replace_connections(db, people.parse_csv(EXPORT))
+    try:
+        rows = people.parse_csv(data)
+    except ValueError:
+        rows = None
+    if rows is None:
+        assert people.connection_count(db) == 4
+    else:   # a semicolon file or a note naming the columns must still read the real rows
+        assert [r["name"] for r in rows] == ["Priya Nair"] and rows[0]["company"] == "Render"
+
+
+def test_people_the_search_found_are_not_people_you_know(db):
+    people.add_found(db, "Dana Wu", "Render", link="https://render.example/team", source="agent")
+    assert people.known_at(db, "Render", known_only=True) == []
+    people.add_found(db, "Jo Ray", "Render", source="you")
+    assert [p["name"] for p in people.known_at(db, "Render", known_only=True)] == ["Jo Ray"]
+    assert [p["name"] for p in people.known_at(db, "Render")] == ["Dana Wu", "Jo Ray"]
