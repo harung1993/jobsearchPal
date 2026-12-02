@@ -130,6 +130,18 @@ Resume check (2026-12-01):
 Never in the resume check: "score", "grade", "rejected by ATS", a share of resumes "thrown out", a fixed number of
 seconds; and never a gap, a short job, length or a missing figure as a fault.
 
+People you know (2026-12-02):
+
+| Moment | Line |
+|---|---|
+| A role where you know someone | "You know {name} there" |
+| Job page | "You know {n} person/people at {company}" / "Someone inside can tell you about the team, or pass your name on." |
+| No one known | "Find someone there" / "You don't know anyone at {company} yet. One person inside can make an application stand out." |
+| Evening plan | "Ask {name} about {company}" |
+| How you know them | "LinkedIn connection" / "you found them" / "found, not known yet" (the people search) |
+
+Never "network", "leverage" or "cold outreach"; never suggest a referral ask to someone marked "found, not known yet".
+
 ## Motion
 
 The logo's sunrise grown into a horizon (`templates/_horizon.html`):
