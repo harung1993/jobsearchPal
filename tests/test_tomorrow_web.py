@@ -10,6 +10,20 @@ from autoapply.db import DB
 from autoapply.prefs import Prefs
 
 BANNED = ("missed", "behind", "streak", "you didn't", "you are not alone")
+CLOCK = (21, 0)  # the page's clock in these tests: 9 pm, the evening check-in
+
+
+class _Clock(datetime):
+    """datetime with a fixed now(): before 4 am the page plans today, so a real clock made CI fail after midnight."""
+    @classmethod
+    def now(cls, tz=None):
+        return datetime.combine(date.today(), datetime.min.time()).replace(hour=CLOCK[0], minute=CLOCK[1])
+
+
+@pytest.fixture(autouse=True)
+def _fixed_clock(monkeypatch):
+    from autoapply import web
+    monkeypatch.setattr(web, "datetime", _Clock)
 
 
 @pytest.fixture
@@ -46,7 +60,7 @@ def _job(db, company="Fennel", status="filled"):
 
 
 def _tomorrow():
-    return dayplan.target_day(datetime.now(), "00:00")
+    return dayplan.target_day(_Clock.now(), "00:00")
 
 
 def test_tomorrow_page_shows_how_today_and_choices(s, db):
@@ -134,8 +148,6 @@ def test_page_copy_has_no_banned_words(s, db):
 
 def test_daytime_page_plans_today_without_mood(s, db):
     html = _visible(_client(s, db, evening_at="23:59").get("/plan/tomorrow").text).replace("&#39;", "'")
-    if datetime.now().strftime("%H:%M") >= "23:59" or datetime.now().hour < 4:
-        pytest.skip("runs in the daytime only")
     assert "Save today's plan" in html and "Save tomorrow's plan" not in html
     assert "How was today?" not in html
 
