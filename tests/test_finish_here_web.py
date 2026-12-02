@@ -226,7 +226,8 @@ def test_brief_ready_line_on_and_off(tmp_path):
     _, _, html_off = brief.compose(db, "https://jobs.example", settings=off)
     _, _, html_on = brief.compose(db, "https://jobs.example", settings=on)
     assert "autoapply-finish manual:gh" in html_off and "Finish it here" not in html_off
-    assert "https://jobs.example/job/manual:gh#finish" in html_on and "Finish it here" in html_on
+    # Open it ready to send (2026-12-02): the job page's main button does it, so the brief links the job page.
+    assert "https://jobs.example/job/manual:gh" in html_on and "Open it ready to send" in html_on
     assert "autoapply-finish" not in html_on
 
 
