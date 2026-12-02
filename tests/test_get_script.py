@@ -9,7 +9,8 @@ import pytest
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "get.sh"
 
 STUBS = {
-    "docker": 'echo "docker $*" >> "$LOG"; [ "${NO_DAEMON:-}" = 1 ] && [ "$1" = info ] && exit 1; exit 0',
+    "docker": 'echo "docker $*" >> "$LOG"; [ "${NO_DAEMON:-}" = 1 ] && [ "$1" = info ] && exit 1; '
+              '[ "${UP_FAILS:-}" = 1 ] && [ "$2" = up ] && exit 1; exit 0',
     "git": 'echo "git $*" >> "$LOG"; if [ "$1" = clone ]; then mkdir -p "${@: -1}/.git"; touch "${@: -1}/docker-compose.yml"; fi',
     "curl": 'echo "curl $*" >> "$LOG"; case "$*" in *%{http_code}*) printf 200;; esac',
     "id": 'case "$1" in -u) echo "${FAKE_UID:-1000}";; -g) echo "${FAKE_GID:-1000}";; esac',
@@ -87,3 +88,19 @@ def test_a_folder_that_is_not_jobsearchpal_is_left_alone(env):
     r = run(e)
     assert r.returncode != 0 and "JSP_DIR" in r.stderr + r.stdout
     assert "docker compose up" not in log.read_text()
+
+
+def test_web_starts_alone_first_so_the_shared_volume_is_made_once(env):
+    # On a fresh install web and scheduler racing to fill the new agent-home volume failed with "file exists" (llm, 2026-12-02).
+    e, home, log = env
+    assert run(e).returncode == 0
+    ups = [l for l in log.read_text().splitlines() if l.startswith("docker compose up")]
+    assert ups == ["docker compose up -d web", "docker compose up -d"]
+
+
+def test_a_failed_start_says_where_to_look(env):
+    e, home, log = env
+    r = run(e, UP_FAILS="1")
+    assert r.returncode != 0
+    out = r.stdout + r.stderr
+    assert "docs/setup.md" in out and "docker compose logs" in out

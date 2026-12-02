@@ -56,7 +56,10 @@ main() {
   # 4. Start it and wait for the dashboard to answer.
   say "Starting jobsearchPal (the first time downloads about 1 GB)"
   docker compose pull --quiet 2>/dev/null || true
-  docker compose up -d
+  # web first, alone: it makes the shared agent-home volume. Both starting at once on a fresh install raced to fill it
+  # and one failed with "file exists".
+  docker compose up -d web && docker compose up -d ||
+    stop "Docker couldn't start it (the lines above say why). See the Docker section of $dir/docs/setup.md; it also covers \"address pools\". Logs: cd $dir && docker compose logs web"
   local waited=0 limit="${JSP_WAIT:-120}" code=000
   while [ "$waited" -lt "$limit" ]; do
     code="$(curl -s -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)"
