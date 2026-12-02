@@ -209,3 +209,29 @@ def test_first_morning_card_closes_for_good(live, browser):
             break
         time.sleep(0.05)
     assert "card:first-morning" in _saved(live)["seen"]
+
+
+def test_phone_tour_reaches_the_tab_bar_without_covering_it(live, browser):
+    page = _page(live, browser, width=390, height=844, reduced=True)
+    page.goto(live["url"] + "/")
+    page.wait_for_selector(".pg-card")
+    for _ in range(6):
+        if "work-search log" in page.locator(".pg-card").inner_text():
+            break
+        page.click(".pg-next")
+    assert "work-search log" in page.locator(".pg-card").inner_text()
+    page.wait_for_timeout(300)
+    y = page.evaluate("scrollY")
+    page.wait_for_timeout(300)
+    assert page.evaluate("scrollY") == y
+    tab = page.locator(".tabbar [data-guide=worksearch]").bounding_box()
+    card = page.locator(".pg-card").bounding_box()
+    assert card["y"] + card["height"] <= tab["y"]
+
+
+def test_demo_still_asks_about_the_week(live, browser, monkeypatch):
+    from autoapply import demo
+    monkeypatch.setattr(demo, "ON", True)
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    assert page.locator("#plan-pop").count() == 1  # the public demo shows the planning question as before

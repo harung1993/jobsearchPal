@@ -392,7 +392,8 @@ def make_app(settings, db: DB) -> FastAPI:
         states = db.nudge_states()
         plan_popup = (not back and not wk_plan and popup_key not in states
                       and f"pal:plan-skip:{s['this_week_start'].isoformat()}" not in states
-                      and _today_tour_seen())  # first-run guidance (2026-12-02): the tour first, the question next visit
+                      and (demo.ON or _today_tour_seen()))  # first-run guidance (2026-12-02): the tour first, the question
+        # next visit. The public demo can't remember a visitor's tour, so it keeps asking as it always did.
         if plan_popup:
             db.set_nudge(popup_key, "done")  # shown once; it goes, and the page stays in the nav
         from . import setup
