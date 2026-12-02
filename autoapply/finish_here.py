@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import httpx
 
 IDLE_S = 20 * 60
+CODE_POLL_S = 5  # how often the connected inboxes are read for the job site's code while a form is open
 AFTER_SENT_S = 3 * 60
 LIVE = ("starting", "filling", "ready", "sent")
 LOST = "We lost the browser. Try again in a moment."
@@ -79,7 +80,8 @@ class Sessions:
         self._lock = threading.Lock()
         self._cmds: queue.Queue = queue.Queue()
         self._thread: threading.Thread | None = None
-        self._st = {"job_id": "", "state": "closed", "unanswered": [], "error": "", "started_at": 0.0, "last_input": 0.0}
+        self._st = {"job_id": "", "state": "closed", "unanswered": [], "error": "", "started_at": 0.0, "last_input": 0.0,
+                    "code": None, "inbox": False}
 
     def status(self) -> dict:
         with self._lock:
@@ -89,18 +91,47 @@ class Sessions:
         with self._lock:
             self._st.update(kw)
 
-    def start(self, job_id: str, plan: dict, profile: dict, mark_sent) -> dict:
+    def start(self, job_id: str, plan: dict, profile: dict, mark_sent, watcher=None) -> dict:
+        """Open the form in the box and fill it. watcher (codes.Watcher, or None without an inbox) is read every
+        CODE_POLL_S while the session lives, so the job site's emailed code shows beside the form."""
         with self._lock:
             if self._thread is not None and self._thread.is_alive() and self._st["state"] in LIVE:
                 return {"busy": self._st["job_id"]}
             now = time.time()
             self._cmds = queue.Queue()
             self._st = {"job_id": job_id, "state": "starting", "unanswered": [], "error": "", "started_at": now,
-                        "last_input": now}
+                        "last_input": now, "code": None, "inbox": watcher is not None}
             self._thread = threading.Thread(target=self._run, args=(job_id, plan, profile, mark_sent, self._cmds),
                                             daemon=True, name=f"finish-here {job_id}")
             self._thread.start()
+            if watcher is not None:
+                threading.Thread(target=self._watch_codes, args=(job_id, watcher), daemon=True,
+                                 name=f"finish-here codes {job_id}").start()
         return {"started": True}
+
+    def _watch_codes(self, job_id: str, watcher):
+        """Reads the inboxes while this session is open; the code lives in memory only and goes with the session."""
+        try:
+            while True:
+                st = self.status()
+                if st["job_id"] != job_id or st["state"] not in LIVE:
+                    break
+                found = watcher.poll()
+                if found:
+                    with self._lock:
+                        if self._st["job_id"] == job_id and self._st["state"] in LIVE:
+                            self._st["code"] = {k: found[k] for k in ("code", "from", "at")}
+                time.sleep(CODE_POLL_S)
+        except Exception:
+            pass
+        finally:
+            try:
+                watcher.stop()
+            except Exception:
+                pass
+            with self._lock:
+                if self._st["job_id"] == job_id and self._st["state"] not in LIVE:
+                    self._st["code"] = None
 
     def touch(self):
         self._set(last_input=time.time())

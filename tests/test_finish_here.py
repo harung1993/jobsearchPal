@@ -208,3 +208,48 @@ def test_closed_posting_ends_with_its_own_message(chrome, base_url, pdfs):
     assert s.start("job:2", _plan(base_url, pdfs), PROFILE, mark_sent=lambda j, c: {}) == {"started": True}
     s.close()
     _wait(s, {"closed"})
+
+
+class FakeWatcher:
+    def __init__(self, after=2):
+        self.polls = 0
+        self.after = after
+        self.stopped = False
+
+    def poll(self):
+        self.polls += 1
+        return {"code": "482913", "from": "no-reply@us.greenhouse-mail.io", "subject": "Your code", "at": 1.0} \
+            if self.polls >= self.after else None
+
+    def stop(self):
+        self.stopped = True
+
+
+def test_code_from_email_shows_while_open_and_watcher_stops(chrome, base_url, pdfs, monkeypatch):
+    _, box = chrome
+    monkeypatch.setattr(finish_here, "CODE_POLL_S", 0.1)
+    s = Sessions(box)
+    w = FakeWatcher()
+    s.start("job:1", _plan(base_url, pdfs), PROFILE, mark_sent=lambda j, c: {}, watcher=w)
+    _wait(s, {"ready"})
+    end = time.monotonic() + 5
+    while time.monotonic() < end and not s.status().get("code"):
+        time.sleep(0.1)
+    assert s.status()["code"]["code"] == "482913"
+    s.close()
+    _wait(s, {"closed"})
+    end = time.monotonic() + 3
+    while time.monotonic() < end and not w.stopped:
+        time.sleep(0.1)
+    assert w.stopped
+    assert not s.status().get("code")
+
+
+def test_no_watcher_no_code(chrome, base_url, pdfs):
+    _, box = chrome
+    s = Sessions(box)
+    s.start("job:1", _plan(base_url, pdfs), PROFILE, mark_sent=lambda j, c: {})
+    st = _wait(s, {"ready"})
+    assert st.get("code") is None and st.get("inbox") is False
+    s.close()
+    _wait(s, {"closed"})
