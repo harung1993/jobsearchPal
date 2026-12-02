@@ -270,7 +270,10 @@ def allowlist(root: Path, roles: list[dict], dismissed: set[str]) -> set[str]:
 def spelling(text: str, allow: set[str]) -> list[dict]:
     """Possible typos, at most 10. Only lower-case words of 5+ letters that the dictionary doesn't know AND that are one
     letter away from a word it does know, so tools, names and jargon ("dbt", "Kubernetes", "onboarding") stay quiet."""
-    from spellchecker import SpellChecker
+    try:
+        from spellchecker import SpellChecker
+    except ImportError:  # updated with git pull but not reinstalled: no typo check rather than a broken page
+        return []
     sc = SpellChecker(distance=1)
     out, seen = [], set()
     for w in WORD.findall(text or ""):

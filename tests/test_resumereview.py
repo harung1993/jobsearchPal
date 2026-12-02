@@ -154,10 +154,10 @@ def test_sweep_and_start_refuses_while_running(env, monkeypatch):
     monkeypatch.setattr(resumereview, "available", lambda *a: (True, ""))
     started = []
     assert resumereview.start(db, s, NOW, popen=lambda *a, **k: started.append(a)) == "running"
-    resumereview.sweep(db, NOW + timedelta(minutes=16))
+    resumereview.sweep(db, NOW + timedelta(minutes=26))
     row = db.conn.execute("select status, note from resume_check").fetchone()
     assert row["status"] == "failed" and "stopped before it finished" in row["note"]
-    assert resumereview.start(db, s, NOW + timedelta(minutes=16), popen=lambda *a, **k: started.append(a)) == "started"
+    assert resumereview.start(db, s, NOW + timedelta(minutes=26), popen=lambda *a, **k: started.append(a)) == "started"
     assert started and "resume-review" in started[0][0]
     assert db.conn.execute("select count(*) from resume_check where status = 'running'").fetchone()[0] == 1
 
@@ -176,3 +176,21 @@ def test_cli_runs_the_row(tmp_path, monkeypatch):
     monkeypatch.setattr(resumereview, "run", lambda db, s, row, ask=None: got.append(row))
     cli.main(["--config", str(cfg), "resume-review", "--row", "7"])
     assert got == [7]
+
+
+def test_finding_ids_differ_between_runs_on_the_same_file(env):
+    s, db = env
+    resumecheck.ensure(db)
+    ids = []
+    for _ in range(2):
+        cur = db.conn.execute("insert into resume_check (file_sha, kind, status) values ('same', 'advanced', 'running')")
+        db.conn.commit()
+        resumereview.run(db, s, cur.lastrowid, ask=lambda p: _reply([{"title": "One thing", "body": "b", "quote": "", "suggestion": ""}]))
+        res = json.loads(db.conn.execute("select findings from resume_check where id = ?", (cur.lastrowid,)).fetchone()[0])
+        ids.append(res["skim"]["findings"][0]["id"])
+    assert ids[0] != ids[1]
+
+
+def test_stale_is_longer_than_a_reviewer_timeout():
+    from autoapply import oneshot
+    assert resumereview.STALE.total_seconds() > oneshot.TIMEOUT + 300

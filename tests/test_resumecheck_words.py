@@ -76,3 +76,16 @@ def test_saved_roles_query(tmp_path):
     got = resumecheck.saved_roles(db, TODAY)
     descs = sorted(r["description"] for r in got)
     assert descs == ["airflow", "pasted text", "snowflake", "starred one"]
+
+
+def test_spelling_without_the_package_is_quiet(monkeypatch):
+    import builtins
+    real = builtins.__import__
+
+    def no_spell(name, *a, **k):
+        if name == "spellchecker":
+            raise ImportError("not installed")
+        return real(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", no_spell)
+    assert resumecheck.spelling("Worked with every stakehodler", set()) == []

@@ -61,7 +61,7 @@ morning's picks, inside the usual limit. More in [Dashboard](dashboard.md#coach-
 
 An upload runs the free check in code (`autoapply/resumecheck.py`) and stores it per file. The advanced review
 (`autoapply/resumereview.py`, prompts in `prompts/resume/`) runs only from the Resume check page, as
-`autoapply resume-review --row N` in the background; a run older than 15 minutes is marked as stopped. Accepted lines
+`autoapply resume-review --row N` in the background; a run older than 25 minutes is marked as stopped. Accepted lines
 go to `materials/context/resume-wording.md` (`autoapply/resumewording.py`), read first by tailoring. More in
 [Dashboard](dashboard.md#resume-check-more--resume-check).
 

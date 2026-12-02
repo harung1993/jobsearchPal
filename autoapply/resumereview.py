@@ -26,7 +26,7 @@ REVIEWERS = ("skim", "manager", "bullets", "story")
 NAMES = {"skim": "Recruiter skim", "manager": "Hiring manager", "bullets": "Every bullet", "story": "Your story"}
 PER_REVIEWER = 6
 OUTPUT_TOKENS = 1500
-STALE = timedelta(minutes=15)
+STALE = timedelta(minutes=25)   # longer than one reviewer's timeout (oneshot.TIMEOUT, 15 min), so a slow run is never freed early
 PROMPTS = Path(__file__).resolve().parent.parent / "prompts" / "resume"
 POSTING_CHARS = 1500
 
@@ -248,7 +248,10 @@ def run(db, settings, row_id: int, ask=None) -> None:
 
         def one(name):
             try:
-                return name, clean(name, ask(ps[name]), text), None
+                found = clean(name, ask(ps[name]), text)
+                for i, f in enumerate(found):
+                    f["id"] = f"{name}:{row_id}:{i}"   # per run: "Not for me" on one run never hides the next run's advice
+                return name, found, None
             except Exception as e:  # noqa: BLE001  one reviewer failing never sinks the others
                 return name, [], str(e)[:200]
 
@@ -267,7 +270,7 @@ def run(db, settings, row_id: int, ask=None) -> None:
 
 
 def sweep(db, now: datetime) -> None:
-    """A run that's been going over 15 minutes stopped (a restart, a crash): say so and free the slot."""
+    """A run that's been going over 25 minutes stopped (a restart, a crash): say so and free the slot."""
     from . import resumecheck
     resumecheck.ensure(db)
     for r in db.conn.execute("select id, started_at from resume_check where kind = 'advanced' and status = 'running'").fetchall():
