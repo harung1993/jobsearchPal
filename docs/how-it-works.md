@@ -41,13 +41,16 @@ you ─► dashboard ─► check answers, decide consents ─► Submit
    `notes.md` with the fit/gap table, form answers and pay ask. Letters follow **How your letters sound**
    (Settings, then Letters): tone, how a letter opens, length, words to never use, your own notes and letters you
    liked, each choice shown with a sample line first. It's saved to `materials/context/voice.md`.
-6. **Fill the real form.** Playwright answers the questions, uploads both PDFs, takes a screenshot
-   and stops before Submit. Consent and self-ID questions get only your own standing answers, highlighted for you to check.
+6. **Check the real form.** Playwright reads every question and works out each answer (`autoapply fill --check`),
+   without typing anything, so the checks before sending can run. Consent and self-ID questions get only your own
+   standing answers, highlighted for you to check. The form itself is filled once, when you open it (step 8).
 7. **Brief.** One email (sent to yourself over Gmail SMTP) with what's ready, interview prep
    packs, new replies, your work-search count for the week, and the status of every application.
-8. **You decide.** Open the dashboard, read the answers, tick the review box and press Submit, or
-   finish on your laptop when a site wants a code. Then the confirmation email arrives and the next
-   morning's sync files it.
+8. **You decide.** Open the dashboard, read the answers, and press **Open it ready to send**: the form fills in the
+   browser on your server while you watch. Answer any captcha; if the site emails a code, it shows beside the form
+   (read from your inbox only while the form is open, never stored) with **Put it in the form**. Press Submit on the
+   site; jobsearchPal sees the confirmation page and logs it. Without the server browser, the old Submit button and
+   the laptop command (`autoapply-finish`) still work.
 
 ## An evening, step by step (Coach checks in)
 

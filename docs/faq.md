@@ -1,8 +1,9 @@
 # FAQ
 
-**Does it apply to jobs for me?** It finds roles, tailors your resume and cover letter, and fills in the
-real form, then stops. You press Submit on the dashboard, or with `autoapply-finish` on your laptop when
-the site shows a captcha or sends a verification code.
+**Does it apply to jobs for me?** It finds roles, tailors your resume and cover letter, and works out every answer
+on the real form. When you open an application (**Open it ready to send**), the form fills in a browser on your
+server while you watch; you answer any captcha, put in the code the site emails you (it shows up beside the form when
+your email is connected), and press Submit yourself. `autoapply-finish` on your laptop does the same in Chrome.
 
 **Does my computer, or Claude desktop, need to be on?** On a server, no: the daily run is started by cron (or
 the Docker scheduler) there and runs the agent CLI headless. On your own Mac or Windows PC, it needs to be awake at

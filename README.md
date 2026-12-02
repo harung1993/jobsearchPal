@@ -92,10 +92,10 @@ The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them
     ├─ drafts    follow-up reminders ─► drafted replies
     └─ rank      autoapply candidates (pre-ranked in Python) + alert emails ─► today's picks
   main model, one fresh session per pick:
-    └─ apply     tailor resume + cover letter ─► autoapply scan ─► plan.json ─► autoapply fill (stops before Submit)
+    └─ apply     tailor resume + cover letter ─► autoapply scan ─► plan.json ─► autoapply fill --check (types nothing)
   ─► autoapply brief --send      morning email: what's ready, new replies, where everything stands
-you ─► dashboard ─► check answers, decide consents ─► Submit
-   or: Finish it here ─► the filled form in a browser on your server, shown on the job page, you submit
+you ─► dashboard ─► check answers, decide consents ─► Open it ready to send
+       ─► the form fills in a browser on your server, the emailed code shows beside it, you submit
    or: autoapply-finish <job> on your laptop ─► a real Chrome window, filled in, you submit
 ```
 
@@ -133,7 +133,7 @@ scheduler, and opens `http://localhost:8787/`. Run the same line again to update
 git clone https://github.com/palStack-io/jobsearchPal.git ~/jobsearchPal && cd ~/jobsearchPal
 docker compose up -d                        # dashboard + the daily scheduler (pulls the published image)
 # then sign in to Claude or ChatGPT on the dashboard's Setup page (or: docker compose run --rm web claude)
-docker compose --profile finish up -d       # optional: Finish it here (a browser on this server for captchas)
+docker compose --profile finish up -d       # the browser on this server that Open it ready to send uses
 ```
 </details>
 
@@ -187,8 +187,9 @@ rough edges. Known limits today:
   the recruiter search uses plain keywords, so it is a little broader.
 - **US-focused.** "US roles only" is on by default, and the unemployment rules cover US states and territories.
 - **Some sites need you.** Workday and other account-based sites get materials prepared and are marked "apply by
-  hand"; captchas and emailed codes are finished by you: **Finish it here** opens the filled form in a browser on your
-  server that you use from the job page, or `autoapply-finish` opens it in Chrome on your Mac.
+  hand"; captchas and emailed codes are finished by you: **Open it ready to send** fills the form in a browser on your
+  server that you use from the job page (with the site's emailed code shown beside it), or `autoapply-finish` opens it
+  in Chrome on your Mac.
 - **AI usage is real.** A full morning run is roughly 1-2 million tokens on your subscription; caps and a monthly
   budget for paid APIs are on Settings > Costs & limits. **Tailor in one call** (Settings > Daily run > Advanced,
   off by default) writes each role's resume, letter and answers in a single model call, about 20K tokens a role
