@@ -338,9 +338,12 @@ function openSteps(guide, { title, steps = [], later = true } = {}) {
   const done = new Promise((r) => { resolveIt = r; });
   const list = el('ol', { class: 'pg-steps' });
   steps.forEach((s) => {
+    const href = s.link && typeof s.link.href === 'string' ? s.link.href : '';
+    const safe = /^(https?:|\/(?!\/))/i.test(href);  // web links and same-site paths only
     list.append(el('li', {},
       s.img ? el('img', { src: s.img, alt: s.alt || '', loading: 'lazy', decoding: 'async' }) : null,
-      el('p', { text: s.text || '' })));
+      el('p', { text: s.text || '' }),
+      safe ? el('a', { class: 'pg-step-link', href, target: '_blank', rel: 'noopener noreferrer', text: s.link.label || href }) : null));
   });
   const doneBtn = el('button', { type: 'button', class: 'pg-btn pg-primary pg-done', text: S.done, onclick: () => finish('done') });
   const laterBtn = later ? el('button', { type: 'button', class: 'pg-skip pg-later', text: S.later, onclick: () => finish('later') }) : null;

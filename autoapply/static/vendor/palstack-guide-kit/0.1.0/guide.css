@@ -201,3 +201,6 @@
 }
 .pg-layer[data-reduced="false"] .pg-sheet { animation: pg-fade var(--pg-dur) var(--pg-ease); }
 @keyframes pg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.pg-step-link { justify-self: start; margin-left: 36px; min-height: 44px; display: inline-flex; align-items: center;
+  color: var(--pg-accent); font-weight: 600; text-underline-offset: 3px; }
