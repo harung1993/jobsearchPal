@@ -100,16 +100,28 @@ More in [Privacy and permissions](docs/privacy-and-permissions.md).
 
 You need a computer that's on in the morning (a Mac or Windows PC with Docker Desktop, or an always-on Linux box)
 and either a ChatGPT subscription (Plus or Pro) or a Claude subscription (Pro or Max). On a Mac or PC, install
-[Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it first. Then:
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it first. Then paste one line into a
+terminal (on Windows, the Ubuntu terminal that comes with WSL):
 
 ```
-git clone https://github.com/palStack-io/jobsearchPal.git ~/auto-apply && cd ~/auto-apply
+curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh | bash
+```
+
+It checks Docker is running, downloads jobsearchPal into `~/jobsearchPal`, starts the dashboard and the daily
+scheduler, and opens `http://localhost:8787/`. Run the same line again to update; your files are never touched.
+([Read the script](scripts/get.sh) first if you like; `JSP_DIR=~/elsewhere` changes the folder, `PORT=8790` the port.)
+
+<details><summary>Or by hand</summary>
+
+```
+git clone https://github.com/palStack-io/jobsearchPal.git ~/jobsearchPal && cd ~/jobsearchPal
 docker compose up -d                        # dashboard + the daily scheduler (pulls the published image)
 # then sign in to Claude or ChatGPT on the dashboard's Setup page (or: docker compose run --rm web claude)
 docker compose --profile finish up -d       # optional: Finish it here (a browser on this server for captchas)
 ```
+</details>
 
-Open `http://localhost:8787/`, create your account, and six short welcome steps take you through the rest: **your
+Create your account on the dashboard, and six short welcome steps take you through the rest: **your
 situation** (laid off, thinking about a change, or just looking), your resume (Word or PDF), a few details, the roles
 you want, your AI and, if you like, your email. Every step has Skip. Then press **Run it now** to see your first roles.
 
