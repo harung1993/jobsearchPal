@@ -89,7 +89,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 {% macro decline(j) %}<details class="decline"><summary class="btn ghost sm">Decline</summary>
  <form method="post" action="/decline/{{ j.id|urlencode }}" class="pop" aria-label="Why decline {{ j.company }}?"><span class="ink2">Why?</span>
   {% for k, label in decline_reasons.items() %}<button class="btn ghost sm" name="reason" value="{{ k }}">{{ label }}</button>{% endfor %}</form></details>{% endmacro %}
-<section class="card hero" aria-labelledby="ready-h"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
+<section class="card hero" aria-labelledby="ready-h" data-guide="ready"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
  {% if interviews %}<div class="group-h"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
  {% for r in interviews %}<div class="ready"><div class="avatar iv" aria-hidden="true">{{ (r.job.company or '?')[:1]|upper }}</div>
   <div class="body"><div class="t">{{ co(r.job.company) }} · {{ r.job.title }} <span class="pill interview">interview</span></div>

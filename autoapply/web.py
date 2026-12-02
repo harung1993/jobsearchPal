@@ -330,7 +330,14 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           setup_left=len(setup.status(settings, os.environ)["left"]),
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
-                                                          app_version=_app_version(), **ctx))
+                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION,
+                                                          guide_page=_guide_page(name, ctx), **ctx))
+
+    def _guide_page(name: str, ctx: dict) -> str:
+        """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""
+        if name == "dua.html":
+            return "people" if ctx.get("tab") == "people" else "worksearch"
+        return {"index.html": "today", "job.html": "job", "resume_check.html": "resume"}.get(name, "")
 
     @app.get("/")
     def index(request: Request, msg: str = "", log: str = "", planned: str = ""):
