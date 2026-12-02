@@ -501,7 +501,9 @@ async function runTour(guide, key, steps, { force = false } = {}) {
       nextBtn.textContent = index === stops.length - 1 ? S.done : S.next;
       const r = target.getBoundingClientRect();
       const narrow = window.innerWidth < SHEET_BELOW;
-      if (!inView(r)) target.scrollIntoView({ block: narrow ? 'start' : 'center', inline: 'nearest' });
+      // A tall element is scrolled to its top (its heading), anything else to the middle.
+      const tall = r.height > window.innerHeight * 0.5;
+      if (!inView(r)) target.scrollIntoView({ block: narrow || tall ? 'start' : 'center', inline: 'nearest' });
       place();
       if (!card.contains(document.activeElement)) nextBtn.focus({ preventScroll: true });
     }
@@ -545,8 +547,10 @@ async function runTour(guide, key, steps, { force = false } = {}) {
       let top = below;
       if (below + ch > vh - EDGE) {
         if (above >= EDGE) { place = 'above'; top = above; } else {
-          place = vh - r.bottom > r.top ? 'below' : 'above';
-          top = Math.max(EDGE, Math.min(place === 'below' ? below : above, vh - ch - EDGE));
+          // No room beside a tall element: sit at the bottom of the window, over its lower part, so its heading and
+          // first lines stay in view. No arrow then.
+          place = 'over';
+          top = Math.max(EDGE, vh - ch - EDGE);
         }
       }
       const left = Math.max(EDGE, Math.min(r.left, vw - cw - EDGE));

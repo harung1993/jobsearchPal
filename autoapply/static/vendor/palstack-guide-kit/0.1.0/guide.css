@@ -64,7 +64,7 @@
   border-radius: 18px 18px 0 0;
   padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
 }
-.pg-card[data-place="sheet"] .pg-arrow { display: none; }
+.pg-card[data-place="sheet"] .pg-arrow, .pg-card[data-place="over"] .pg-arrow { display: none; }
 
 .pg-arrow { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
 .pg-card[data-place="below"] .pg-arrow { top: -9px; border-bottom-color: var(--pg-bg); border-top-width: 0; }
