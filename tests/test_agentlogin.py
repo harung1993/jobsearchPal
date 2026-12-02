@@ -7,6 +7,8 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from autoapply import agentlogin, classify, config
 from test_setup import fresh  # noqa: F401  (the fixture)
 
@@ -112,6 +114,7 @@ def test_login_warning_names_the_fix(tmp_path, monkeypatch):
     assert REAL_WARNING(tmp_path, now) is None
 
 
+@pytest.mark.ai_call
 def test_expired_sign_in_error_says_what_to_do(monkeypatch):
     out = json.dumps({"is_error": True, "result": "Failed to authenticate: OAuth session expired and could not be refreshed"})
     monkeypatch.setattr(classify, "find_cli", lambda name: "/usr/bin/claude")
