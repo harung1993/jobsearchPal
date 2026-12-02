@@ -46,7 +46,10 @@ writes are limited to this folder, but there is no command allow list.
 the same as your password, minus the 2-step check. jobsearchPal uses it to read job emails in All Mail, Spam and Trash (each opened read-only,
 messages fetched with `BODY.PEEK` so they stay unread) and to send you the morning brief. It never
 sends anything else, never deletes and never marks as read. It is stored in `.env` or `data/secrets.json`
-(owner-only). It also reads the headers (not bodies) of mail you sent, to tell when you've replied. A separate
+(owner-only). It also reads the headers (not bodies) of mail you sent, to tell when you've replied. While an
+application is open with **Open it ready to send**, it also reads your inbox every few seconds (read-only, unread
+stays unread) for a new email from that company or its job site, to show you the code it sent; the code is kept in
+memory for that open form only, never saved or logged. A separate
 job-search Gmail limits what the password can reach. To cut it off, revoke it at myaccount.google.com/apppasswords.
 
 **OpenRouter key (optional).** Pay per token. Email sorting and Quick pick stop for the month at

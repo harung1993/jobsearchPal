@@ -24,7 +24,7 @@ ALLOWED_POSTS = re.compile(
     r"|api/guide)$"  # first-run guidance (2026-12-02): the route answers without saving in the demo
 )
 # Job page actions that only change the database; "refill" and "submit" open a real browser on a real site.
-ALLOWED_JOB_ACTIONS = {"skip", "manual", "command", "unsend"}
+ALLOWED_JOB_ACTIONS = {"skip", "manual", "command", "unsend", "save"}
 NO_PAGES = ("/login", "/logout", "/account")
 MAX_BODY = 64 * 1024        # bytes; the biggest real form here is a pasted job post
 POSTS_PER_MINUTE = 30       # per visitor

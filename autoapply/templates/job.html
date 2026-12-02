@@ -17,6 +17,7 @@
 {% if report.submitted %}<p class="notice" style="background:var(--good-soft)">Sent {{ job.submitted_at }}. That's one more door you knocked on. Confirmation: “{{ report.confirmation }}”</p>{% endif %}
 
 {% set kitmode = job.status in ('new', 'prepped') %}
+{% set shot_ok = job.screenshot and not report.checked_only %}{# a checked form: nothing typed yet, so no picture of it #}
 {# Finishing on your Mac (or in the server's browser) is offered on every filled form, not only after a captcha. #}
 {% set offer_finish = handoff or job.status == 'filled' %}
 {% set errors = report.errors|rejectattr('label', 'equalto', '(submit)')|list if job.status == 'submitted' else report.errors %}
@@ -42,9 +43,21 @@
   {% if report.held %}<a href="#check" class="chip warn">Check these <b>{{ report.held|length }}</b>{% if need_n %} · {{ need_n }} need you{% endif %}</a>{% endif %}
   {% if report.unanswered %}<a href="#unanswered" class="chip">Unanswered <b>{{ report.unanswered|length }}</b>{% set req = report.unanswered|selectattr('required')|list|length %}{% if req %} · {{ req }} required{% endif %}</a>{% endif %}
   {% if errors %}<a href="#problems" class="chip bad">Problems <b>{{ errors|length }}</b></a>{% endif %}
-  <a href="#answers" class="chip ok">Filled <b>{{ report.filled|length }}</b></a>
+  <a href="#answers" class="chip ok">{{ 'Answered' if report.checked_only else 'Filled' }} <b>{{ report.filled|length }}</b></a>
  </div>
- {% if job.status != 'submitted' %}<div class="act">
+ {% set open_ready = finish_box and finish_box.ok and offer_finish %}
+ {% if job.status != 'submitted' and open_ready %}<div class="act">
+  {# Open it ready to send (2026-12-02): the form fills once, in the browser on your server, when you open it. You
+     answer any captcha or emailed code there and press the site's own Submit. #}
+  <button class="btn" name="action" value="save" title="Keep your edits. The form fills when you open it.">Save</button>
+  <details class="menu"><summary class="btn ghost" aria-label="More actions">More</summary><div class="menu-list">
+   <button class="btn ghost" name="action" value="manual">I applied by hand</button>
+   <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
+  <span class="sep" aria-hidden="true"></span>
+  {% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
+  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form in the browser on your server while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
+ </div>
+ {% elif job.status != 'submitted' %}<div class="act">
   <button class="btn" name="action" value="refill" title="Save your edits and fill the form again">Save and refill</button>
   <details class="menu"><summary class="btn ghost" aria-label="More actions">More</summary><div class="menu-list">
    {% if not handoff or command_ran %}<button class="btn ghost" name="action" value="manual">I applied by hand</button>{% endif %}
@@ -70,21 +83,13 @@
 {% if job.error %}<p class="notice">{{ job.error }}</p>{% endif %}
 
 {% if offer_finish %}<section class="card finish" style="margin-bottom:16px" id="finish">
- {% if handoff %}<h2>Finish this one yourself</h2>
+ {% set here_ok = finish_box and finish_box.ok %}
+ {% if here_ok %}<details class="finish-opt"><summary><b>Other ways to send it</b> <span class="muted">· on your Mac, or by hand</span></summary>
+ {% elif handoff %}<h2>Finish this one yourself</h2>
  <p class="why">{{ handoff }}</p>
  {% else %}<details class="finish-opt"><summary><b>Finish it yourself instead</b> <span class="muted">· the form opens filled in, and you press Submit there</span></summary>
  {% endif %}
- {% set here_ok = finish_box and finish_box.ok %}
- {% if here_ok %}
- <div class="here-start">
-  {# This card sits inside the page's main form, and a nested <form> is dropped by browsers: the button posts the
-     separate form at the end of the page instead. #}
-  <button class="btn primary" form="finish-here-form" data-finish-here>Finish it here</button>
-  <small>Opens the form, filled in and with your files attached, in the browser on your server. You answer the captcha
-   or code and press Submit there, from this browser.</small></div>
- <p class="sub3">Or on your Mac</p>
- {% elif finish_box %}<p class="ink2">The browser on your server isn't answering, so use your Mac for now.</p>
- {% endif %}
+ {% if finish_box and not here_ok %}<p class="ink2">The browser on your server isn't answering, so use your Mac for now.</p>{% endif %}
  <ol class="steps">
   <li>On your Mac, open Terminal and run:
    <div class="cmd"><code>autoapply-finish {{ job.id }}</code>
@@ -98,7 +103,7 @@
  {% if files %}<p>{% for slot, name in files %}<a class="btn" href="/file/{{ slot }}/{{ job.id|urlencode }}" download="{{ name }}">{{ name }}</a> {% endfor %}</p>{% endif %}
  <table>{% for f in report.filled if f.source != 'file' %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><button type="button" class="btn" onclick="copyText(this,this.dataset.v)" data-v="{{ f.value }}">Copy</button></td></tr>{% endfor %}</table>
 </details>
-{% if not handoff %}</details>{% endif %}
+{% if here_ok or not handoff %}</details>{% endif %}
 </section>{% endif %}
 
 {% if job.description %}<section class="card jd-card"><details><summary><b>The job description</b> <span class="jd-peek">{{ job.description|striptags|truncate(140, true, '…') }}</span>
@@ -176,11 +181,11 @@
 </div>
 <div>
  <section class="card side-tabs">
-  {% if not files and not notes and not job.screenshot %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>{% endif %}
-  {% if files or notes or job.screenshot %}<div class="ptabs" role="tablist">
+  {% if not files and not notes and not shot_ok %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>{% endif %}
+  {% if files or notes or shot_ok %}<div class="ptabs" role="tablist">
    {% for slot, name in files %}<button type="button" role="tab" data-p="doc-{{ loop.index }}" {% if loop.first %}aria-selected="true"{% endif %}>{{ 'Cover letter' if 'cover' in slot else ('Resume' if slot == 'resume' else slot|replace('_', ' ')|capitalize) }}</button>{% endfor %}
    {% if notes %}<button type="button" role="tab" data-p="notes" {% if not files %}aria-selected="true"{% endif %}>Notes</button>{% endif %}
-   {% if job.screenshot %}<button type="button" role="tab" data-p="shot" {% if not files and not notes %}aria-selected="true"{% endif %}>Form now</button>{% endif %}
+   {% if shot_ok %}<button type="button" role="tab" data-p="shot" {% if not files and not notes %}aria-selected="true"{% endif %}>Form now</button>{% endif %}
   </div>{% endif %}
   {% for slot, name in files %}<div class="pane" id="doc-{{ loop.index }}" {% if not loop.first %}hidden{% endif %}>
    <p style="margin:0 0 8px"><a href="/file/{{ slot }}/{{ job.id|urlencode }}" target="_blank">{{ name }}</a></p>
@@ -199,7 +204,7 @@
   {% if notes %}<div class="pane" id="notes" {% if files %}hidden{% endif %}>
    <p class="doc-acts"><a class="btn sm" href="/notes/{{ job.id|urlencode }}" target="_blank" rel="noopener">Open as a page</a></p>
    <article class="notes-doc">{{ notes_html|safe }}</article></div>{% endif %}
-  {% if job.screenshot %}<div class="pane" id="shot" {% if files or notes %}hidden{% endif %}><a href="/shot/{{ job.id|urlencode }}" target="_blank"><img class="shot" src="/shot/{{ job.id|urlencode }}" alt="Screenshot of the filled form"></a></div>{% endif %}
+  {% if shot_ok %}<div class="pane" id="shot" {% if files or notes %}hidden{% endif %}><a href="/shot/{{ job.id|urlencode }}" target="_blank"><img class="shot" src="/shot/{{ job.id|urlencode }}" alt="Screenshot of the filled form"></a></div>{% endif %}
  </section>
 </div>
 </div>

@@ -108,10 +108,11 @@ def save_extras(prefs, rows: list[dict]):
     prefs.set_key("EXTRA_INBOXES", json.dumps([{k: r[k] for k in ("provider", "user", "password")} for r in rows]) if rows else "")
 
 
-def imap(account: dict):
-    """An IMAP connection for this account, signed in. Use it as a context manager."""
+def imap(account: dict, timeout: float | None = None):
+    """An IMAP connection for this account, signed in. Use it as a context manager. timeout: seconds for any one
+    network step (the code watcher passes one, so a server that stops answering can't hang it)."""
     import imaplib
-    m = imaplib.IMAP4_SSL(PROVIDERS[account["provider"]]["imap"])
+    m = imaplib.IMAP4_SSL(PROVIDERS[account["provider"]]["imap"], timeout=timeout)
     m.login(account["user"], account["password"])
     return m
 

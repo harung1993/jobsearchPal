@@ -440,3 +440,12 @@ def test_daily_picks_queued_first_and_capped(tmp_path, capsys):
                                     {"text": "Send Globex", "kind": "apply", "job_id": "gh:b:2"}], "evening")
     cli.main(["--config", str(cfg), "daily-picks"])
     assert capsys.readouterr().out.split() == ["wd:c:3", "gh:b:2"]  # limit 2: the two queued ones, coach pick waits
+
+
+def test_morning_run_checks_forms_instead_of_filling_them():
+    """Open it ready to send (2026-12-02): the form is filled once, when the person opens it; the run only checks it."""
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "prompts" / "stages" / "apply.md").read_text()
+    fills = re.findall(r"`autoapply fill [^`]*`", text)
+    assert fills and all("--check" in f or "--prep-only" in f for f in fills), fills
