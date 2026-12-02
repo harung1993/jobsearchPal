@@ -149,10 +149,18 @@ short screen each, every one with **Skip**:
    (see [Unemployment help](unemployment.md)). Both come pre-filled when step 1 already knows them.
 4. **What you're looking for**: job titles, and US roles only.
 5. **Connect your AI**: sign in with ChatGPT (open a link, enter a code) or paste a Claude token (the step shows the
-   one command to install Claude Code). Not ready? **Skip for now**; nothing is prepared until an AI is connected.
-6. **Your email** (optional): Gmail, iCloud or Yahoo with an app password, with the steps to make one.
+   one command to install Claude Code). **Show me how: ChatGPT** and **Show me how: Claude** open numbered steps with a
+   picture of each screen. Not ready? **Skip for now**; nothing is prepared until an AI is connected.
+6. **Your email** (optional): Gmail, iCloud or Yahoo with an app password. **Show me how, step by step** walks through
+   turning on Google's 2-Step Verification and making the password, with links to both pages.
 
-The last screen says what's still missing, if anything, and offers **Run it now**. Everything the welcome steps set,
+The last screen says what's still missing, if anything, and offers **Run it now**. On the dashboard, a **Getting started**
+list ticks itself as each part is done (resume, details, job titles, AI, email, your first application sent) and goes
+once everything needed is done, or when you hide it. The first visit to Today, a job's page, Work search, People and the
+resume check plays a short tour; **?** beside the page's heading plays it again. The first time an application is ready
+to send, a card on Today walks through opening it, checking it and pressing Submit yourself. An install that was
+already set up before these arrived (2026-12-02) starts with every tour marked as seen. What you've been shown is kept
+in `data/guide.json`; deleting it shows everything again. Everything the welcome steps set,
 and much more, lives on **Settings > Setup**, which keeps the full version of each step:
 
 1. **Base resume**: upload your resume (Word or PDF). Tailored resumes are built from it.

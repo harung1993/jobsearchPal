@@ -62,6 +62,9 @@ The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them
   for four AI reviewers on your own subscription (a recruiter, a hiring manager, a bullet editor, your career story);
   you see the token cost first, and lines you accept are used in every tailored resume. No score, and your file is
   never edited.
+- **Shown around, the first time.** A short tour on the first visit to each main page (the rest of the page dims and
+  each part is explained in a card beside it), a Getting started list that ticks itself as you go, and a walk-through the
+  first time an application is ready to send. Written for people who don't use a computer much; **?** plays a tour again.
 - **Who you know there.** Upload your LinkedIn connections (the file from LinkedIn's own data export) and each role
   says when you know someone at that company, with an ask in the evening plan. With no one known, a role offers
   searches for the hiring manager and a way to add who you found. Nothing logs in to LinkedIn; the file stays on your
@@ -136,7 +139,10 @@ docker compose --profile finish up -d       # optional: Finish it here (a browse
 
 Create your account on the dashboard, and six short welcome steps take you through the rest: **your
 situation** (laid off, thinking about a change, or just looking), your resume (Word or PDF), a few details, the roles
-you want, your AI and, if you like, your email. Every step has Skip. Then press **Run it now** to see your first roles.
+you want, your AI and, if you like, your email. Every step has Skip, and the two that take some doing (connecting your AI
+and making an email app password) have **Show me how**: numbered steps with a picture of each screen. Then press
+**Run it now** to see your first roles. The first visit to each main page plays a short tour of what's there, and the **?**
+beside a page's heading plays it again.
 
 Just laid off, or thinking about leaving? **[Your next step](https://palstack.io/next-step)** shows what to do and by
 when (the claim, the 60-day health window, severance, your 401(k)) with nothing to install, and jobsearchPal's first
