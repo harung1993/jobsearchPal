@@ -117,3 +117,10 @@ def test_settings_switch_turns_it_on_and_off(tmp_path):
     assert Prefs(s.data_dir, s.raw).data["people_search"] is True
     c.post("/settings", data={"people_form": "1"})
     assert Prefs(s.data_dir, s.raw).data["people_search"] is False
+
+
+def test_people_stage_uses_the_light_model(tmp_path):
+    s, db, _ = make(tmp_path)
+    p = Prefs(s.data_dir, s.raw)
+    p.data.update({"daily_agent": "claude", "daily_model": "opus", "daily_light_model": "haiku"})
+    assert p.daily(stage="people")["model"] == "haiku"
