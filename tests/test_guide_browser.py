@@ -69,7 +69,7 @@ def test_today_tour_plays_once_and_help_replays_it(live, browser):
     page.goto(live["url"] + "/")
     card = page.wait_for_selector(".pg-card[role=dialog]", timeout=5000)
     assert "Step 1 of" in card.inner_text()
-    assert "Your roles for today" in card.inner_text()
+    assert "Your list to get started" in card.inner_text()  # a new install: the list first
     page.click(".pg-skip")
     page.wait_for_function("!document.querySelector('.pg-card')")
     for _ in range(40):
@@ -236,3 +236,11 @@ def test_demo_still_asks_about_the_week(live, browser, monkeypatch):
     page = _page(live, browser)
     page.goto(live["url"] + "/")
     assert page.locator("#plan-pop").count() == 1  # the public demo shows the planning question as before
+
+
+def test_new_person_tour_starts_with_the_getting_started_list(live, browser):
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    card = page.wait_for_selector(".pg-card", timeout=5000)
+    assert "Getting started" in card.inner_text() or "get started" in card.inner_text()
+    assert "of 4" in card.inner_text() or "of 3" in card.inner_text() or "of 5" in card.inner_text()

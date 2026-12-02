@@ -32,6 +32,7 @@ window.jspGuide = guide;  // for the welcome steps' "Show me how" and the tests
 // skipped (a fresh install has no applications yet; the phone has no sidebar).
 const TOURS = {
 {% if guide_page == 'today' %}  today: [
+    { target: 'start', title: 'Your list to get started', body: 'The few things jobsearchPal needs from you. Each one ticks itself when it is done, and the list goes when you are set.' },
     { target: 'ready', title: 'Your roles for today', body: 'Each weekday morning jobsearchPal finds new roles and gets the best few ready. They wait here for you.' },
     { target: 'review', title: 'Check one, then send it', body: 'Press Review to see the filled-in application. Nothing is ever sent until you press Submit yourself.' },
     { target: 'coach', title: 'Your coach', body: 'Each morning your coach reads your whole search and says where to aim this week.' },
@@ -125,8 +126,12 @@ guide.ready.then(() => {
   guide.tips(document);
   guide.intros(document, { quietAfter: 99 });  // one-off cards (the first-morning walk-through); jobsearchPal has no page intros
   gettingStarted();
-  const steps = TOURS[pageKey];
-  if (!steps) return;
+  // Only the stops this page has right now (a new install has the Getting started list but no applications yet), at
+  // most five, the help stop always last.
+  const all = TOURS[pageKey];
+  if (!all) return;
+  const here = all.filter((s) => s.target === 'help' || document.querySelector(`[data-guide="${s.target}"]:not([hidden])`));
+  const steps = here.length > 5 ? [...here.slice(0, 4), here[here.length - 1]] : here;
   addHelp(steps);
   // First visit: wait for the page's own entrance motion, then play once. A page dialog or another card open now
   // means it waits for the next visit (never marked seen).
