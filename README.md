@@ -150,6 +150,10 @@ step takes the plan it saves. Your situation can change later: **Settings > Some
 
 ![Your situation, the first welcome step](docs/situation.png)
 
+![A first-visit tour of Today](docs/tour.png)
+
+![Show me how: making an email app password](docs/show-me-how.png)
+
 ![The welcome steps](docs/welcome.png) The full guide, including a plain install without Docker and reaching the dashboard from your
 phone, is in [docs/setup.md](docs/setup.md).
 
