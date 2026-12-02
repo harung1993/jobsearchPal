@@ -111,6 +111,19 @@
   <noscript><button class="btn sm ghost">Save</button></noscript>
   <span class="muted">Off until you turn it on. Many states accept networking and contacting employers; some don't.{% if rule %} Check {{ rule.name }}'s rule above.{% endif %} Your agency's notice is what counts.</span></form>
 </section>
+<section class="card" id="linkedin" aria-labelledby="linkedin-h" style="margin-top:16px"><h2 id="linkedin-h"><span>People you know on LinkedIn</span>{% if conn_count %}<span class="count">{{ conn_count }}</span>{% endif %}</h2>
+ {% if people_msg %}<p class="note" role="status" style="margin:0 0 10px">{{ people_msg }}</p>{% endif %}
+ {% if conn_count %}<p class="ink2" style="margin:0 0 10px">{{ conn_count }} connection{{ '' if conn_count == 1 else 's' }}, imported {{ conn_at }}. When a role you might apply to is at a company where you know someone, the role and your coach say so, so you can ask them about it.</p>
+ {% else %}<p class="ink2" style="margin:0 0 10px;max-width:70ch">Add your LinkedIn connections and jobsearchPal tells you when a role is at a company where you know someone. LinkedIn doesn't let apps read them, so it takes a file from you:</p>
+ <ol class="ink2" style="margin:0 0 12px;padding-left:20px;max-width:70ch"><li>On LinkedIn: Settings, Data privacy, <b>Get a copy of your data</b>. Pick <b>Connections</b> and request it.</li>
+  <li>LinkedIn emails you a link, usually within minutes. Download the file and unzip it if needed.</li>
+  <li>Upload <b>Connections.csv</b> here.</li></ol>{% endif %}
+ <form method="post" action="/people/connections" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0">
+  <input type="file" name="file" accept=".csv,text/csv" required aria-label="Connections.csv">
+  <button class="btn {{ 'ghost' if conn_count else 'primary' }}">{{ 'Replace with a newer file' if conn_count else 'Import connections' }}</button></form>
+ {% if conn_count %}<form method="post" action="/people/connections/clear" style="margin:10px 0 0"><button class="btn ghost sm">Remove all</button></form>{% endif %}
+ <p class="muted" style="margin:10px 0 0;font-size:14px">They stay on this computer and never count toward your work-search log; a message you send and log does. Only people at a company your coach is looking at, three at most, ever go to your AI.</p>
+</section>
 </div>
 <div class="st-pane" role="tabpanel" id="p-rule" aria-labelledby="t-rule" {% if tab != 'rule' %}hidden{% endif %}>
 {% if rule %}<section class="card" id="rule" style="margin-bottom:16px"><h2><span>{{ rule.name }}'s rule</span>

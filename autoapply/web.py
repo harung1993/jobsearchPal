@@ -463,6 +463,28 @@ def make_app(settings, db: DB) -> FastAPI:
             return RedirectResponse(f"{path}{'&' if '?' in path else '?'}done={quote(msg)}{'#' + frag if frag else ''}", status_code=303)
         return RedirectResponse(f"/leads?view=applied&msg={quote(msg)}#applications", status_code=303)
 
+    @app.post("/people/connections")
+    async def people_import(file: UploadFile = File(...)):
+        """LinkedIn's Connections.csv, from the person's own data export. Replaces the set; never logs activity."""
+        from . import people as _people
+        raw = await file.read(10_000_001)
+        if len(raw) > 10_000_000:
+            msg = "That file is over 10 MB. Connections.csv from LinkedIn's export is much smaller."
+        else:
+            try:
+                n = _people.replace_connections(db, _people.parse_csv(raw))
+                msg = f"Imported {n} connection{'' if n == 1 else 's'}."
+            except ValueError as e:
+                msg = str(e)
+        return RedirectResponse(f"/dua?tab=people&msg={quote(msg)}#linkedin", status_code=303)
+
+    @app.post("/people/connections/clear")
+    def people_clear():
+        from . import people as _people
+        _people.clear_connections(db)
+        return RedirectResponse(f"/dua?tab=people&msg={quote('Your LinkedIn connections are removed from jobsearchPal.')}#linkedin",
+                                status_code=303)
+
     @app.post("/applications/import")
     async def import_applications(file: UploadFile = File(...)):
         from . import history
@@ -2384,11 +2406,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return _back(f"{label} works. Job alerts and replies will be read (read-only), and the brief sent from it.", "other-emails", form=f, ok=True)
 
     @app.get("/dua")
-    def dua(company: str = "", tab: str = ""):
+    def dua(company: str = "", tab: str = "", msg: str = ""):
         from . import benefits
         from . import coach
+        from . import people as _people
         rule = my_state(settings)
         return page("dua.html", people=coach.contacts(db)[:40], how=coach.HOW, contacts_count=coach.contacts_count(db),
+                    conn_count=_people.connection_count(db), conn_at=_people.imported_at(db)[:10], people_msg=msg[:300],
                     prefill_company=company[:80], weeks=stats.dua_weeks(db), floor=work_search(settings)[1], rule=rule, nav="work", today=date.today(),
                     claim=benefits.claim(settings), runway=benefits.runway(settings, rule), days=benefits.DAYS,
                     tasks=benefits.tasks(db, include_done=True), resources=benefits.RESOURCES, general=general_notes(),
