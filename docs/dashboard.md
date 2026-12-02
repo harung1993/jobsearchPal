@@ -68,7 +68,8 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Finish with the command:** when a site shows a captcha, the review page gives you `autoapply-finish <job>` to
   run on your laptop (**Copy command** works on the plain http address too). Each run is counted, and the job shows
   *Filled with the command*. While Chrome is open the command watches for the site's confirmation page and marks the
-  job sent the moment it shows (it never clicks anything). If you close Chrome without one, nothing is marked: press
+  job sent the moment it shows (it never clicks anything), with a picture of that page saved as proof for the
+  work-search record (Open it ready to send saves one the same way). If you close Chrome without one, nothing is marked: press
   **I sent it with the command** if you did send it. A job marked either way has **Not sent? Undo**, which puts it
   back as it was. **I applied by hand** stays under More.
 - **Stats:** response and interview rates, median time to reply, funnels, results by application

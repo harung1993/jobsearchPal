@@ -122,6 +122,9 @@ def _field_label(name: str) -> str:
     return name.replace("%22", '"').replace("%0D%0A", "\n").replace("%0A", "\n").replace("%0D", "\r")
 
 
+SHOT_MAX = 15_000_000  # a full-page PNG of a long confirmation page is a few MB
+
+
 def make_app(settings, db: DB) -> FastAPI:
     app = FastAPI()
     shots = settings.data_dir / "screenshots"
@@ -1593,11 +1596,24 @@ def make_app(settings, db: DB) -> FastAPI:
 
     @app.post("/finished/{job_id:path}")
     async def finished(job_id: str, request: Request):
+        """The laptop command's mark: the confirmation text and, since 2026-12-02, its picture of that page (base64 PNG)."""
         try:
-            conf = str((await request.json()).get("confirmation") or "")
+            body = await request.json()
         except ValueError:
-            conf = ""
-        return _mark_finished(job_id, conf)
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        return _mark_finished(job_id, str(body.get("confirmation") or ""), _shot_from(body.get("screenshot")))
+
+    def _shot_from(value) -> bytes | None:
+        """Base64 PNG from the laptop, at most SHOT_MAX bytes; anything else is ignored (the mark still counts)."""
+        import base64
+        import binascii
+        if not isinstance(value, str) or len(value) > SHOT_MAX * 4 // 3 + 4:
+            return None
+        try:
+            return base64.b64decode(value, validate=True)
+        except (binascii.Error, ValueError):
+            return None
 
     @app.get("/bundle/{job_id:path}")
     def bundle(job_id: str):

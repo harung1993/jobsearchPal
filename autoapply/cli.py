@@ -838,12 +838,21 @@ def finish(job_id: str, server: str):
             plan["files"][slot] = str(dest)
     job = b["job"]
     page = f"{base}/job/{job_id}"
-    marked = []
+    marked, form = [], []
+
+    def on_page(p, _report):
+        form.append(p)
 
     def on_sent(confirmation: str):
+        import base64
+        from .fillers.base import confirmation_shot
+        shot = confirmation_shot(form[0] if form else None)  # the proof for the work-search record
+        body = {"confirmation": confirmation}
+        if shot:
+            body["screenshot"] = base64.b64encode(shot).decode()
         try:
-            with httpx.Client(base_url=base, params=params, timeout=30) as c:
-                ok = c.post(f"/finished/{job_id}", json={"confirmation": confirmation}).status_code == 200
+            with httpx.Client(base_url=base, params=params, timeout=60) as c:
+                ok = c.post(f"/finished/{job_id}", json=body).status_code == 200
         except httpx.HTTPError:
             ok = False
         marked.append(ok)
@@ -851,7 +860,7 @@ def finish(job_id: str, server: str):
 
     print(f"Opening {job['company']} · {job['title']} in Chrome. Check it, answer any captcha, and press Submit yourself.")
     print("It watches for the confirmation page and marks the job sent when it shows. Close the tab when you're done.")
-    report = handoff(plan, b["profile"], on_sent=on_sent)
+    report = handoff(plan, b["profile"], on_sent=on_sent, on_page=on_page)
     left = [u["label"] for u in report.unanswered]
     if left:
         print("Left for you to answer:", "; ".join(left))
