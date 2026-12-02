@@ -2430,7 +2430,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import people as _people
         rule = my_state(settings)
         return page("dua.html", people=coach.contacts(db)[:40], how=coach.HOW, contacts_count=coach.contacts_count(db),
-                    conn_count=_people.connection_count(db), conn_at=_people.imported_at(db)[:10], people_msg=msg[:300],
+                    conn_count=_people.connection_count(db), conn_at=(lambda d: f"{d:%b} {d.day}" if d else "")(date.fromisoformat(_people.imported_at(db)[:10]) if _people.imported_at(db) else None), people_msg=msg[:300],
                     prefill_company=company[:80], weeks=stats.dua_weeks(db), floor=work_search(settings)[1], rule=rule, nav="work", today=date.today(),
                     claim=benefits.claim(settings), runway=benefits.runway(settings, rule), days=benefits.DAYS,
                     tasks=benefits.tasks(db, include_done=True), resources=benefits.RESOURCES, general=general_notes(),

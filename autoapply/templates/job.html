@@ -115,8 +115,8 @@
  {% endif %}
  <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
  <form method="post" action="/people/found" style="display:grid;gap:8px;max-width:520px;margin-top:10px"><input type="hidden" name="job_id" value="{{ job.id }}">
-  <label class="fld"><span>Name</span><input name="name" required maxlength="120" autocomplete="off"></label>
-  <label class="fld"><span>Title <span class="muted">(optional)</span></span><input name="title" maxlength="160" autocomplete="off"></label>
+  <label class="fld"><span>Name</span><input type="text" name="name" required maxlength="120" autocomplete="off"></label>
+  <label class="fld"><span>Title <span class="muted">(optional)</span></span><input type="text" name="title" maxlength="160" autocomplete="off"></label>
   <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input name="link" type="url" maxlength="300" placeholder="https://"></label>
   <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input name="email" type="email" maxlength="200"></label>
   <div><button class="btn">Add</button></div></form></details>
