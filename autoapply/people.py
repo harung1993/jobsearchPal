@@ -16,10 +16,12 @@ from __future__ import annotations
 import csv
 import io
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from urllib.parse import quote_plus
 
 PER_COMPANY = 3
+SEARCH_PER_DAY = 2      # the optional people search looks at most this many companies a run
+SEARCH_EVERY_DAYS = 21  # and doesn't look at the same company again sooner
 HEADER = ("First Name", "Last Name", "Company")
 SUFFIXES = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co", "company", "plc", "gmbh", "lp",
             "llp", "sa", "ag", "bv", "pbc"}
@@ -30,6 +32,9 @@ create table if not exists connections (   -- LinkedIn connections from the pers
   company_key text, position text, connected_on text, imported_at text
 );
 create index if not exists connections_company on connections(company_key);
+create table if not exists people_searched (  -- companies handed to the optional people search, so each waits a while
+  company_key text primary key, at text
+);
 create table if not exists found_people (  -- people found at a company, with where; not activity
   id integer primary key autoincrement, name text, title text, company text, company_key text, link text, email text,
   source text, why text, added_at text
@@ -166,3 +171,32 @@ def search_links(job: dict) -> list[tuple[str, str]]:
             ("People there on LinkedIn", "https://www.linkedin.com/search/results/people/?keywords=" + quote_plus(company)),
             ("Their team page", g + quote_plus(f'"{company}" team OR about OR leadership'))]
 
+
+
+# ---- the optional people search (off by default; Settings > Daily run) ---------------------------------------------
+
+def search_targets(db, today: date, n: int = SEARCH_PER_DAY) -> list[dict]:
+    """Roles ready for the person at companies where they know no one and that weren't searched lately; at most n,
+    one per company."""
+    ensure(db)
+    since = (today - timedelta(days=SEARCH_EVERY_DAYS)).isoformat()
+    recent = {r[0] for r in db.conn.execute("select company_key from people_searched where at > ?", (since,))}
+    out, seen = [], set()
+    for j in db.by_status("filled", "prepped"):
+        key = company_key(j.get("company"))
+        if not key or key in seen or key in recent or known_at(db, j["company"], limit=1):
+            continue
+        seen.add(key)
+        out.append({"job_id": j["id"], "company": j["company"], "title": j.get("title") or "", "url": j.get("url") or ""})
+        if len(out) >= n:
+            break
+    return out
+
+
+def mark_searched(db, companies: list[str], day: date) -> None:
+    ensure(db)
+    with db.conn:
+        for c in companies:
+            if company_key(c):
+                db.conn.execute("insert or replace into people_searched (company_key, at) values (?, ?)",
+                                (company_key(c), day.isoformat()))

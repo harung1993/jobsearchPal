@@ -143,6 +143,11 @@ def main(argv=None):
     a = sub.add_parser("evening"); a.add_argument("--push", action="store_true")  # Coach checks in (2026-12-01)
     sub.add_parser("coach-paused")
     a = sub.add_parser("resume-review"); a.add_argument("--row", type=int, required=True)
+    a = sub.add_parser("people"); a.add_argument("action", choices=["add-found"])  # Coach contacts (2026-12-02)
+    for f in ("--company", "--name", "--link"):
+        a.add_argument(f, default="")
+    for f in ("--title", "--why", "--email"):
+        a.add_argument(f, default="")
     a = sub.add_parser("daily-prompt"); a.add_argument("stage"); a.add_argument("job_id", nargs="?", default="")
     a = sub.add_parser("candidates"); a.add_argument("--limit", type=int, default=12)
     sub.add_parser("coach"); sub.add_parser("drafts-once"); sub.add_parser("resume-rebuild")
@@ -289,6 +294,10 @@ def main(argv=None):
             stages.append("drafts")
         if lim["picks_per_day"]:
             stages.append("rank")
+        from . import people, safety  # the optional people search: off by default, only when a ready role has no one known
+        if (pr_.data.get("people_search") and not manual and not safety.paused(pr_.data, datetime.now().date())
+                and people.search_targets(db, datetime.now().date())):
+            stages.append("people")
         print(" ".join(stages))
     elif args.cmd == "todo-line":
         # One line of open follow-up reminders for the phone push, e.g. "3 to do: Reply to ...; Follow up on ...".
@@ -297,6 +306,14 @@ def main(argv=None):
         if open_:
             names = "; ".join(n["title"] for n in open_[:4]) + ("; ..." if len(open_) > 4 else "")
             print(f"{len(open_)} to do: {names}")
+    elif args.cmd == "people":
+        # The people search's only way to save (Coach contacts, 2026-12-02): a name, the company and the public link
+        # where the person was seen. Refused without a web link; an email only if printed on that page.
+        from . import people
+        if people.add_found(db, args.name, args.company, args.title, args.link, args.email, source="agent", why=args.why):
+            print(f"Saved {args.name.strip()} at {args.company.strip()}.")
+        else:
+            sys.exit("Not saved: give --name, --company and --link (the https:// page where you saw them).")
     elif args.cmd == "resume-review":
         # Resume check's advanced review (2026-12-01): four reviewers for one stored row. The dashboard starts this in the
         # background after the person presses the button; nothing else runs it.
@@ -394,6 +411,13 @@ def main(argv=None):
                 sys.exit(f"no cover letter to rewrite for {args.job_id or 'this job'}")
             note = (coach.note(db, f"letter-note:{args.job_id}") or {}).get("note") or "(no note: follow voice.md)"
             text = text.replace("{{SLUG}}", slug).replace("{{NOTE}}", note.replace("</note>", ""))
+        if "{{PEOPLE}}" in text:  # the people stage: today's companies, marked searched as they're handed out
+            from . import people
+            today_ = datetime.now().date()
+            targets = people.search_targets(db, today_)
+            people.mark_searched(db, [x["company"] for x in targets], today_)
+            text = text.replace("{{PEOPLE}}", "\n".join(f"- {x['company']}: {x['title']} (job {x['job_id']}, posting {x['url']})"
+                                                          for x in targets) or "(none today: print \"People: none to look for\")")
         prep_only = (root / "preponly.md").read_text() if os.environ.get("AUTOAPPLY_PREP_ONLY") == "1" else ""
         text = text.replace("{{PREP_ONLY}}", prep_only.strip())
         print(text.replace("{{JOB_ID}}", args.job_id))
