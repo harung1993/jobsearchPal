@@ -53,6 +53,15 @@ The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them
   and you check it before anything is sent.
 - **A coach for where to aim.** Each morning it reads your whole search and says where to lean this week, which
   roles are worth your time and what to lead with, and who could help, with the note drafted for you to send.
+- **A check-in, if you want one.** Turn on **Coach checks in** and the dashboard becomes Today: a short plan for the
+  day that ticks itself as things get done, and each evening a few questions about tomorrow with the list filled in for
+  you. No AI, nothing about how you felt leaves your computer, and one button pauses it. If something you type sounds
+  like a crisis, a card written by a person gives the 988 Lifeline and 911.
+- **A resume check.** Every upload gets a free check, with no AI, for what breaks applicant tracking software (contact
+  details only in a header, tables, columns, a scanned PDF) and what recruiters skim past. Press **Advanced review**
+  for four AI reviewers on your own subscription (a recruiter, a hiring manager, a bullet editor, your career story);
+  you see the token cost first, and lines you accept are used in every tailored resume. No score, and your file is
+  never edited.
 - **A board for the roles you pick.** Star a lead and it lands on your board: Shortlist, Research, Reach out,
   Ready to apply, with small steps to tick, a next step with a day, and notes. Starring costs nothing.
 - **A plan for what you're missing.** Skills shows what the roles found for you ask for that your resume doesn't;
@@ -100,16 +109,28 @@ More in [Privacy and permissions](docs/privacy-and-permissions.md).
 
 You need a computer that's on in the morning (a Mac or Windows PC with Docker Desktop, or an always-on Linux box)
 and either a ChatGPT subscription (Plus or Pro) or a Claude subscription (Pro or Max). On a Mac or PC, install
-[Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it first. Then:
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it first. Then paste one line into a
+terminal (on Windows, the Ubuntu terminal that comes with WSL):
 
 ```
-git clone https://github.com/palStack-io/jobsearchPal.git ~/auto-apply && cd ~/auto-apply
+curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh | bash
+```
+
+It checks Docker is running, downloads jobsearchPal into `~/jobsearchPal`, starts the dashboard and the daily
+scheduler, and opens `http://localhost:8787/`. Run the same line again to update; your files are never touched.
+([Read the script](scripts/get.sh) first if you like; `JSP_DIR=~/elsewhere` changes the folder, `PORT=8790` the port.)
+
+<details><summary>Or by hand</summary>
+
+```
+git clone https://github.com/palStack-io/jobsearchPal.git ~/jobsearchPal && cd ~/jobsearchPal
 docker compose up -d                        # dashboard + the daily scheduler (pulls the published image)
 # then sign in to Claude or ChatGPT on the dashboard's Setup page (or: docker compose run --rm web claude)
 docker compose --profile finish up -d       # optional: Finish it here (a browser on this server for captchas)
 ```
+</details>
 
-Open `http://localhost:8787/`, create your account, and six short welcome steps take you through the rest: **your
+Create your account on the dashboard, and six short welcome steps take you through the rest: **your
 situation** (laid off, thinking about a change, or just looking), your resume (Word or PDF), a few details, the roles
 you want, your AI and, if you like, your email. Every step has Skip. Then press **Run it now** to see your first roles.
 

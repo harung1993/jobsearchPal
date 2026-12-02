@@ -11,7 +11,14 @@ press **Run now** on the dashboard whenever you like).
 1. Install **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/)
    and **open it**. Wait until the whale icon in the menu bar (Mac) or system tray (Windows) stops animating:
    if Docker Desktop isn't running, the commands below just wait with no message.
-2. Open Terminal (Mac) or PowerShell (Windows) and run:
+2. **Mac, Linux, or Windows in its Ubuntu (WSL) terminal:** open Terminal and paste one line:
+   ```
+   curl -fsSL https://raw.githubusercontent.com/palStack-io/jobsearchPal/main/scripts/get.sh | bash
+   ```
+   It checks Docker is running, downloads jobsearchPal into `~/jobsearchPal`, starts it and opens the dashboard
+   (`JSP_DIR` changes the folder, `PORT` the port). Running it again updates it and leaves your files alone.
+
+   **Windows in PowerShell**, or if you'd rather do it by hand:
    ```
    git clone https://github.com/palStack-io/jobsearchPal.git jobsearchPal
    cd jobsearchPal
@@ -26,7 +33,8 @@ press **Run now** on the dashboard whenever you like).
    display is off" while plugged in. **Windows:** Settings, System, Power, set Sleep to Never when plugged in. Or skip
    this and press Run now when you sit down.
 
-Stopping it: `docker compose down` in the same folder. Updating: `git pull` and `docker compose up -d`.
+Stopping it: `docker compose down` in the same folder. Updating: the one-line command again, or `git pull` and
+`docker compose up -d`.
 
 ## On a Linux server (about 30 minutes)
 
