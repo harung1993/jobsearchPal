@@ -10,6 +10,7 @@ numbers. The advanced review (resumereview.py) handles judgment, as suggestions.
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -33,10 +34,42 @@ def finding(id: str, group: str, title: str, body: str = "", where: str = "") ->
     return {"id": id, "group": group, "title": title, "body": body, "where": where}
 
 
+OWN = "resume-own.json"   # data_dir: which file in materials/ holds the bytes the person last uploaded
+
+
+def remember_own(settings, data: bytes | None) -> None:
+    """Note the file the person just uploaded, found by its bytes (a rebuild renames it to "... - Original")."""
+    import hashlib
+    from .setup import materials
+    if not data:
+        return
+    digest = hashlib.sha256(data).hexdigest()
+    hit = next((p for p in sorted(materials(settings.root).glob("*")) if p.is_file() and p.suffix.lower() in (".docx", ".pdf")
+                and p.stat().st_size == len(data) and sha(p) == digest), None)
+    (Path(settings.data_dir) / OWN).write_text(json.dumps({"sha": digest, "name": hit.name if hit else ""}))
+
+
+def _own(settings) -> Path | None:
+    from .setup import materials
+    try:
+        got = json.loads((Path(settings.data_dir) / OWN).read_text())
+    except (OSError, ValueError):
+        return None
+    folder = materials(settings.root)
+    p = folder / (got.get("name") or "")
+    if got.get("name") and p.is_file() and sha(p) == got.get("sha"):
+        return p
+    return next((q for q in sorted(folder.glob("*")) if q.is_file() and q.suffix.lower() in (".docx", ".pdf")
+                 and sha(q) == got.get("sha")), None)   # renamed since (a later rebuild kept it as the original)
+
+
 def reviewed_file(settings) -> Path | None:
-    """The person's own resume: the original upload when the app rebuilt it, else the base, else a resume PDF."""
+    """The person's own resume: the file they last uploaded; else the original upload when the app rebuilt it, else
+    the base, else a resume PDF."""
     from . import resume_rebuild
     from .setup import materials
+    if (own := _own(settings)):
+        return own
     got = resume_rebuild.files(settings)
     if got.get("original"):
         return got["original"]
@@ -312,6 +345,100 @@ def all_text(path: Path) -> str:
     side = " ".join(_texts(part._element) for s in d.sections for part in (s.header, s.footer))
     boxes = " ".join(_texts(b) for b in d.element.body.iter(f"{W}txbxContent"))
     return "\n".join(x for x in (text, side, boxes) if x.strip())
+
+
+# ---- storage --------------------------------------------------------------------------------------------------------
+
+SCHEMA = """
+create table if not exists resume_check (   -- one free check per resume file, and the advanced reviews of it
+  id integer primary key, file_sha text, kind text, made_at text, findings text, status text,
+  started_at text, tokens_est integer, note text
+);
+create table if not exists resume_dismissed ( -- findings the person said were fine ("It's fine", "Not for me")
+  file_sha text, finding_id text, primary key (file_sha, finding_id)
+);
+"""
+
+
+def ensure(db) -> None:
+    db.conn.executescript(SCHEMA)
+
+
+def sha(path: Path) -> str:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _load(row) -> dict:
+    d = dict(row)
+    try:
+        d["findings"] = json.loads(d.get("findings") or "null")
+    except ValueError:
+        d["findings"] = None
+    return d
+
+
+def dismissed(db, file_sha: str) -> set[str]:
+    ensure(db)
+    return {r[0] for r in db.conn.execute("select finding_id from resume_dismissed where file_sha = ?", (file_sha,))}
+
+
+def dismiss(db, file_sha: str, finding_id: str) -> None:
+    ensure(db)
+    db.conn.execute("insert or ignore into resume_dismissed (file_sha, finding_id) values (?, ?)", (file_sha, finding_id))
+    db.conn.commit()
+
+
+def _fine_words(db) -> set[str]:
+    return {r[0][5:] for r in db.conn.execute("select finding_id from resume_dismissed where finding_id like 'typo:%'")}
+
+
+def run_free(db, settings, now) -> dict | None:
+    """The free check of the current resume, stored once per file. None when there's no resume yet."""
+    ensure(db)
+    path = reviewed_file(settings)
+    if not path or not path.exists():
+        return None
+    digest = sha(path)
+    row = db.conn.execute("select * from resume_check where kind = 'free' and file_sha = ? order by id desc limit 1",
+                          (digest,)).fetchone()
+    if row:
+        return _load(row)
+    findings = check_file(path)
+    if not any(f["id"] in ("no_text", "file_type") and f["group"] != "right" for f in findings):
+        from .resume_rebuild import RebuildError
+        try:
+            text = read_text(path)
+        except (RebuildError, Exception):  # noqa: BLE001
+            text = ""
+        roles = saved_roles(db, now.date())
+        findings += spelling(text, allowlist(settings.root, roles, _fine_words(db)))
+        if (k := keywords(text, roles)):
+            findings.append(k)
+    cur = db.conn.execute("insert into resume_check (file_sha, kind, made_at, findings, status) values (?, 'free', ?, ?, 'done')",
+                          (digest, now.isoformat(timespec="seconds"), json.dumps(findings)))
+    db.conn.commit()
+    return _load(db.conn.execute("select * from resume_check where id = ?", (cur.lastrowid,)).fetchone())
+
+
+def latest(db, settings, kind: str) -> dict | None:
+    """The newest row of this kind, with stale=True when the resume file has changed since."""
+    ensure(db)
+    row = db.conn.execute("select * from resume_check where kind = ? order by id desc limit 1", (kind,)).fetchone()
+    if not row:
+        return None
+    d = _load(row)
+    path = reviewed_file(settings)
+    d["stale"] = not (path and path.exists() and sha(path) == d["file_sha"])
+    return d
+
+
+def visible(findings, gone: set[str]) -> dict[str, list[dict]]:
+    out = {g: [] for g in GROUPS}
+    for f in findings or []:
+        if f.get("id") not in gone and f.get("group") in out:
+            out[f["group"]].append(f)
+    return out
 
 
 def check_file(path: Path) -> list[dict]:

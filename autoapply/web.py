@@ -2044,19 +2044,28 @@ def make_app(settings, db: DB) -> FastAPI:
         # Any resume works (resume_rebuild.py): one tailoring can't read is put in shape by the person's own AI, now if
         # it's signed in, else as soon as it is.
         from . import resume_rebuild
-        target = setup.base_resume(settings.root) if d else setup.materials(settings.root) / (r["pdf"] or "")
-        if target and target.exists() and resume_rebuild.needs(target):
-            if setup.agent_ready(setup._prefs(settings))["done"]:
-                try:
-                    await run_in_threadpool(resume_rebuild.rebuild, settings, target)
-                    return _back("Saved, and we rebuilt your resume in the format tailoring uses. Check it on the Setup page when you have a minute.", "resume", form=f)
-                except resume_rebuild.RebuildError as e:
-                    return _back(f"Saved {made}. {e}", "resume", form=f, ok=False)
-            resume_rebuild.mark_waiting(settings, target)
-            return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
-                         "tailoring uses, and you can check it.", "profile", form=f)
-        return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
-                     " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+        try:
+            target = setup.base_resume(settings.root) if d else setup.materials(settings.root) / (r["pdf"] or "")
+            if target and target.exists() and resume_rebuild.needs(target):
+                if setup.agent_ready(setup._prefs(settings))["done"]:
+                    try:
+                        await run_in_threadpool(resume_rebuild.rebuild, settings, target)
+                        return _back("Saved, and we rebuilt your resume in the format tailoring uses. Check it on the Setup page when you have a minute.", "resume", form=f)
+                    except resume_rebuild.RebuildError as e:
+                        return _back(f"Saved {made}. {e}", "resume", form=f, ok=False)
+                resume_rebuild.mark_waiting(settings, target)
+                return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
+                             "tailoring uses, and you can check it.", "profile", form=f)
+            return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
+                         " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+        finally:  # Resume check (2026-12-01): the free check of the file just uploaded, after any rebuild; never stops an upload
+            try:
+                from . import resumecheck
+                resumecheck.remember_own(settings, d or p)
+                await run_in_threadpool(resumecheck.run_free, db, settings, datetime.now())
+            except Exception as e:  # noqa: BLE001
+                import logging
+                logging.getLogger("autoapply.web").warning("resume check failed: %s", e)
 
     @app.post("/setup/resume/rebuild")
     async def setup_resume_rebuild():
