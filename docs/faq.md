@@ -51,6 +51,11 @@ no plan yet), with counts only. Your plan and your Rough/OK/Good answers stay in
 coach sees only whether yesterday was rough, never the words. The crisis card uses a word list: it can miss things and
 can show by mistake. Either way, 988 is there by call or text, any time.
 
+**What does the resume check's advanced review send, and what does it cost?** Your resume's text, the titles of
+roles you saved, and up to five of those postings (trimmed), to your own Claude (Sonnet) or Codex, four calls run side
+by side, only when you press the button. It counts against your subscription's limit: the page shows the estimate
+first. It isn't offered on an OpenRouter key, and the demo never runs it. The free check uses no AI at all.
+
 **How do I update?** `git pull`, then restart the dashboard (see [Setup](setup.md)). Your
 `config.yaml`, `profile.yaml`, `.env`, `CLAUDE.local.md`, `materials/` and `data/` are gitignored, so an update
 never touches them.

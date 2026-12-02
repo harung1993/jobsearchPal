@@ -19,6 +19,10 @@ you run only when a call fails or a role needs a web search.
 Coach checks in (2026-12-01): the person's day plans (`day_plan`), mood answers and Think-it-through notes are theirs.
 Never read them into a summary, never edit them, never write a reply to anything they typed about how they feel.
 
+Resume check (2026-12-01): never run `autoapply resume-review` (the person starts it from the dashboard), never edit the
+`resume_check`, `resume_dismissed` or `resume_wording` tables or `materials/context/resume-wording.md`. When tailoring,
+use the approved wording in `resume-wording.md` for any line it lists.
+
 ## Hard rules
 - Run each shell command on its own. Commands chained with `;`, `&&` or `|` are refused and stop the step. Put every
   link in single quotes (`autoapply scan 'https://...?a=1&b=2'`): an unquoted `&` splits the command the same way.

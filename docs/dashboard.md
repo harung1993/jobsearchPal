@@ -114,6 +114,26 @@ daily run keeps finding and preparing roles. Pushes carry counts only, never you
 
 The phone bar is Today, Roles, People, Log and More (Your coach, Stats, Skills, Emails, Settings).
 
+## Resume check (More > Resume check)
+
+Every time you upload a resume, the app checks **your own file** (the one you send by hand, not the tailoring copy) the
+way applicant tracking software and recruiters see it. No AI: it looks for what the ATS vendors document as breaking a
+resume (a scanned PDF, tables, two columns, contact details only in the page header or a text box, letter-spaced
+headings, pictures, files over 2.5 MB), possible typos (mark one fine and it won't come back), unusual section names,
+missing dates, and words that show up in most of your saved roles but nowhere in your resume. Findings are grouped
+**Fix first**, **Worth a look** and **Already right**; there is no score. Gaps, short jobs, length and missing figures are
+never called faults. Today shows one card after a new upload until you open the page.
+
+**Advanced review** (optional, on the button): four reviewers, one AI call each, run side by side on your own Claude or
+Codex subscription (not on an OpenRouter key, which would bill per token): a recruiter skimming, a hiring manager for the
+roles you saved, an editor on every bullet, and a career coach on how your story reads. Before it runs you see the token
+estimate (tens of thousands of tokens, a few minutes); tick **Don't ask again** to skip that. Code keeps only findings that
+quote a real line of your resume, drops any suggestion with a number your resume doesn't have, removes repeats, and
+works out gaps itself. Each suggestion has **Copy**, **Use in tailoring** (the line goes into
+`materials/context/resume-wording.md`, which tailoring reads, so tailored resumes use your approved wording; **Stop
+using** takes it out) and **Not for me**. Nothing here edits your resume file. **What ATS and recruiters look for** is a
+fixed guide written from the research.
+
 ## The coach (Your coach page)
 
 When the morning run's coach has run (Settings > Daily run > Coach), **Your coach** is your strategy page (refocused
