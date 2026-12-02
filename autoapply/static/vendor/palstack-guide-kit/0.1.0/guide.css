@@ -190,7 +190,7 @@
   background: var(--pg-accent); color: var(--pg-on-accent);
   font-size: 14px; font-weight: 700;
 }
-.pg-steps img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--pg-line); }
+.pg-steps img { display: block; width: calc(100% - 36px); margin-left: 36px; box-sizing: border-box; height: auto; border-radius: 10px; border: 1px solid var(--pg-line); }
 @media (max-width: 639px) {
   .pg-sheet {
     left: 0; right: 0; bottom: 0; top: auto;
@@ -204,3 +204,7 @@
 
 .pg-step-link { justify-self: start; margin-left: 36px; min-height: 44px; display: inline-flex; align-items: center;
   color: var(--pg-accent); font-weight: 600; text-underline-offset: 3px; }
+/* The sheet's buttons stay in view however long the steps are. */
+.pg-sheet .pg-foot { position: sticky; bottom: -16px; margin: 0 -20px -16px; padding: 12px 20px 16px; background: var(--pg-bg);
+  border-top: 1px solid var(--pg-line); }
+@media (max-width: 639px) { .pg-sheet .pg-foot { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }

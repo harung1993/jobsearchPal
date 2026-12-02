@@ -158,3 +158,32 @@ def test_getting_started_list_on_today(live, browser):
     page.wait_for_timeout(1000)
     assert page.locator("#getting-started .pg-checklist").count() == 0
     assert page.locator(".setup-notice").is_visible()  # hidden list: the notice is back
+
+
+@pytest.mark.parametrize("step, how, title, n", [("4", "chatgpt", "Connect ChatGPT", 5), ("4", "claude", "Connect Claude", 5),
+                                                 ("5", "gmail", "Make an email app password", 4)])
+def test_show_me_how_sheets(live, browser, step, how, title, n):
+    page = _page(live, browser)
+    page.goto(live["url"] + f"/welcome?step={step}")
+    page.click(f"[data-guide-how={how}]")
+    sheet = page.wait_for_selector(".pg-sheet[role=dialog]", timeout=5000)
+    assert title in sheet.inner_text()
+    assert page.locator(".pg-sheet ol li").count() == n
+    for img in page.locator(".pg-sheet img").all():
+        assert img.get_attribute("alt")
+        assert f"v={guide.ART_VERSION}" in img.get_attribute("src")
+        assert page.evaluate("(i) => i.complete && i.naturalWidth > 0", img.element_handle())
+    page.click(".pg-sheet .pg-later")
+    page.wait_for_function("!document.querySelector('.pg-sheet')")
+    assert page.locator(".pg-card").count() == 0  # no tour on the welcome steps
+    assert not page.errors
+
+
+def test_email_sheet_links_to_google(live, browser):
+    page = _page(live, browser)
+    page.goto(live["url"] + "/welcome?step=5")
+    page.click("[data-guide-how=gmail]")
+    page.wait_for_selector(".pg-sheet")
+    hrefs = [a.get_attribute("href") for a in page.locator(".pg-sheet a").all()]
+    assert "https://myaccount.google.com/signinoptions/twosv" in hrefs
+    assert "https://myaccount.google.com/apppasswords" in hrefs

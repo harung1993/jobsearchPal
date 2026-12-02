@@ -330,7 +330,7 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           setup_left=len(setup.status(settings, os.environ)["left"]),
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
-                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION,
+                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
                                                           guide_page=_guide_page(name, ctx), **ctx))
 
     def _guide_page(name: str, ctx: dict) -> str:

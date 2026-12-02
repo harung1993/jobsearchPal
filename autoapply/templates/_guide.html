@@ -90,6 +90,37 @@ function gettingStarted() {
   if (box) document.querySelectorAll('.setup-notice').forEach((n) => { n.hidden = true; });
 }
 
+// "Show me how" on the welcome steps: numbered steps with a sketch of each screen. Sketches, not screenshots
+// (scripts/guide_art.py), and the links carry ART_VERSION because static files are cached for a year.
+const art = (name) => `/static/guide-art/${name}.svg?v={{ guide_art }}`;
+const SHEETS = {
+  chatgpt: { title: 'Connect ChatGPT', steps: [
+    { img: art('chatgpt-1'), alt: 'The Sign in with ChatGPT button on this page', text: 'Press Sign in with ChatGPT on this page.' },
+    { img: art('chatgpt-2'), alt: 'A link and a short code shown on this page', text: 'A link and a short code appear. Open the link on your phone or another tab.' },
+    { text: 'Sign in to ChatGPT with the account you already use.' },
+    { img: art('chatgpt-3'), alt: 'A box for the code and a Continue button', text: 'Type the code from this page and press Continue.' },
+    { text: "Come back here. Once it says you're signed in, press Continue." },
+  ] },
+  claude: { title: 'Connect Claude', steps: [
+    { text: 'This one uses Terminal, a window where you type commands. On a Mac, open Finder, then Applications, Utilities, Terminal. If that sounds like a lot, ChatGPT is easier.' },
+    { img: art('claude-1'), alt: 'Terminal with the install line and claude setup-token typed in', text: 'Paste the install line from this page into Terminal and press Return. When it finishes, type claude setup-token and press Return.' },
+    { text: 'Your browser opens. Sign in to Claude with the account you already use, and allow it.' },
+    { img: art('claude-2'), alt: 'Terminal showing a long code that starts with sk-ant', text: 'Terminal shows a long code that starts with sk-ant. Select all of it and copy it.' },
+    { img: art('claude-3'), alt: 'The code pasted into the Token box, and the Save and check button', text: 'Paste it in the Token box on this page and press Save and check.' },
+  ] },
+  gmail: { title: 'Make an email app password', steps: [
+    { img: art('gmail-1'), alt: '2-Step Verification switched on', text: 'Turn on 2-Step Verification for your Google account. Google asks for this before it makes app passwords.',
+      link: { href: 'https://myaccount.google.com/signinoptions/twosv', label: 'Open 2-Step Verification' } },
+    { img: art('gmail-2'), alt: 'The App passwords page with jobsearchPal typed as the name', text: 'Open App passwords, type jobsearchPal as the name and press Create.',
+      link: { href: 'https://myaccount.google.com/apppasswords', label: 'Open App passwords' } },
+    { img: art('gmail-3'), alt: 'A 16-letter app password', text: 'Copy the 16 letters it shows.' },
+    { text: 'Paste them in App password on this page, with your Gmail address, and press Check and finish. Your normal password is never used.' },
+  ] },
+};
+document.querySelectorAll('[data-guide-how]').forEach((btn) => {
+  btn.addEventListener('click', () => { const sheet = SHEETS[btn.dataset.guideHow]; if (sheet) guide.steps(sheet); });
+});
+
 guide.ready.then(() => {
   guide.tips(document);
   gettingStarted();

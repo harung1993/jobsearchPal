@@ -16,6 +16,8 @@ from pathlib import Path
 from .palstack_guide_kit import palstack_guide as kit
 
 KIT_VERSION = kit.VERSION
+#: Bump when a picture in static/guide-art changes: static files are cached for a year, so the link must change too.
+ART_VERSION = "1"
 FILE = "guide.json"
 
 #: Every tour or card the app can mark as seen. A page tour's key is "tour:<page>".
