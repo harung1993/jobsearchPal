@@ -158,3 +158,45 @@ dayplan.save(db, _today, [
     {"text": "Message Riley Chen about Brightwater", "kind": "reach", "person": "Riley Chen", "company": "Brightwater"},
     {"text": "Interview prep, 30 min", "kind": "prep"},
     {"text": "Coffee with Jo", "kind": "you"}], "evening")
+
+# Resume check (2026-12-01): a fictional resume with a few things to fix, its free check, and one finished advanced review.
+# The demo never starts a review (resumereview.available is False in the demo).
+import docx as _docx
+from autoapply import resumecheck
+from types import SimpleNamespace as _NS
+_r = _docx.Document()
+_r.sections[0].header.paragraphs[0].text = "Morgan Lee | Denver, CO | morgan@example.org | 303-555-0142"
+for _line in ["MORGAN LEE", "Analytics engineer who builds the models finance and operations teams run on.",
+              "S K I L L S", "SQL, Python, dbt, Snowflake, Tableau", "PROFESSIONAL EXPERIENCE",
+              "Senior Analytics Engineer | Fernwood Health\tMar 2022 - Aug 2026",
+              "Responsible for the weekly operations dashboard used by 9 teams",
+              "Rebuilt the claims model in dbt, cutting the nightly run from 4 hours to 40 minutes",
+              "I worked with clinicians to define quality metrics", "Analytics Engineer | Orchard\tJun 2019 - Feb 2022",
+              "Built the first warehouse in Snowflake and moved 30 reports onto it", "EDUCATION",
+              "BS Statistics | Colorado State University\t2015 - 2019"]:
+    _r.add_paragraph(_line)
+_t = _r.add_table(rows=1, cols=2); _t.cell(0, 0).text = "Stakeholder reporting"; _t.cell(0, 1).text = "Data modelling"
+_r.save(str(root/"materials"/"Morgan Resume - Base.docx"))
+_s = _NS(root=root, data_dir=root/"data", raw={}, profile={})
+_free = resumecheck.run_free(db, _s, now)
+_adv = {"skim": {"status": "done", "findings": [
+            {"id": "skim:0", "reviewer": "skim", "title": "Your summary doesn't name the role you want",
+             "body": "The first two lines decide whether the rest gets read. Yours describe your work well but never say analytics engineer.",
+             "quote": "Analytics engineer who builds the models finance and operations teams run on.",
+             "suggestion": "Senior analytics engineer who rebuilt a health system's claims model in dbt, cutting the nightly run from 4 hours to 40 minutes."}]},
+        "manager": {"status": "done", "findings": [
+            {"id": "manager:0", "reviewer": "manager", "title": "The roles you save ask for stakeholder work; your bullets hide it",
+             "body": "Working with clinicians is the strongest proof you have of it. Say what the metrics changed.",
+             "quote": "I worked with clinicians to define quality metrics", "suggestion": ""}]},
+        "bullets": {"status": "done", "findings": [
+            {"id": "bullets:0", "reviewer": "bullets", "title": "A duty, not a result",
+             "body": "\"Responsible for\" says what you were asked to do. Say what the dashboard made possible.",
+             "quote": "Responsible for the weekly operations dashboard used by 9 teams",
+             "suggestion": "Built and ran the weekly operations dashboard 9 teams plan their week from"}]},
+        "story": {"status": "done", "findings": [
+            {"id": "story:0", "reviewer": "story", "title": "Your move from Orchard to Fernwood reads as a step up; say so",
+             "body": "Senior in the title shows it. One line in your summary about leading the claims rebuild would make the growth plain.",
+             "quote": "", "suggestion": ""}]}}
+db.conn.execute("insert into resume_check (file_sha, kind, made_at, findings, status, started_at) values (?, 'advanced', ?, ?, 'done', ?)",
+                (_free["file_sha"], now.isoformat(timespec="seconds"), json.dumps(_adv), now.isoformat(timespec="seconds")))
+db.conn.commit()

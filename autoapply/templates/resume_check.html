@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Resume check{% endblock %}
+{% block head %}{% if r.adv and r.adv.status == 'running' and not r.adv.stale %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
+{% block body %}
+{# Resume check (2026-12-01). Free check in code; the advanced review only on the button; nothing here edits a resume. #}
+<div class="ph"><div><h1>Resume check</h1>
+ <div class="sub">{% if r.path %}{{ r.path.name }}{% if r.free_day %}, checked {{ r.free_day }}{% endif %}. Nothing here changes your resume.{% else %}Your coach reads your resume the way software and recruiters do.{% endif %}</div></div>
+ <a href="/resume/guide" class="rc-guide">What ATS and recruiters look for</a></div>
+
+{% if not r.free %}
+<section class="card" style="max-width:640px"><p style="margin:0 0 12px">Upload your resume first, as a Word file or a PDF.</p>
+ <a class="btn primary" href="/setup#resume">Upload your resume</a></section>
+{% else %}{% set g = r.groups %}
+<div class="rc-counts">
+ <div class="card"><b class="rc-n bad" data-count="{{ g.fix_first|length }}">{{ g.fix_first|length }}</b><span>Fix first</span><small class="ink2">Could stop software reading it</small></div>
+ <div class="card"><b class="rc-n warn" data-count="{{ g.worth_a_look|length }}">{{ g.worth_a_look|length }}</b><span>Worth a look</span><small class="ink2">Words, typos, headings</small></div>
+ <div class="card"><b class="rc-n good" data-count="{{ g.right|length }}">{{ g.right|length }}</b><span>Already right</span><small class="ink2">Checked and fine</small></div>
+</div>
+
+{% macro rows(items, dot, dismissable=False) %}{% for f in items %}<div class="rc-row"><i class="rc-dot {{ dot }}" aria-hidden="true"></i>
+ <div class="grow"><b>{{ f.title }}</b>{% if f.body %}<p>{{ f.body }}</p>{% endif %}{% if f.where %}<q>{{ f.where }}</q>{% endif %}</div>
+ {% if dismissable %}<form method="post" action="/resume/check/dismiss"><input type="hidden" name="id" value="{{ f.id }}"><button class="btn sm">It's fine</button></form>{% endif %}</div>{% endfor %}{% endmacro %}
+
+{% if g.fix_first %}<section class="card rc-sec" aria-labelledby="ff-h"><div class="rc-head"><h2 id="ff-h">Fix first</h2><span class="ink2">Free check, no AI</span></div>
+ {{ rows(g.fix_first, 'bad') }}
+ <p class="ink2 rc-note">Your tailored resumes are already built in a plain one-column layout. This is about the file you send yourself.</p></section>{% endif %}
+{% if g.worth_a_look %}<section class="card rc-sec" aria-labelledby="wl-h"><div class="rc-head"><h2 id="wl-h">Worth a look</h2></div>
+ {{ rows(g.worth_a_look, 'warn', True) }}</section>{% endif %}
+<details class="card rc-sec"><summary><h2 style="display:inline">Already right</h2> <span class="ink2">{{ g.right|length }}</span></summary>{{ rows(g.right, 'good') }}</details>
+
+<section class="card rc-adv" id="advanced" aria-labelledby="adv-h">
+ <p class="rc-kicker">Advanced</p>
+ <h2 id="adv-h">Four reviewers read it like people would</h2>
+ {% set adv = r.adv %}
+ {% if adv and adv.status == 'running' and not adv.stale %}
+  <p>Running: a few minutes. This page updates itself.</p>
+ {% elif r.warn %}
+  <div class="rc-warn" role="alert"><b>This uses a lot of your AI plan</b>
+   <p>Four reviewers each read your whole resume and the roles you've saved: {% if r.est %}about {{ '{:,}'.format(r.est) }} tokens{% else %}tens of thousands of tokens{% endif %}, a few minutes. It counts toward your plan's limit.</p>
+   <ul><li>The free check above already covers layout, typos and keywords.</li><li>Your resume stays as it is. You copy what you like.</li><li>Suggestions only use numbers already in your resume.</li></ul>
+   <form method="post" action="/resume/check/review" class="rc-acts"><input type="hidden" name="confirm" value="1">
+    <label class="rc-skip"><input type="checkbox" name="skip_warning" value="1"> Don't ask again</label>
+    <button class="btn primary">Run it</button><a class="btn" href="/resume/check">Not now</a></form></div>
+ {% else %}
+  <p>A recruiter skimming, a hiring manager for the roles you save, an editor on every bullet, and how your career reads as a story.{% if r.ok %} Uses your own AI plan: tens of thousands of tokens, a few minutes.{% endif %}</p>
+  {% if adv and adv.note %}<p class="ink2">{{ adv.note }}</p>{% endif %}
+  {% if adv and adv.stale and adv.status != 'running' %}<p class="notice" style="margin:0 0 10px">Your resume changed since this review.</p>{% endif %}
+  {% if r.ok %}<form method="post" action="/resume/check/review"><button class="btn primary">{{ 'Run it again' if adv else 'Run the advanced review' }}</button></form>
+  {% else %}<p class="ink2">{{ r.why }}</p>{% endif %}
+ {% endif %}
+</section>
+
+{% if r.reviewers %}<div class="rc-results">
+ {% for rv in r.reviewers %}<section class="card rc-sec" aria-labelledby="rv-{{ rv.name }}"><div class="rc-head"><h2 id="rv-{{ rv.name }}">{{ rv.label }}</h2></div>
+  {% if rv.status == 'failed' %}<p class="ink2">The {{ rv.label|lower }} reviewer didn't finish. Run it again later.</p>
+  {% elif not rv.findings %}<p class="ink2">Nothing to change from this angle.</p>{% endif %}
+  {% for f in rv.findings %}<div class="rc-find"><b>{{ f.title }}</b>{% if f.body %}<p>{{ f.body }}</p>{% endif %}
+   {% if f.quote %}<q>{{ f.quote }}</q>{% endif %}
+   {% if f.suggestion %}<div class="rc-try"><small>Try</small>{{ f.suggestion }}</div>{% endif %}
+   <div class="rc-acts">{% if f.suggestion %}<button type="button" class="btn sm primary" data-copy="{{ f.suggestion }}">Copy</button>
+    {% if f.quote %}<form method="post" action="/resume/check/wording"><input type="hidden" name="id" value="{{ f.id }}">
+     {% if f.quote in r.accepted %}<input type="hidden" name="action" value="stop"><button class="btn sm">Stop using</button><span class="ink2 rc-used">Used in tailoring</span>
+     {% else %}<input type="hidden" name="action" value="accept"><button class="btn sm">Use in tailoring</button>{% endif %}</form>{% endif %}{% endif %}
+    <form method="post" action="/resume/check/dismiss"><input type="hidden" name="id" value="{{ f.id }}"><button class="btn sm">Not for me</button></form></div>
+  </div>{% endfor %}</section>{% endfor %}
+</div>{% endif %}
+{% endif %}
+
+<style>.rc-guide{font-weight:600;align-self:flex-end}
+.rc-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.rc-counts .card{display:flex;flex-direction:column;gap:2px;padding:16px}.rc-counts span{font-weight:600}
+.rc-n{font-size:32px;line-height:1.1}.rc-n.bad{color:var(--bad)}.rc-n.warn{color:var(--warn)}.rc-n.good{color:var(--good)}
+.rc-sec{margin:0 0 14px}.rc-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rc-sec h2,.rc-adv h2{margin:0 0 8px;font-size:19px}
+.rc-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.rc-row p,.rc-find p{margin:4px 0 0;color:var(--ink-2)}.rc-row q,.rc-find q{display:block;margin-top:6px;font-size:14px;color:var(--ink-3)}
+.rc-dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}.rc-dot.bad{background:var(--bad-dot)}.rc-dot.warn{background:var(--warn-dot)}.rc-dot.good{background:var(--good-dot)}
+.rc-note{margin:10px 0 0;font-size:14px}
+details.rc-sec summary{cursor:pointer;list-style:none}details.rc-sec summary::-webkit-details-marker{display:none}
+.rc-adv{margin:0 0 14px;background:var(--accent-soft)}.rc-kicker{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink)}
+.rc-warn{background:var(--surface);border-radius:14px;padding:16px;margin-top:6px}.rc-warn p{margin:6px 0}.rc-warn ul{margin:6px 0 12px;padding-left:18px;color:var(--ink-2)}
+.rc-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.rc-acts form{margin:0;display:flex;gap:8px;align-items:center}
+.rc-skip{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink-2);margin-right:auto;min-height:44px}
+.rc-find{padding:12px 0;border-top:1px solid var(--line)}.rc-find:first-of-type{border-top:0}
+.rc-try{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:8px}.rc-try small{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+.rc-used{font-size:13px}
+@media (max-width:640px){.rc-counts{gap:8px}.rc-counts .card{padding:12px}.rc-n{font-size:26px}.rc-counts small{display:none}}</style>
+<script>document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{
+ const t=b.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1600)}).catch(()=>{b.textContent="Select and copy it above"})}));</script>
+{% endblock %}
