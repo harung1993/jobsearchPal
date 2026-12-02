@@ -95,3 +95,23 @@ def test_the_demo_never_imports_or_adds_people():
     from autoapply import demo
     for path in ("/people/connections", "/people/connections/clear", "/people/found"):
         assert not demo.post_allowed(path)
+
+
+def test_today_names_who_you_know_at_a_ready_role(env):
+    s, db, c = env
+    s.raw.pop("_from_example", None)
+    people.replace_connections(db, people.parse_csv(EXPORT))
+    jid = _job(db)
+    db.update(jid, status="filled")
+    html = c.get("/").text
+    assert "You know Priya Nair there" in html
+
+
+def test_tomorrow_choices_name_who_you_know(env):
+    from autoapply import dayplan
+    s, db, c = env
+    people.replace_connections(db, people.parse_csv(EXPORT))
+    jid = _job(db)
+    db.update(jid, status="filled")
+    got = dayplan.apply_choices(db, s)
+    assert got and got[0]["know"] == "Priya Nair"

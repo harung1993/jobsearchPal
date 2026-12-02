@@ -348,6 +348,9 @@ def make_app(settings, db: DB) -> FastAPI:
         from .rank import shortlist
         s = stats.compute(db, floor=work_search(settings)[1])
         more = shortlist(db, settings, SHORTLIST - len(s["ready"]), skip_companies=[j["company"] for j in s["ready"]])
+        from . import people as _people
+        for j in [*s["ready"], *more]:  # Coach contacts (2026-12-02): name someone known there
+            j["know"] = next((p["name"] for p in _people.known_at(db, j.get("company") or "", limit=1)), "")
         from . import skills as sk
         if sk.enabled(Prefs(settings.data_dir, settings.raw)) and (my := sk.mine(settings)):
             for j in [*s["ready"], *more]:

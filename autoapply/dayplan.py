@@ -204,7 +204,7 @@ def fit_line(job: dict, search: dict, terms: set[str]) -> str:
 def apply_choices(db, settings, n: int = 3) -> list[dict]:
     """Up to n roles to apply to tomorrow: ready ones first, then the morning's picks and the best-scored new roles
     (rank.shortlist). One per company; nothing closed, skipped or already sent."""
-    from . import rank
+    from . import people, rank
     search = settings.raw.get("search") or {}
     terms = rank.profile_terms(settings.root)
     seen, out = set(), []
@@ -215,7 +215,8 @@ def apply_choices(db, settings, n: int = 3) -> list[dict]:
             return
         seen.add(c)
         out.append({"job_id": j["id"], "company": j["company"], "title": j["title"], "location": j.get("location") or "",
-                    "state": state, "fit": fit_line(j, search, terms)})
+                    "state": state, "fit": fit_line(j, search, terms),
+                    "know": next((p["name"] for p in people.known_at(db, j["company"], limit=1)), "")})
 
     for j in db.by_status("filled") + db.by_status("prepped"):
         add(j, READY[j["status"]])
