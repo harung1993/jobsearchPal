@@ -67,6 +67,7 @@
  <section class="wl-card">
   <p class="wl-lead">jobsearchPal uses your own AI subscription to tailor each resume and fill each form. Pick the one you have. You only do this once.</p>
   {% if st.agent.done %}<p class="wl-msg" role="status">{{ st.agent.note }}.</p>{% endif %}
+  <p class="wl-how">Never done this before? <button type="button" class="btn ghost sm" data-guide-how="chatgpt">Show me how: ChatGPT</button> <button type="button" class="btn ghost sm" data-guide-how="claude">Show me how: Claude</button></p>
   <div class="wl-ai">{% set back = "welcome" %}{% include "_agent_signin.html" %}</div>
   <form method="post" action="/welcome/ai-done" class="wl-acts"><button class="btn {{ 'primary' if st.agent.done }}">{{ 'Continue' if st.agent.done else "I've signed in" }}</button>{% if not st.agent.done %}<a class="btn ghost" href="/welcome?step=5">Skip for now</a>{% endif %}<a class="btn ghost" href="/welcome?step=3">Back</a></form>
   <p class="wl-hint">No subscription? An OpenRouter key works too: Settings, then Daily run.</p>
@@ -75,6 +76,7 @@
  {% elif step == '5' %}
  <section class="wl-card">
   <p class="wl-lead">Optional. With email connected, jobsearchPal files every reply, reminds you who to follow up with, and sends you a short brief each morning. It only reads; it never sends anything but your brief.</p>
+  <p class="wl-how"><button type="button" class="btn ghost sm" data-guide-how="gmail">Show me how, step by step</button></p>
   <details class="wl-help"><summary>How to make a Gmail app password (2 minutes)</summary>
    <ol><li>Turn on 2-Step Verification: <a href="https://myaccount.google.com/signinoptions/twosv" target="_blank" rel="noopener">myaccount.google.com/signinoptions/twosv</a>.</li>
     <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>, type "jobsearchPal" and press Create.</li>

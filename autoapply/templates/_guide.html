@@ -1,0 +1,141 @@
+{# First-run guidance (2026-12-02): palstack-guide-kit's tours, tips and sheets, in jobsearchPal's words.
+   The kit is vendored under static/vendor/palstack-guide-kit/<version>/ (static files are cached for a year, so the
+   version is in the path); never edit it there. What each page explains is below; words follow VOICE.md. #}
+<link rel="stylesheet" href="/static/vendor/palstack-guide-kit/{{ guide_kit }}/guide.css">
+<style>
+.guide-hrow{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
+.guide-help{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);
+ font:700 16px/1 inherit;cursor:pointer;display:inline-grid;place-items:center}
+.gs-card{margin:0 0 20px}.gs-card[hidden]{display:none}.setup-notice[hidden]{display:none}
+.guide-help:hover{color:var(--accent);border-color:var(--accent)}
+.guide-help:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.guide-i{width:22px;height:22px;margin-left:6px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);
+ font:700 12px/1 inherit;font-style:italic;cursor:pointer;vertical-align:middle;display:inline-grid;place-items:center;position:relative}
+.guide-i::after{content:"";position:absolute;inset:-11px}
+.guide-i:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+<script type="module">
+import { createGuide, httpStore } from '/static/vendor/palstack-guide-kit/{{ guide_kit }}/guide.js';
+
+const pageKey = document.querySelector('main.main')?.dataset.guidePage || '';
+const store = httpStore('/api/guide', { fallback: 'session' });
+const guide = createGuide({
+  store,
+  strings: {
+    next: 'Next', back: 'Back', done: 'Done', skip: 'Skip the tour', stepOf: 'Step {n} of {total}',
+    close: 'Close', later: 'Skip, do it later', help: 'Help for this page',
+  },
+});
+window.jspGuide = guide;  // for the welcome steps' "Show me how" and the tests
+
+// What each page's first visit explains: two to five stops, plain words. Stops whose element isn't on the page are
+// skipped (a fresh install has no applications yet; the phone has no sidebar).
+const TOURS = {
+{% if guide_page == 'today' %}  today: [
+    { target: 'start', title: 'Your list to get started', body: 'The few things jobsearchPal needs from you. Each one ticks itself when it is done, and the list goes when you are set.' },
+    { target: 'ready', title: 'Your roles for today', body: 'Each weekday morning jobsearchPal finds new roles and gets the best few ready. They wait here for you.' },
+    { target: 'review', title: 'Check one, then send it', body: 'Press Review to see the filled-in application. Nothing is ever sent until you press Submit yourself.' },
+    { target: 'coach', title: 'Your coach', body: 'Each morning your coach reads your whole search and says where to aim this week.' },
+    { target: 'worksearch', title: 'Your work-search log', body: "Every application is written down here for you, with proof, ready for your state's weekly log." },
+    { target: 'help', title: 'Help is always here', body: 'Press ? on a page to see its tour again.' },
+  ],{% endif %}
+{% if guide_page == 'job' %}  job: [
+    { target: 'decide', title: 'Read it, then decide', body: "When you've checked everything, tick the box and press Submit. You can also say you applied by hand, or that you're not applying." },
+    { target: 'checks', title: 'A last check before sending', body: 'jobsearchPal looks over the form for anything missing or wrong. Fix the red ones first.' },
+    { target: 'kit', title: 'Everything to apply by hand', body: 'Some sites need you to apply yourself. Your resume, cover letter and answers are here to copy.' },
+    { target: 'people', title: 'People who could help', body: 'If you know someone at this company, they show here. A short note to them can do more than another application.' },
+  ],{% endif %}
+{% if guide_page == 'worksearch' %}  worksearch: [
+    { target: 'ws-week', title: 'This week at a glance', body: "How many job-search activities are logged this week, and how many your state asks for." },
+    { target: 'ws-tabs', title: 'Everything for your claim', body: "Your weekly log, claim days and deadlines, the people you talked to, and your state's rule: one tab each." },
+  ],{% endif %}
+{% if guide_page == 'people' %}  people: [
+    { target: 'people-import', title: 'People you already know', body: 'Add the connections file from LinkedIn and each role shows when you know someone there. The file stays on this computer.' },
+    { target: 'people-add', title: 'Write down who you talked to', body: 'A call or message about work counts as job-search activity. Add it here and it goes in your log.' },
+  ],{% endif %}
+{% if guide_page == 'resume' %}  resume: [
+    { target: 'rc-fix', title: 'Fix these first', body: 'Things that stop hiring software reading your resume. Checked on this computer, with no AI.' },
+    { target: 'rc-look', title: 'Worth a look', body: "Things recruiters often skim past. Mark any that are fine as they are." },
+    { target: 'rc-advanced', title: 'A deeper read, if you want one', body: 'Four AI reviewers read your resume on your own subscription. You see the cost before it starts.' },
+  ],{% endif %}
+};
+
+// The "?" beside the page's heading replays the page's tour. Only pages with a tour get one.
+function addHelp(steps) {
+  const h1 = document.querySelector('main.main h1');
+  if (!h1 || document.querySelector('.guide-help')) return;
+  const row = document.createElement('div');
+  row.className = 'guide-hrow';
+  h1.before(row);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'guide-help';
+  btn.dataset.guide = 'help';
+  btn.setAttribute('aria-label', guide.strings.help);
+  btn.title = guide.strings.help;
+  btn.textContent = '?';
+  btn.addEventListener('click', () => guide.tour(`tour:${pageKey}`, steps, { force: true }));
+  row.append(h1, btn);
+}
+
+// Getting started (Today only): the server says what's done, from real records; the list goes once everything
+// needed is done or the person hides it. While it shows, the one-line "Setup isn't finished" notice steps aside.
+function gettingStarted() {
+  const node = document.getElementById('getting-started');
+  const items = store.lastChecklist || [];
+  if (!node || !items.length) return;
+  const box = guide.checklist(node, items, {
+    title: 'Getting started', doneLabel: 'done', todoLabel: 'to do', hideLabel: 'Hide this list',
+    onHide: () => { node.hidden = true; document.querySelectorAll('.setup-notice').forEach((n) => { n.hidden = false; }); },
+  });
+  if (box) document.querySelectorAll('.setup-notice').forEach((n) => { n.hidden = true; });
+}
+
+// "Show me how" on the welcome steps: numbered steps with a sketch of each screen. Sketches, not screenshots
+// (scripts/guide_art.py), and the links carry ART_VERSION because static files are cached for a year.
+const art = (name) => `/static/guide-art/${name}.svg?v={{ guide_art }}`;
+const SHEETS = {{ '{' }}{% if guide_sheets %}
+  chatgpt: { title: 'Connect ChatGPT', steps: [
+    { img: art('chatgpt-1'), alt: 'The Sign in with ChatGPT button on this page', text: 'Press Sign in with ChatGPT on this page.' },
+    { img: art('chatgpt-2'), alt: 'A link and a short code shown on this page', text: 'A link and a short code appear. Open the link on your phone or another tab.' },
+    { text: 'Sign in to ChatGPT with the account you already use.' },
+    { img: art('chatgpt-3'), alt: 'A box for the code and a Continue button', text: 'Type the code from this page and press Continue.' },
+    { text: "Come back here. Once it says you're signed in, press Continue." },
+  ] },
+  claude: { title: 'Connect Claude', steps: [
+    { text: 'This one uses Terminal, a window where you type commands. On a Mac, open Finder, then Applications, Utilities, Terminal. If that sounds like a lot, ChatGPT is easier.' },
+    { img: art('claude-1'), alt: 'Terminal with the install line and claude setup-token typed in', text: 'Paste the install line from this page into Terminal and press Return. When it finishes, type claude setup-token and press Return.' },
+    { text: 'Your browser opens. Sign in to Claude with the account you already use, and allow it.' },
+    { img: art('claude-2'), alt: 'Terminal showing a long code that starts with sk-ant', text: 'Terminal shows a long code that starts with sk-ant. Select all of it and copy it.' },
+    { img: art('claude-3'), alt: 'The code pasted into the Token box, and the Save and check button', text: 'Paste it in the Token box on this page and press Save and check.' },
+  ] },
+  gmail: { title: 'Make an email app password', steps: [
+    { img: art('gmail-1'), alt: '2-Step Verification switched on', text: 'Turn on 2-Step Verification for your Google account. Google asks for this before it makes app passwords.',
+      link: { href: 'https://myaccount.google.com/signinoptions/twosv', label: 'Open 2-Step Verification' } },
+    { img: art('gmail-2'), alt: 'The App passwords page with jobsearchPal typed as the name', text: 'Open App passwords, type jobsearchPal as the name and press Create.',
+      link: { href: 'https://myaccount.google.com/apppasswords', label: 'Open App passwords' } },
+    { img: art('gmail-3'), alt: 'A 16-letter app password', text: 'Copy the 16 letters it shows.' },
+    { text: 'Paste them in App password on this page, with your Gmail address, and press Check and finish. Your normal password is never used.' },
+  ] },
+{% endif %}};
+document.querySelectorAll('[data-guide-how]').forEach((btn) => {
+  btn.addEventListener('click', () => { const sheet = SHEETS[btn.dataset.guideHow]; if (sheet) guide.steps(sheet); });
+});
+
+guide.ready.then(() => {
+  guide.tips(document);
+  guide.intros(document, { quietAfter: 99 });  // one-off cards (the first-morning walk-through); jobsearchPal has no page intros
+  gettingStarted();
+  // Only the stops this page has right now (a new install has the Getting started list but no applications yet), at
+  // most five, the help stop always last.
+  const all = TOURS[pageKey];
+  if (!all) return;
+  const visible = (t) => [...document.querySelectorAll(`[data-guide="${t}"]`)].some((n) => n.getClientRects().length > 0);
+  const here = all.filter((s) => s.target === 'help' || visible(s.target));
+  const steps = here.length > 5 ? [...here.slice(0, 4), here[here.length - 1]] : here;
+  addHelp(steps);
+  // First visit: wait for the page's own entrance motion, then play once. A page dialog or another card open now
+  // means it waits for the next visit (never marked seen).
+  if (!guide.isSeen(`tour:${pageKey}`)) setTimeout(() => guide.tour(`tour:${pageKey}`, steps), guide.reduced ? 50 : 700);
+});
+</script>

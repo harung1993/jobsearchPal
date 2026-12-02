@@ -84,7 +84,8 @@ console) can also ask a connected install for totals: whether the account exists
 sent in the last 30 days, as counts, never names, companies or text. There is no automatic error reporting.
 
 **What stays on disk, unencrypted.** Resumes, tailored documents, answers, copies of job emails and form
-screenshots live in `materials/` and `data/`. Keep the folder private and back it up.
+screenshots live in `materials/` and `data/`. Keep the folder private and back it up. Which tours and help cards you've seen is kept in
+`data/guide.json` on this computer only (the public demo keeps it in your browser tab, and forgets it when the tab closes).
 
 **Adding a step?** If a prompt uses a new `autoapply` command, add it to the `allow` list. A test
 (`tests/test_daily.py`) fails if a prompt uses a command the agent isn't allowed to run.

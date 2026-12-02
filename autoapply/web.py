@@ -143,6 +143,9 @@ def make_app(settings, db: DB) -> FastAPI:
     demo_limit = demo.Limiter()
     palstack_cfg = None if demo.ON else adminpal.install(app, settings, db, _app_version())  # off unless connected
 
+    from . import guide as _guide
+    app.include_router(_guide.router(settings, db, read_only=lambda: demo.ON))  # first-run guidance (2026-12-02)
+
     @app.middleware("http")
     async def gate(request: Request, call_next):
         # Sign-in is required everywhere once the account exists, and the account is created first.
@@ -327,7 +330,14 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           setup_left=len(setup.status(settings, os.environ)["left"]),
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
-                                                          app_version=_app_version(), **ctx))
+                                                          app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
+                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html", **ctx))
+
+    def _guide_page(name: str, ctx: dict) -> str:
+        """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""
+        if name == "dua.html":
+            return "people" if ctx.get("tab") == "people" else "worksearch"
+        return {"index.html": "today", "job.html": "job", "resume_check.html": "resume"}.get(name, "")
 
     @app.get("/")
     def index(request: Request, msg: str = "", log: str = "", planned: str = ""):
@@ -381,7 +391,9 @@ def make_app(settings, db: DB) -> FastAPI:
         popup_key = f"pal:plan-popup:{s['this_week_start'].isoformat()}"
         states = db.nudge_states()
         plan_popup = (not back and not wk_plan and popup_key not in states
-                      and f"pal:plan-skip:{s['this_week_start'].isoformat()}" not in states)
+                      and f"pal:plan-skip:{s['this_week_start'].isoformat()}" not in states
+                      and (demo.ON or _today_tour_seen()))  # first-run guidance (2026-12-02): the tour first, the question
+        # next visit. The public demo can't remember a visitor's tour, so it keeps asking as it always did.
         if plan_popup:
             db.set_nudge(popup_key, "done")  # shown once; it goes, and the page stays in the nav
         from . import setup
@@ -401,7 +413,7 @@ def make_app(settings, db: DB) -> FastAPI:
                     so_far=goals.summary(today_goals["week_so_far"]) if today_goals else "",
                     week_panel=coachday.with_panel(goals.panel(db, now.date(), s["this_week"], s["dua_floor"], work_search(settings)[0]), coach_card),
                     start=_start(s, now.date()), last_wk=last_wk, sit_sign=next_steps.sign(settings, db, now.date()),
-                    last_wk_summary=goals.summary(last_wk["did"]) if last_wk else "")
+                    last_wk_summary=goals.summary(last_wk["did"]) if last_wk else "", first_morning=_first_morning(s))
         if request.headers.get("x-in-page"):
             return resp  # an in-page form post following its redirect: the page the person sees comes next, so keep these
         if cel:
@@ -410,6 +422,25 @@ def make_app(settings, db: DB) -> FastAPI:
             if m["scope"] != "week" or (cel and cel["key"] == m["key"]):
                 db.set_nudge(m["key"], "done")
         return resp
+
+    def _first_morning(s: dict) -> dict | None:
+        """The first application ready to send, walked through once (first-run guidance, 2026-12-02): only after the
+        Today tour, never once anything was sent, and gone for good when closed."""
+        seen = _guide_seen()
+        if "tour:today" not in seen or "card:first-morning" in seen or db.by_status("submitted"):
+            return None
+        filled = [j for j in s["ready"] if j.get("status") == "filled"]
+        return filled[0] if filled else None
+
+    def _guide_seen() -> dict:
+        from . import setup
+        if demo.ON:  # the public demo: every visitor is new, and nothing is written
+            return _guide.load(settings.data_dir)["seen"]
+        return _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"],
+                                 used=_guide.has_jobs(db))["seen"]
+
+    def _today_tour_seen() -> bool:
+        return "tour:today" in _guide_seen()
 
     def _start(s: dict, today: date) -> dict | None:
         """Your week's one place to start: the board's next due step, then the weekly minimum as a checklist line."""

@@ -28,6 +28,8 @@ Coach contacts (2026-12-02): LinkedIn connections and found people are the perso
 `autoapply people add-found` and the public link where they were seen: never open linkedin.com with WebFetch, never
 guess an email, never write to anyone.
 
+First-run guidance (2026-12-02): `data/guide.json` (which tours and cards the person has seen) is theirs; never edit it.
+
 ## Hard rules
 - Run each shell command on its own. Commands chained with `;`, `&&` or `|` are refused and stop the step. Put every
   link in single quotes (`autoapply scan 'https://...?a=1&b=2'`): an unquoted `&` splits the command the same way.

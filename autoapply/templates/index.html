@@ -76,7 +76,17 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .group-h b{font-size: 16px;color:var(--ink)}.group-h span{font-size:14px;color:var(--ink-3)}@media (max-width:600px){.ready{flex-wrap:wrap}.ready .acts{width:100%;justify-content:flex-start;padding-left:50px}.decline .pop{right:auto;left:0}}</style>
 <script>document.addEventListener("click",e=>{document.querySelectorAll("details.decline[open]").forEach(d=>{if(!d.contains(e.target))d.open=false})});</script>
 
-{% if setup_left %}<div class="notice" style="margin:0 0 20px"><span class="grow">Setup isn't finished: {{ setup_left }} required step{{ '' if setup_left == 1 else 's' }} left. The daily run needs them.</span><a class="btn sm" href="/setup">Finish setup</a></div>{% endif %}
+{% if first_morning %}<section class="card fm-card" data-guide-intro="card:first-morning" aria-labelledby="fm-h">
+ <h2 id="fm-h">Your first application is ready</h2>
+ <p class="ink2">{{ co(first_morning.company) }} · {{ first_morning.title }}. Here's how sending one works:</p>
+ <ol class="fm-steps"><li><b>Open it.</b> Press Review to see the form, filled in for you.</li>
+  <li><b>Check it.</b> Read the answers and the consents. Change anything that isn't right.</li>
+  <li><b>Send it yourself.</b> Tick "I reviewed everything" and press Submit. Nothing is sent until you do.</li></ol>
+ <a class="btn primary" href="/job/{{ first_morning.id|urlencode }}">Review it</a>
+</section>
+<style>.fm-card{margin:0 0 20px;padding-right:56px}.fm-card h2{margin:0 0 6px;font-size:19px}.fm-steps{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}</style>{% endif %}
+<div id="getting-started" class="card gs-card" data-guide="start" hidden></div>
+{% if setup_left %}<div class="notice setup-notice" style="margin:0 0 20px"><span class="grow">Setup isn't finished: {{ setup_left }} required step{{ '' if setup_left == 1 else 's' }} left. The daily run needs them.</span><a class="btn sm" href="/setup">Finish setup</a></div>{% endif %}
 {% if not setup_left and src_total and src_on < src_total // 2 %}<div class="notice info" style="margin:0 0 16px"><span class="grow">You're using {{ src_on }} of {{ src_total }} job sources. More sources, more good matches.</span><a class="btn sm" href="/leads#sources">See job sources</a></div>{% endif %}
 {% set runs_on = s.runs|rejectattr('kind', 'in', not_set_up)|list %}{% set bad = runs_on|selectattr('state', 'equalto', 'fail')|list %}{% set late = runs_on|selectattr('state', 'equalto', 'stale')|list %}{% set ran = s.runs|rejectattr('state', 'equalto', 'never')|list %}
 <details class="status {{ 'bad' if bad else ('warn' if late else '') }}"><summary><i aria-hidden="true"></i>
@@ -89,7 +99,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 {% macro decline(j) %}<details class="decline"><summary class="btn ghost sm">Decline</summary>
  <form method="post" action="/decline/{{ j.id|urlencode }}" class="pop" aria-label="Why decline {{ j.company }}?"><span class="ink2">Why?</span>
   {% for k, label in decline_reasons.items() %}<button class="btn ghost sm" name="reason" value="{{ k }}">{{ label }}</button>{% endfor %}</form></details>{% endmacro %}
-<section class="card hero" aria-labelledby="ready-h"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
+<section class="card hero" aria-labelledby="ready-h" data-guide="ready"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
  {% if interviews %}<div class="group-h"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
  {% for r in interviews %}<div class="ready"><div class="avatar iv" aria-hidden="true">{{ (r.job.company or '?')[:1]|upper }}</div>
   <div class="body"><div class="t">{{ co(r.job.company) }} · {{ r.job.title }} <span class="pill interview">interview</span></div>
@@ -110,7 +120,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
    <div class="m">{{ j.location or "Location not listed" }}{% if j.pay %} · {{ j.pay }}{% endif %}{% if j.error %} · <span style="color:var(--bad)">{{ j.error|truncate(80) }}</span>{% endif %}</div>
    {% if j.skill_line %}<div class="m skillm">{{ j.skill_line }}</div>{% endif %}
    <div class="m">{% if j.know %}<a class="know" href="/job/{{ j.id|urlencode }}#people">You know {{ j.know }} there</a>{% else %}<a class="know" href="/dua?tab=people&company={{ co(j.company)|striptags|trim|urlencode }}#people">Anyone you know there?</a>{% endif %}</div></div>
-  <div class="acts">{{ decline(j) }}{{ applied_btn(j.company, j.title, j.apply_url or j.url, "/#ready-h") }}<a class="btn sm" href="/job/{{ j.id|urlencode }}">Review</a></div></div>
+  <div class="acts">{{ decline(j) }}{{ applied_btn(j.company, j.title, j.apply_url or j.url, "/#ready-h") }}<a class="btn sm" href="/job/{{ j.id|urlencode }}"{% if loop.first %} data-guide="review"{% endif %}>Review</a></div></div>
  {% endfor %}{% endif %}
  {% if shortlist %}<div class="group-h"><b>Shortlist</b><span>Good matches from today's search, not tailored yet. Prepare the ones you want, decline the rest.</span></div>
  {% for j in shortlist %}<div class="ready short"><div class="avatar todo-av" style="--h:{{ j.company|hue }}" aria-hidden="true">{{ (j.company or '?')[:1]|upper }}</div>

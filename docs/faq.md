@@ -61,6 +61,10 @@ roles you saved, and up to five of those postings (trimmed), to your own Claude 
 by side, only when you press the button. It counts against your subscription's limit: the page shows the estimate
 first. It isn't offered on an OpenRouter key, and the demo never runs it. The free check uses no AI at all.
 
+**How do I see a page's tour again, or stop the tours?** Press **?** beside the page's heading. A tour plays once per page
+on its own; **Skip the tour** (or Esc) ends it and it won't come back unless you press **?**. Deleting `data/guide.json`
+shows every tour and the Getting started list again.
+
 **How do I update?** `git pull`, then restart the dashboard (see [Setup](setup.md)). Your
 `config.yaml`, `profile.yaml`, `.env`, `CLAUDE.local.md`, `materials/` and `data/` are gitignored, so an update
 never touches them.

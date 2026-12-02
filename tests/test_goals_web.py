@@ -132,6 +132,8 @@ def test_planner_lives_on_its_own_page_and_the_dashboard_asks_once(tmp_path, db)
     """JSP-05 (2026-11-17): the planner made the dashboard 3,500px tall. It is "Your week" in the nav now, and the
     dashboard offers it once a week in a pop-up, only while there is no plan."""
     c = _client(tmp_path, db)
+    from autoapply import guide  # first-run guidance (2026-12-02): the Today tour plays first, the pop-up after it
+    guide.save(tmp_path / "data", {"seen": {"tour:today": "2026-12-02"}})
     first = c.get("/").text
     assert '<dialog id="plan-pop"' in first and 'href="/plan"' in first
     assert 'id="plan-h"' not in first                       # the planner itself is not on the dashboard

@@ -6,7 +6,7 @@
  <div class="sub">Sunday to Saturday weeks, in a work-search log's columns. Each zip has the week's CSV plus the original emails and submit screenshots.</div></div></div>
 {% set cur = weeks|selectattr('current')|first if weeks else none %}
 {% set open_tasks = tasks|rejectattr('done')|selectattr('due')|sort(attribute='due')|list %}
-<section class="card thisweek" aria-label="This week">
+<section class="card thisweek" aria-label="This week" data-guide="ws-week">
  <div class="tw-main"><div class="lbl">This week{% if cur %} · {{ cur.start.strftime("%b %-d") }} – {{ cur.end.strftime("%b %-d") }}{% endif %}</div>
   <div class="num">{{ cur.count if cur else 0 }}<small> / {{ floor }} activities</small></div>
   <div class="meter {% if cur and cur.count >= floor %}ok{% endif %}"><span style="width:{{ [100, (100 * (cur.count if cur else 0) / (floor or 1))|round]|min }}%"></span></div>
@@ -28,7 +28,7 @@
 {# Four tabs, each about one screen (11/19): the page was ~3,100 px. Every panel is in the page; the script only switches
    which one shows. A link to #people, #claim, #tasks, #letters or #rule opens that panel. #}
 {% set ws_tabs = [('log', 'Weekly log'), ('claim', 'Claim and deadlines'), ('people', 'People'), ('rule', ws_rule_label)] %}
-<div class="st-tabs" role="tablist" aria-label="{{ ws_label }} sections">
+<div class="st-tabs" role="tablist" data-guide="ws-tabs" aria-label="{{ ws_label }} sections">
  {% for k, label in ws_tabs %}<a role="tab" id="t-{{ k }}" href="?tab={{ k }}" aria-controls="p-{{ k }}" aria-selected="{{ 'true' if k == tab else 'false' }}" data-tab="{{ k }}">{{ label }}</a>{% endfor %}
  <span class="st-ind" aria-hidden="true"></span>
 </div>
@@ -84,7 +84,7 @@
 <div class="st-pane" role="tabpanel" id="p-people" aria-labelledby="t-people" {% if tab != 'people' %}hidden{% endif %}>
 <section class="card people" id="people" aria-labelledby="people-h"><h2 id="people-h"><span>People you've been in touch with</span><span class="count">{{ people|length }}</span></h2>
  <p class="ink2 lead">A short note to a former colleague or a friend of a friend is real search work. Each one goes in your log as a networking contact{% if not contacts_count %}, not counted toward your weekly number unless you turn that on below{% endif %}.</p>
- <form method="post" action="/contacts" class="add-person la-kit"><input type="hidden" name="action" value="add">
+ <form method="post" action="/contacts" class="add-person la-kit" data-guide="people-add"><input type="hidden" name="action" value="add">
   <input type="hidden" name="at" value="{{ today.isoformat() }}">
   <div class="la-rows">
    <label class="la-row"><span class="la-ic la-ic-a" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="la-sr">Who</span><input type="text" name="name" maxlength="80" required placeholder="Who, e.g. Sam Rivera" autocomplete="off"></label>
@@ -111,7 +111,7 @@
   <noscript><button class="btn sm ghost">Save</button></noscript>
   <span class="muted">Off until you turn it on. Many states accept networking and contacting employers; some don't.{% if rule %} Check {{ rule.name }}'s rule above.{% endif %} Your agency's notice is what counts.</span></form>
 </section>
-<section class="card" id="linkedin" aria-labelledby="linkedin-h" style="margin-top:16px"><h2 id="linkedin-h"><span>People you know on LinkedIn</span>{% if conn_count %}<span class="count">{{ conn_count }}</span>{% endif %}</h2>
+<section class="card" id="linkedin" data-guide="people-import" aria-labelledby="linkedin-h" style="margin-top:16px"><h2 id="linkedin-h"><span>People you know on LinkedIn</span>{% if conn_count %}<span class="count">{{ conn_count }}</span>{% endif %}</h2>
  {% if people_msg %}<p class="note" role="status" style="margin:0 0 10px">{{ people_msg }}</p>{% endif %}
  {% if conn_count %}<p class="ink2" style="margin:0 0 10px">{{ conn_count }} connection{{ '' if conn_count == 1 else 's' }}, imported {{ conn_at }}. When a role you might apply to is at a company where you know someone, the role and your coach say so, so you can ask them about it.</p>
  {% else %}<p class="ink2" style="margin:0 0 10px;max-width:70ch">Add your LinkedIn connections and jobsearchPal tells you when a role is at a company where you know someone. LinkedIn doesn't let apps read them, so it takes a file from you:</p>
