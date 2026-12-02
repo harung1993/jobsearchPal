@@ -487,9 +487,10 @@ def make_app(settings, db: DB) -> FastAPI:
         """Someone the person found at a job's company. Not activity: a note they send and log is."""
         from . import people as _people
         job = db.get(job_id)
-        if job:
-            _people.add_found(db, name, job.get("company") or "", title, link, email, source="you")
-        return RedirectResponse(f"/job/{quote(job_id, safe=':')}#people", status_code=303)
+        if not job:
+            return RedirectResponse("/", status_code=303)
+        _people.add_found(db, name, job.get("company") or "", title, link, email, source="you")
+        return RedirectResponse("/job/" + quote(str(job["id"]), safe=":") + "#people", status_code=303)
 
     @app.post("/people/connections/clear")
     def people_clear():

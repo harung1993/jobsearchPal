@@ -126,3 +126,9 @@ def test_a_searched_person_is_found_not_known_on_the_job_page_and_today(env):
     html = c.get(f"/job/{jid}").text
     assert "You know" not in html and "Dana Wu" in html and "found, not known yet" in html
     assert "You know Dana Wu there" not in c.get("/").text
+
+
+def test_adding_someone_for_an_unknown_job_goes_home(env):
+    s, db, c = env
+    r = c.post("/people/found", data={"job_id": "//evil.example/x", "name": "Dana Wu"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"
