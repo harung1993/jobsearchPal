@@ -412,7 +412,7 @@ def make_app(settings, db: DB) -> FastAPI:
                     so_far=goals.summary(today_goals["week_so_far"]) if today_goals else "",
                     week_panel=coachday.with_panel(goals.panel(db, now.date(), s["this_week"], s["dua_floor"], work_search(settings)[0]), coach_card),
                     start=_start(s, now.date()), last_wk=last_wk, sit_sign=next_steps.sign(settings, db, now.date()),
-                    last_wk_summary=goals.summary(last_wk["did"]) if last_wk else "")
+                    last_wk_summary=goals.summary(last_wk["did"]) if last_wk else "", first_morning=_first_morning(s))
         if request.headers.get("x-in-page"):
             return resp  # an in-page form post following its redirect: the page the person sees comes next, so keep these
         if cel:
@@ -421,6 +421,16 @@ def make_app(settings, db: DB) -> FastAPI:
             if m["scope"] != "week" or (cel and cel["key"] == m["key"]):
                 db.set_nudge(m["key"], "done")
         return resp
+
+    def _first_morning(s: dict) -> dict | None:
+        """The first application ready to send, walked through once (first-run guidance, 2026-12-02): only after the
+        Today tour, never once anything was sent, and gone for good when closed."""
+        from . import setup
+        seen = _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"])["seen"]
+        if "tour:today" not in seen or "card:first-morning" in seen or db.by_status("submitted"):
+            return None
+        filled = [j for j in s["ready"] if j.get("status") == "filled"]
+        return filled[0] if filled else None
 
     def _today_tour_seen() -> bool:
         from . import setup

@@ -187,3 +187,25 @@ def test_email_sheet_links_to_google(live, browser):
     hrefs = [a.get_attribute("href") for a in page.locator(".pg-sheet a").all()]
     assert "https://myaccount.google.com/signinoptions/twosv" in hrefs
     assert "https://myaccount.google.com/apppasswords" in hrefs
+
+
+def test_first_morning_card_closes_for_good(live, browser):
+    db = live["db"]
+    db.upsert_job({"id": "greenhouse:acme:1", "ats": "greenhouse", "company": "Acme", "title": "Analyst", "location": "Remote",
+                   "url": "https://boards.greenhouse.io/acme/1", "apply_url": "https://boards.greenhouse.io/acme/1", "description": "x"})
+    db.conn.execute("update jobs set status='filled' where id='greenhouse:acme:1'")
+    db.conn.commit()
+    guide.save(live["s"].data_dir, {"seen": {"tour:today": "2026-12-01"}})
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    if page.locator("#plan-pop[open]").count():
+        page.click("#plan-pop button:has-text('Not now')")
+    card = page.locator("[data-guide-intro='card:first-morning']")
+    assert card.is_visible()
+    card.locator(".pg-intro-close").click()
+    assert not card.is_visible()
+    for _ in range(40):
+        if "card:first-morning" in _saved(live).get("seen", {}):
+            break
+        time.sleep(0.05)
+    assert "card:first-morning" in _saved(live)["seen"]

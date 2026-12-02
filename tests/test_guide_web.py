@@ -67,3 +67,41 @@ def test_first_today_visit_gives_the_tour_room(env):
     assert 'id="plan-pop"' not in c.get("/").text  # the tour plays first; the planning question waits
     guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02"}})
     assert 'id="plan-pop"' in c.get("/").text
+
+
+def _filled(db, n=1, status="filled"):
+    jid = f"greenhouse:acme:{n}"
+    db.upsert_job({"id": jid, "ats": "greenhouse", "company": "Acme", "title": f"Analyst {n}", "location": "Remote",
+                   "url": f"https://boards.greenhouse.io/acme/{n}", "apply_url": f"https://boards.greenhouse.io/acme/{n}",
+                   "description": "x"})
+    db.conn.execute("update jobs set status=? where id=?", (status, jid))
+    db.conn.commit()
+    return jid
+
+
+def test_first_morning_card(env):
+    s, db, c = env
+    jid = _filled(db)
+    guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02"}})
+    html = c.get("/").text
+    assert 'data-guide-intro="card:first-morning"' in html
+    assert "Your first application is ready" in html
+    assert f'href="/job/{jid.replace(":", "%3A")}"' in html or f'href="/job/{jid}"' in html
+
+
+def test_first_morning_card_waits_for_the_tour(env):
+    s, db, c = env
+    _filled(db)
+    assert 'card:first-morning' not in c.get("/").text
+
+
+def test_first_morning_card_goes_once_one_is_sent_or_closed(env):
+    s, db, c = env
+    _filled(db)
+    guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02"}})
+    _filled(db, 2, status="submitted")
+    assert 'card:first-morning' not in c.get("/").text
+    db.conn.execute("update jobs set status='new' where id='greenhouse:acme:2'")
+    db.conn.commit()
+    guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02", "card:first-morning": "2026-12-02"}})
+    assert 'card:first-morning' not in c.get("/").text

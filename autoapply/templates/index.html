@@ -76,6 +76,15 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .group-h b{font-size: 16px;color:var(--ink)}.group-h span{font-size:14px;color:var(--ink-3)}@media (max-width:600px){.ready{flex-wrap:wrap}.ready .acts{width:100%;justify-content:flex-start;padding-left:50px}.decline .pop{right:auto;left:0}}</style>
 <script>document.addEventListener("click",e=>{document.querySelectorAll("details.decline[open]").forEach(d=>{if(!d.contains(e.target))d.open=false})});</script>
 
+{% if first_morning %}<section class="card fm-card" data-guide-intro="card:first-morning" aria-labelledby="fm-h">
+ <h2 id="fm-h">Your first application is ready</h2>
+ <p class="ink2">{{ co(first_morning.company) }} · {{ first_morning.title }}. Here's how sending one works:</p>
+ <ol class="fm-steps"><li><b>Open it.</b> Press Review to see the form, filled in for you.</li>
+  <li><b>Check it.</b> Read the answers and the consents. Change anything that isn't right.</li>
+  <li><b>Send it yourself.</b> Tick "I reviewed everything" and press Submit. Nothing is sent until you do.</li></ol>
+ <a class="btn primary" href="/job/{{ first_morning.id|urlencode }}">Review it</a>
+</section>
+<style>.fm-card{margin:0 0 20px;padding-right:56px}.fm-card h2{margin:0 0 6px;font-size:19px}.fm-steps{margin:10px 0 14px;padding-left:20px;display:grid;gap:6px}</style>{% endif %}
 <div id="getting-started" class="card gs-card" data-guide="start" hidden></div>
 {% if setup_left %}<div class="notice setup-notice" style="margin:0 0 20px"><span class="grow">Setup isn't finished: {{ setup_left }} required step{{ '' if setup_left == 1 else 's' }} left. The daily run needs them.</span><a class="btn sm" href="/setup">Finish setup</a></div>{% endif %}
 {% if not setup_left and src_total and src_on < src_total // 2 %}<div class="notice info" style="margin:0 0 16px"><span class="grow">You're using {{ src_on }} of {{ src_total }} job sources. More sources, more good matches.</span><a class="btn sm" href="/leads#sources">See job sources</a></div>{% endif %}

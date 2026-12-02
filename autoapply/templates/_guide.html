@@ -123,6 +123,7 @@ document.querySelectorAll('[data-guide-how]').forEach((btn) => {
 
 guide.ready.then(() => {
   guide.tips(document);
+  guide.intros(document, { quietAfter: 99 });  // one-off cards (the first-morning walk-through); jobsearchPal has no page intros
   gettingStarted();
   const steps = TOURS[pageKey];
   if (!steps) return;
