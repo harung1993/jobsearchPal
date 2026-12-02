@@ -15,6 +15,7 @@
       "Bash(autoapply resume-outline)",
       "Bash(autoapply build-docs:*)",
       "Bash(autoapply candidates:*)",
+      "Bash(autoapply people add-found:*)",
       "Bash(soffice --headless --convert-to pdf:*)",
       "Bash(python3:*)",
       "Bash(mkdir:*)",
@@ -26,6 +27,8 @@
     "deny": [
       "Bash(autoapply serve:*)",
       "Bash(sqlite3:*)",
+      "WebFetch(domain:linkedin.com)",
+      "WebFetch(domain:www.linkedin.com)",
       "Edit(autoapply/**)",
       "Write(autoapply/**)",
       "Edit(.claude/**)",

@@ -204,7 +204,7 @@ def fit_line(job: dict, search: dict, terms: set[str]) -> str:
 def apply_choices(db, settings, n: int = 3) -> list[dict]:
     """Up to n roles to apply to tomorrow: ready ones first, then the morning's picks and the best-scored new roles
     (rank.shortlist). One per company; nothing closed, skipped or already sent."""
-    from . import rank
+    from . import people, rank
     search = settings.raw.get("search") or {}
     terms = rank.profile_terms(settings.root)
     seen, out = set(), []
@@ -215,7 +215,8 @@ def apply_choices(db, settings, n: int = 3) -> list[dict]:
             return
         seen.add(c)
         out.append({"job_id": j["id"], "company": j["company"], "title": j["title"], "location": j.get("location") or "",
-                    "state": state, "fit": fit_line(j, search, terms)})
+                    "state": state, "fit": fit_line(j, search, terms),
+                    "know": next((p["name"] for p in people.known_at(db, j["company"], limit=1, known_only=True)), "")})
 
     for j in db.by_status("filled") + db.by_status("prepped"):
         add(j, READY[j["status"]])
@@ -278,6 +279,15 @@ def suggest(db, settings, for_day: date, now: datetime) -> list[dict]:
             who = r["person"] or ""
             out.append(_item(f"Message {who}" + (f" about {r['company']}" if r["company"] else ""), "reach",
                              person=who, company=r["company"]))
+        from . import people as _people  # Coach contacts (2026-12-02): someone you know where you might apply
+        named = {i.get("person") for i in out if i["kind"] == "reach"}
+        asks = 0
+        for c in apply_choices(db, settings):
+            k = next((p for p in _people.known_at(db, c["company"], known_only=True) if p["name"] not in named), None)
+            if k and asks < 2:
+                out.append(_item(f"Ask {k['name']} about {c['company']}", "reach", person=k["name"], company=c["company"]))
+                named.add(k["name"])
+                asks += 1
     out.append(_item("", "you"))
     return out
 

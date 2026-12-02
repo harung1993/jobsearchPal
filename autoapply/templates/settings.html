@@ -172,6 +172,12 @@
     <button class="btn" formaction="/coach/resume" formmethod="post">Resume</button></p>
    {% else %}<button class="btn" formaction="/coach/pause" formmethod="post" name="days" value="7">Pause for a week</button>{% endif %}</div></div>
 
+ <div class="srow" id="people-search"><div class="sl"><b>Look for people at your roles</b><p>For up to two ready roles a day at companies
+   where you know no one, the daily run searches public pages for the hiring manager or someone on the team, and lists them on
+   the job page with where it found them. Off unless you turn it on. It never opens LinkedIn, never guesses an email and
+   never writes to anyone. Uses your AI plan, a short search each.</p></div>
+  <div class="sc"><input type="hidden" name="people_form" value="1"><label class="toggle"><input type="checkbox" name="people_search" value="1" {% if p.people_search %}checked{% endif %}> <span>Look for people</span></label></div></div>
+
  <details class="adv" {% if p.quick_pick_model or p.apply_one_call %}open{% endif %}><summary>Advanced</summary>
   <div class="srow"><div class="sl"><b>Tailor in one call</b><p>Write the resume, cover letter and answers in one request instead of an agent session.</p></div>
    <div class="sc"><input type="hidden" name="one_call_form" value="1"><label class="toggle"><input type="checkbox" name="apply_one_call" value="1" {% if p.apply_one_call %}checked{% endif %}> <span>Use one call</span></label>

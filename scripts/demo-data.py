@@ -200,3 +200,14 @@ _adv = {"skim": {"status": "done", "findings": [
 db.conn.execute("insert into resume_check (file_sha, kind, made_at, findings, status, started_at) values (?, 'advanced', ?, ?, 'done', ?)",
                 (_free["file_sha"], now.isoformat(timespec="seconds"), json.dumps(_adv), now.isoformat(timespec="seconds")))
 db.conn.commit()
+
+# Coach contacts (2026-12-02): a few fictional LinkedIn connections (one at a ready role's company) and one person found.
+from autoapply import people as _people
+_people.replace_connections(db, [
+    {"first": f, "last": l, "name": f"{f} {l}", "url": f"https://www.linkedin.com/in/{f.lower()}{l.lower()}-example",
+     "email": "", "company": co, "position": pos, "connected_on": when}
+    for f, l, co, pos, when in [("Dana", "Whitfield", "Harbor AI", "Analytics Manager", "14 Feb 2023"),
+                                ("Marco", "Ellis", "Gridpoint", "Data Engineer", "02 Sep 2021"),
+                                ("Ines", "Okoro", "Summit Health", "Product Analyst", "19 May 2024")]])
+_people.add_found(db, "Theo Park", "Pinecrest", "Head of Data Platform", "https://pinecrest.example/about/team",
+                  source="you")

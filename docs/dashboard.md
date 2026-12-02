@@ -134,6 +134,24 @@ works out gaps itself. Each suggestion has **Copy**, **Use in tailoring** (the l
 using** takes it out) and **Not for me**. Nothing here edits your resume file. **What ATS and recruiters look for** is a
 fixed guide written from the research.
 
+## People you know (Work search > People, job pages)
+
+**People you know on LinkedIn** on the People tab takes the `Connections.csv` from LinkedIn's own data export (Settings,
+Data privacy, Get a copy of your data, Connections; LinkedIn emails a link). Upload it and jobsearchPal says when a role
+is at a company where you know someone: "You know Dana Whitfield there" on Today and on tomorrow's role choices, the
+names with their links on the job page, "Ask Dana about Harbor AI" in the evening plan (up to two), and the morning
+coach can suggest a note. A newer file replaces the set; **Remove all** clears it. Connections are not work-search
+activity: a note you send and log is.
+
+A job page with no one known shows **Find someone there**: web searches for the hiring manager and a recruiter,
+LinkedIn's people search for the company and their team page, all opened in your own browser, and a small form to add
+someone you found (a link and a public email are optional). They are then known everywhere above.
+
+**Look for people at your roles** (Settings > Daily run, off by default) adds a short step to the daily run for up to
+two ready roles a day at companies where you know no one; each company waits three weeks before it's looked at again.
+It searches public pages, saves each person with the page it saw them on ("found, not known yet"), never opens
+LinkedIn, never guesses an email and never writes to anyone.
+
 ## The coach (Your coach page)
 
 When the morning run's coach has run (Settings > Daily run > Coach), **Your coach** is your strategy page (refocused

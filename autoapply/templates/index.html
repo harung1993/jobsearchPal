@@ -109,7 +109,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
   <div class="body"><div class="t">{{ co(j.company) }} · {{ j.title }}</div>
    <div class="m">{{ j.location or "Location not listed" }}{% if j.pay %} · {{ j.pay }}{% endif %}{% if j.error %} · <span style="color:var(--bad)">{{ j.error|truncate(80) }}</span>{% endif %}</div>
    {% if j.skill_line %}<div class="m skillm">{{ j.skill_line }}</div>{% endif %}
-   <div class="m"><a class="know" href="/dua?tab=people&company={{ co(j.company)|striptags|trim|urlencode }}#people">Anyone you know there?</a></div></div>
+   <div class="m">{% if j.know %}<a class="know" href="/job/{{ j.id|urlencode }}#people">You know {{ j.know }} there</a>{% else %}<a class="know" href="/dua?tab=people&company={{ co(j.company)|striptags|trim|urlencode }}#people">Anyone you know there?</a>{% endif %}</div></div>
   <div class="acts">{{ decline(j) }}{{ applied_btn(j.company, j.title, j.apply_url or j.url, "/#ready-h") }}<a class="btn sm" href="/job/{{ j.id|urlencode }}">Review</a></div></div>
  {% endfor %}{% endif %}
  {% if shortlist %}<div class="group-h"><b>Shortlist</b><span>Good matches from today's search, not tailored yet. Prepare the ones you want, decline the rest.</span></div>

@@ -348,6 +348,9 @@ def make_app(settings, db: DB) -> FastAPI:
         from .rank import shortlist
         s = stats.compute(db, floor=work_search(settings)[1])
         more = shortlist(db, settings, SHORTLIST - len(s["ready"]), skip_companies=[j["company"] for j in s["ready"]])
+        from . import people as _people
+        for j in [*s["ready"], *more]:  # Coach contacts (2026-12-02): name someone known there
+            j["know"] = next((p["name"] for p in _people.known_at(db, j.get("company") or "", limit=1, known_only=True)), "")
         from . import skills as sk
         if sk.enabled(Prefs(settings.data_dir, settings.raw)) and (my := sk.mine(settings)):
             for j in [*s["ready"], *more]:
@@ -462,6 +465,39 @@ def make_app(settings, db: DB) -> FastAPI:
             path, _, frag = back.partition("#")
             return RedirectResponse(f"{path}{'&' if '?' in path else '?'}done={quote(msg)}{'#' + frag if frag else ''}", status_code=303)
         return RedirectResponse(f"/leads?view=applied&msg={quote(msg)}#applications", status_code=303)
+
+    @app.post("/people/connections")
+    async def people_import(file: UploadFile = File(...)):
+        """LinkedIn's Connections.csv, from the person's own data export. Replaces the set; never logs activity."""
+        from . import people as _people
+        raw = await file.read(10_000_001)
+        if len(raw) > 10_000_000:
+            msg = "That file is over 10 MB. Connections.csv from LinkedIn's export is much smaller."
+        else:
+            try:
+                n = _people.replace_connections(db, _people.parse_csv(raw))
+                msg = f"Imported {n} connection{'' if n == 1 else 's'}."
+            except ValueError as e:
+                msg = str(e)
+        return RedirectResponse(f"/dua?tab=people&msg={quote(msg)}#linkedin", status_code=303)
+
+    @app.post("/people/found")
+    def people_found(job_id: str = Form(...), name: str = Form(""), title: str = Form(""), link: str = Form(""),
+                     email: str = Form("")):
+        """Someone the person found at a job's company. Not activity: a note they send and log is."""
+        from . import people as _people
+        job = db.get(job_id)
+        if not job:
+            return RedirectResponse("/", status_code=303)
+        _people.add_found(db, name, job.get("company") or "", title, link, email, source="you")
+        return RedirectResponse("/job/" + quote(str(job["id"]), safe=":") + "#people", status_code=303)
+
+    @app.post("/people/connections/clear")
+    def people_clear():
+        from . import people as _people
+        _people.clear_connections(db)
+        return RedirectResponse(f"/dua?tab=people&msg={quote('Your LinkedIn connections are removed from jobsearchPal.')}#linkedin",
+                                status_code=303)
 
     @app.post("/applications/import")
     async def import_applications(file: UploadFile = File(...)):
@@ -1411,7 +1447,11 @@ def make_app(settings, db: DB) -> FastAPI:
         lead = db.conn.execute("select * from leads where job_id = ?", (job_id,)).fetchone()
         docx = {slot: Path(p).with_suffix(".docx").name for slot, p in plan.get("files", {}).items()
                 if _servable(str(Path(p).with_suffix(".docx")))}
-        return page("job.html", nav="", job=job, report=report, approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
+        from . import people as _people
+        known = _people.known_at(db, job.get("company") or "", limit=50, known_only=True)
+        return page("job.html", nav="", job=job, report=report, known=known,
+                    searched=_people.found_by_search(db, job.get("company") or ""),
+                    find_links=[] if known else _people.search_links(job), approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
                     blocked=preflight.blocking(checks), letter=letter, lead=dict(lead) if lead else None,
                     answers=plan.get("answers", {}), docx=docx, running=rs, apply_link=_web_link(job.get("apply_url") or job.get("url") or ""),
                     notes=(n := _notes(plan)), notes_html=notesdoc.render(n), plan_text=json.dumps(shown, indent=1),
@@ -1782,6 +1822,8 @@ def make_app(settings, db: DB) -> FastAPI:
             at_ = str(f.get("evening_at") or "")
             if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at_) and "17:00" <= at_ <= "23:30":
                 d["evening_at"] = at_
+        if "people_form" in f:  # Coach contacts (2026-12-02): the optional people search
+            d["people_search"] = bool(f.get("people_search"))
         if "coach_form" in f:
             d["coach"] = bool(f.get("coach"))
             for k in ("coach_model", "drafts_model"):
@@ -2384,11 +2426,13 @@ def make_app(settings, db: DB) -> FastAPI:
         return _back(f"{label} works. Job alerts and replies will be read (read-only), and the brief sent from it.", "other-emails", form=f, ok=True)
 
     @app.get("/dua")
-    def dua(company: str = "", tab: str = ""):
+    def dua(company: str = "", tab: str = "", msg: str = ""):
         from . import benefits
         from . import coach
+        from . import people as _people
         rule = my_state(settings)
         return page("dua.html", people=coach.contacts(db)[:40], how=coach.HOW, contacts_count=coach.contacts_count(db),
+                    conn_count=_people.connection_count(db), conn_at=(lambda d: f"{d:%b} {d.day}" if d else "")(date.fromisoformat(_people.imported_at(db)[:10]) if _people.imported_at(db) else None), people_msg=msg[:300],
                     prefill_company=company[:80], weeks=stats.dua_weeks(db), floor=work_search(settings)[1], rule=rule, nav="work", today=date.today(),
                     claim=benefits.claim(settings), runway=benefits.runway(settings, rule), days=benefits.DAYS,
                     tasks=benefits.tasks(db, include_done=True), resources=benefits.RESOURCES, general=general_notes(),

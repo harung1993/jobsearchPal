@@ -103,6 +103,29 @@
 
 {% if job.description %}<section class="card jd-card"><details><summary><b>The job description</b> <span class="jd-peek">{{ job.description|striptags|truncate(140, true, '…') }}</span>
  <span class="muted jd-n">{{ job.description.split()|length }} words</span></summary><div class="jd">{{ job.description }}</div></details></section>{% endif %}
+{% if job.company %}<section class="card mt" id="people" aria-labelledby="people-h">
+ {% if known %}<h2 id="people-h">You know {{ known|length }} {{ 'person' if known|length == 1 else 'people' }} at {{ job.company }}</h2>
+ <p class="ink2" style="margin:0 0 10px">Someone inside can tell you about the team, or pass your name on. A short, specific note works best.</p>
+ <ul class="feed" style="margin:0">{% for p in known %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
+  <div class="muted" style="font-size:14px">{{ 'LinkedIn connection' if p.kind == 'connection' else 'you found them' }}{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>
+ <p class="muted" style="margin:10px 0 0;font-size:14px">Wrote to one of them? <a href="/dua?tab=people&company={{ job.company|urlencode }}#people">Log it</a> so it counts.</p>
+ {% else %}<h2 id="people-h">Find someone there</h2>
+ <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out. These open in your browser:</p>
+ <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
+ {% endif %}
+ {% if searched %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>
+ <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
+ <ul class="feed" style="margin:0 0 10px">{% for p in searched %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
+  <div class="muted" style="font-size:14px">found, not known yet{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>{% endif %}
+ <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
+ <form method="post" action="/people/found" style="display:grid;gap:8px;max-width:520px;margin-top:10px"><input type="hidden" name="job_id" value="{{ job.id }}">
+  <label class="fld"><span>Name</span><input type="text" name="name" required maxlength="120" autocomplete="off"></label>
+  <label class="fld"><span>Title <span class="muted">(optional)</span></span><input type="text" name="title" maxlength="160" autocomplete="off"></label>
+  <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input name="link" type="url" maxlength="300" placeholder="https://"></label>
+  <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input name="email" type="email" maxlength="200"></label>
+  <div><button class="btn">Add</button></div></form></details>
+ <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
+</section>{% endif %}
 <div class="grid g2 mt">
 <div>
  {% if job.status == 'prepped' %}<section class="card kit" id="kit"><h2>Your kit</h2>

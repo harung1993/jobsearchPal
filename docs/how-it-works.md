@@ -34,7 +34,8 @@ you ─► dashboard ─► check answers, decide consents ─► Submit
 4. **Coach, rank and pick.** With the coach on, one call reads your whole search and writes a short note
    (what's working, the next thing), picks the best one or two with what each letter should lead with, skips the
    clear misses with a reason (undo on the dashboard) and suggests people to reach, from your contacts, people who
-   wrote to you and names in a posting. Python checks every id, name, number and date against your data first. With
+   wrote to you, names in a posting, and your LinkedIn connections and people you found at a candidate's company (at
+   most three a company; `autoapply/people.py`). Python checks every id, name, number and date against your data first. With
    it off, or if the call fails, the rank session does this step as before (the Stats page shows why roles were skipped).
 5. **Tailor** a resume and cover letter from your base resume and `CLAUDE.local.md`, plus a
    `notes.md` with the fit/gap table, form answers and pay ask. Letters follow **How your letters sound**
@@ -64,6 +65,13 @@ An upload runs the free check in code (`autoapply/resumecheck.py`) and stores it
 `autoapply resume-review --row N` in the background; a run older than 25 minutes is marked as stopped. Accepted lines
 go to `materials/context/resume-wording.md` (`autoapply/resumewording.py`), read first by tailoring. More in
 [Dashboard](dashboard.md#resume-check-more--resume-check).
+
+## People search (optional)
+
+With **Look for people at your roles** on (Settings > Daily run), `autoapply daily-stages` adds a `people` stage when a
+ready role is at a company where you know no one (`people.search_targets`: at most two companies, each again after 21
+days). The agent gets `prompts/stages/people.md` and may save only through `autoapply people add-found`, which refuses
+anyone without an https link to the page they were seen on. It runs on the light model.
 
 ## Where jobs come from
 

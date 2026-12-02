@@ -62,6 +62,10 @@ The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them
   for four AI reviewers on your own subscription (a recruiter, a hiring manager, a bullet editor, your career story);
   you see the token cost first, and lines you accept are used in every tailored resume. No score, and your file is
   never edited.
+- **Who you know there.** Upload your LinkedIn connections (the file from LinkedIn's own data export) and each role
+  says when you know someone at that company, with an ask in the evening plan. With no one known, a role offers
+  searches for the hiring manager and a way to add who you found. Nothing logs in to LinkedIn; the file stays on your
+  computer.
 - **A board for the roles you pick.** Star a lead and it lands on your board: Shortlist, Research, Reach out,
   Ready to apply, with small steps to tick, a next step with a day, and notes. Starring costs nothing.
 - **A plan for what you're missing.** Skills shows what the roles found for you ask for that your resume doesn't;

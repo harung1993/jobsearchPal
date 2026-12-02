@@ -21,7 +21,8 @@
    {% for c in choices %}<label class="tmr-role"><input type="checkbox" name="apply" value="{{ c.job_id }}" {% if (planned and c.job_id in planned) or (not planned and loop.index <= apply_goal) %}checked{% endif %}>
     <span class="tmr-role-b"><span class="tmr-role-t"><b>{{ c.company }}</b><span class="tmr-state">{{ c.state }}</span></span>
      <span class="ink2">{{ c.title }}{% if c.location %} · {{ c.location }}{% endif %}</span>
-     {% if c.fit %}<span class="ink2" style="font-size:13px">{{ c.fit }}</span>{% endif %}</span></label>{% endfor %}
+     {% if c.fit %}<span class="ink2" style="font-size:13px">{{ c.fit }}</span>{% endif %}
+     {% if c.know %}<span class="ink2" style="font-size:13px">You know {{ c.know }} there</span>{% endif %}</span></label>{% endfor %}
    <a href="/leads?sort=score" style="font-size:14px">See more roles that fit</a>
   </fieldset>{% endif %}
   <div class="tmr-rows">

@@ -74,7 +74,7 @@ class Prefs:
                 "drafts_per_day": 5, "monthly_api_budget": 5.0,
                 "reapply_after_days": 90,
                 # Coach checks in (2026-12-01): the evening ask, the day plan, mood and the pause. Off by default.
-                "coach_checks_in": False, "evening_at": "20:00", "ask_mood": True, "coach_paused_until": "",
+                "coach_checks_in": False, "people_search": False, "evening_at": "20:00", "ask_mood": True, "coach_paused_until": "",
                 "resume_review_skip_warning": False,
                 # Fresh roles (fresh.py): only rank roles posted in the last N hours (0 = any time), skip roles over an
                 # applicant cap where a source shows the count (0 = no cap), and lift roles with few applicants.
@@ -108,7 +108,7 @@ class Prefs:
         over = spent >= float(self.data.get("monthly_api_budget") or 0)
         return [p for p in self.data["order"] if p in self.data["enabled"] and not (over and p in PAID)]
 
-    LIGHT_STAGES = ("rank", "prep", "drafts", "alerts", "boards")
+    LIGHT_STAGES = ("rank", "prep", "drafts", "alerts", "boards", "people")
 
     def daily(self, spent: float = 0.0, stage: str = "apply") -> dict:
         """What the daily run uses: agent, model, and where the model comes from. via is 'blocked' when it

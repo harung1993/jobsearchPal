@@ -23,6 +23,11 @@ Resume check (2026-12-01): never start the resume review (only the person starts
 `resume_check`, `resume_dismissed` or `resume_wording` tables or `materials/context/resume-wording.md`. When tailoring,
 use the approved wording in `resume-wording.md` for any line it lists.
 
+Coach contacts (2026-12-02): LinkedIn connections and found people are the person's; never edit the `connections`,
+`found_people` or `people_searched` tables. The people step (only when the person turned it on) saves each person with
+`autoapply people add-found` and the public link where they were seen: never open linkedin.com with WebFetch, never
+guess an email, never write to anyone.
+
 ## Hard rules
 - Run each shell command on its own. Commands chained with `;`, `&&` or `|` are refused and stop the step. Put every
   link in single quotes (`autoapply scan 'https://...?a=1&b=2'`): an unquoted `&` splits the command the same way.
