@@ -71,7 +71,7 @@ def test_page_groups_counts_and_no_score(fresh):
     html = c.get("/resume/check").text
     assert "Fix first" in html and "Worth a look" in html and "Already right" in html
     assert "spaced out letter by letter" in html and 'Possible typo: &#34;stakehodler&#34;' in html
-    assert "%" not in re.sub(r"<style.*?</style>|<script.*?</script>|style=\"[^\"]*\"", "", html, flags=re.S)
+    assert "%" not in re.sub(r"<style.*?</style>|<script.*?</script>|style=\"[^\"]*\"", "", html, flags=re.S | re.I)
     assert "score" not in html.lower()
     assert "/resume/guide" in html
 
