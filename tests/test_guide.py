@@ -129,3 +129,8 @@ def test_new_person_who_finishes_setup_still_gets_the_tours(tmp_path):
     guide.first_read(tmp_path, ready=False, today="2026-12-02")  # first look, during the welcome steps
     st = guide.first_read(tmp_path, ready=True, today="2026-12-02")  # setup done: still a new person
     assert st["seen"] == {} and st["checklist_hidden"] is False
+
+
+def test_old_install_whose_ai_login_expired_still_counts_as_old(tmp_path):
+    st = guide.first_read(tmp_path, ready=False, today="2026-12-02", used=True)  # it has found jobs before
+    assert set(st["seen"]) == set(guide.KEYS) and st["checklist_hidden"] is True

@@ -128,6 +128,7 @@ def test_work_search_pages_have_their_own_tour(live, browser, url, words):
 
 
 def test_job_page_tour(live, browser):
+    guide.first_read(live["s"].data_dir, ready=False)  # a new person opened the app before any job was found
     live["db"].upsert_job({"id": "greenhouse:acme:1", "ats": "greenhouse", "company": "Acme", "title": "Analyst",
                            "location": "Remote", "url": "https://boards.greenhouse.io/acme/1",
                            "apply_url": "https://boards.greenhouse.io/acme/1", "description": "Data work."})

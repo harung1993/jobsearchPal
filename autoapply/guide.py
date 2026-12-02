@@ -46,12 +46,14 @@ def save(data_dir: Path, state: dict) -> None:
         raise
 
 
-def first_read(data_dir: Path, ready: bool, today: str | None = None) -> dict:
+def first_read(data_dir: Path, ready: bool, today: str | None = None, used: bool = False) -> dict:
     """The state, seeding it once for an install that was set up before the guide existed: every tour counts as
-    seen and the Getting started list is hidden, so updating doesn't replay everything. The "?" still replays."""
+    seen and the Getting started list is hidden, so updating doesn't replay everything. The "?" still replays.
+    `used`: the install has found jobs before. It counts as old even when setup reads as unfinished today (an AI login
+    that expired, say); a new install has no jobs until its first run, by which time this file exists."""
     if (Path(data_dir) / FILE).exists():
         return load(data_dir)
-    if not ready:
+    if not ready and not used:
         # A new install: write the empty state now, so finishing setup later doesn't look like an old install.
         state = kit.state(None)
         save(data_dir, state)
@@ -83,6 +85,11 @@ def checklist(status: dict, sent: bool) -> list[dict]:
     return [{"key": k, "title": t, "done": done[k], "href": href} for k, t, href in ITEMS]
 
 
+def has_jobs(db) -> bool:
+    """Has this install ever found a job (so it was in use before the guide arrived)?"""
+    return db.conn.execute("select 1 from jobs limit 1").fetchone() is not None
+
+
 def router(settings, db, read_only):
     """`GET/PUT /api/guide` (behind the app's sign-in, like every route)."""
     from . import setup
@@ -92,7 +99,9 @@ def router(settings, db, read_only):
 
     def _load():
         # The public demo looks set up, but every visitor is new there: read it as fresh and never write.
-        return load(settings.data_dir) if read_only() else first_read(settings.data_dir, ready=_status()["ready"])
+        if read_only():
+            return load(settings.data_dir)
+        return first_read(settings.data_dir, ready=_status()["ready"], used=has_jobs(db))
 
     def _checklist():
         return checklist(_status(), sent=bool(db.by_status("submitted")))

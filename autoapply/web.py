@@ -436,7 +436,8 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import setup
         if demo.ON:  # the public demo: every visitor is new, and nothing is written
             return _guide.load(settings.data_dir)["seen"]
-        return _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"])["seen"]
+        return _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"],
+                                 used=_guide.has_jobs(db))["seen"]
 
     def _today_tour_seen() -> bool:
         return "tour:today" in _guide_seen()
