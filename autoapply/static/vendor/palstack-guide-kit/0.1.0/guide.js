@@ -118,6 +118,11 @@ function el(tag, attrs = {}, ...kids) {
   return n;
 }
 
+/** Web links and same-site paths only: never javascript:, data: or a protocol-relative //host. */
+function safeHref(href) {
+  return typeof href === 'string' && /^(https?:|\/(?!\/))/i.test(href);
+}
+
 function fill(template, values) {
   return template.replace(/\{(\w+)\}/g, (m, k) => (k in values ? String(values[k]) : m));
 }
@@ -305,7 +310,7 @@ function renderChecklist(guide, node, items, opts = {}) {
   const list = el('ol', { class: 'pg-items' });
   for (const it of items || []) {
     const mark = el('span', { class: 'pg-mark' }, checkMark());
-    const label = it.href && !it.done ? el('a', { href: it.href, text: it.title }) : el('span', { text: it.title });
+    const label = safeHref(it.href) && !it.done ? el('a', { href: it.href, text: it.title }) : el('span', { text: it.title });
     list.append(el('li', { class: it.done ? 'pg-done' : 'pg-todo', 'data-key': it.key }, mark, label,
       el('span', { class: 'pg-sr', text: ` (${it.done ? opts.doneLabel : opts.todoLabel})` })));
   }
@@ -339,7 +344,7 @@ function openSteps(guide, { title, steps = [], later = true } = {}) {
   const list = el('ol', { class: 'pg-steps' });
   steps.forEach((s) => {
     const href = s.link && typeof s.link.href === 'string' ? s.link.href : '';
-    const safe = /^(https?:|\/(?!\/))/i.test(href);  // web links and same-site paths only
+    const safe = safeHref(href);
     list.append(el('li', {},
       el('p', { text: s.text || '' }),
       s.img ? el('img', { src: s.img, alt: s.alt || '', loading: 'lazy', decoding: 'async' }) : null,
