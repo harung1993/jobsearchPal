@@ -117,6 +117,31 @@ def test_mark_sent_marks_the_job(tmp_path):
     assert db.get("manual:gh")["status"] == "submitted"
 
 
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+
+
+def _applied(db):
+    return next(e for e in db.events() if e["id"] == "applied:manual:gh")
+
+
+def test_mark_sent_keeps_the_confirmation_screenshot_as_proof(tmp_path):
+    # Open it ready to send logged the application with no picture; the Dec 10 post promises submit screenshots.
+    db, c, fake = _setup(tmp_path, ON)
+    c.post("/finish-here/manual:gh", follow_redirects=False)
+    _, _, mark_sent = fake.started[0]
+    assert mark_sent("manual:gh", "Thank you for applying", PNG) == {"ok": True}
+    proof = _applied(db)["proof"]
+    assert proof and proof.endswith("_applied.png") and open(proof, "rb").read() == PNG
+
+
+def test_mark_sent_without_a_picture_still_marks_it(tmp_path):
+    db, c, fake = _setup(tmp_path, ON)
+    c.post("/finish-here/manual:gh", follow_redirects=False)
+    _, _, mark_sent = fake.started[0]
+    assert mark_sent("manual:gh", "Thanks", b"not a png") == {"ok": True}
+    assert db.get("manual:gh")["status"] == "submitted" and _applied(db)["proof"] is None
+
+
 def test_finished_endpoint_still_marks_sent(tmp_path):
     db, c, _ = _setup(tmp_path)
     assert c.post("/finished/manual:gh", json={"confirmation": "Thanks"}).json() == {"ok": True}
