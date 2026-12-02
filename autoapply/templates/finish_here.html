@@ -39,6 +39,17 @@
   </div>
  </div>
  {% if live %}
+ {# The job site's emailed code (Open it ready to send, 2026-12-02): read from your inbox while this form is open,
+    shown here, put in only when you press the button. Never stored. #}
+ <div class="fh-code" id="fh-code" role="status" aria-live="polite" {{ 'hidden' if not (here and st.code) }}>
+  <div class="fh-code-t"><span class="fh-code-k">Your code from <span id="fh-code-from">{{ st.code.from if here and st.code else '' }}</span></span>
+   <b class="fh-code-v" id="fh-code-v">{{ st.code.code if here and st.code else '' }}</b></div>
+  <button class="btn" type="button" id="fh-code-put">Put it in the form</button>
+  <small>Click the code box on the form first. Then press Submit on the site yourself.</small>
+ </div>
+ {% if here and not st.inbox %}<p class="fh-noinbox ink2">Check your email if the site sends you a code. Connect your email in Settings and the
+  code shows up here.</p>{% elif here %}<p class="fh-noinbox ink2" id="fh-waiting" {{ 'hidden' if st.code }}>If the
+  site emails you a code, it shows up here.</p>{% endif %}
  <form class="fh-paste" id="fh-paste" autocomplete="off">
   <label for="fh-text">Paste text</label>
   <input id="fh-text" name="text" type="text" placeholder="Code or answer" autocomplete="off">
@@ -60,6 +71,15 @@
 .fh-actions{display:flex;gap:8px;align-items:center}
 .fh-actions form{margin:0}
 .fh-screen{margin-top:12px;width:100%;aspect-ratio:1280/900;background:var(--surface-2);border-radius:12px;overflow:hidden;border:1px solid var(--line-2)}
+.fh-code{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px;padding:14px 16px;border-radius:12px;
+ background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
+.fh-code[hidden]{display:none}
+.fh-code-t{display:grid;gap:2px;flex:1 1 220px}
+.fh-code-k{font-size:14px;color:var(--ink-2)}
+.fh-code-v{font-size:30px;letter-spacing:.12em;font-variant-numeric:tabular-nums;font-family:ui-monospace,Menlo,monospace}
+.fh-code .btn{min-height:44px}
+.fh-code small{flex-basis:100%;color:var(--ink-2)}
+.fh-noinbox{margin:10px 0 0;font-size:14px}
 .fh-paste{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .fh-paste label{font-weight:600;flex-basis:100%}
 .fh-paste input[type=text]{flex:1 1 200px;width:auto;min-width:0;min-height:44px}
@@ -84,9 +104,24 @@ async function poll() {
   try {
     const st = await (await fetch("/finish-here/status", {headers: {accept: "application/json"}})).json();
     if (st.state !== last) { location.reload(); return; }
+    showCode(st.code);
     if (!rfb && (st.state === "ready" || st.state === "sent")) connect();
   } catch (e) { /* the next poll tries again */ }
 }
+const codeBox = document.getElementById("fh-code");
+function showCode(c) {
+  if (!codeBox) return;
+  const waiting = document.getElementById("fh-waiting");
+  if (!c) { codeBox.hidden = true; if (waiting) waiting.hidden = false; return; }
+  document.getElementById("fh-code-v").textContent = c.code;
+  document.getElementById("fh-code-from").textContent = c.from;
+  codeBox.hidden = false;
+  if (waiting) waiting.hidden = true;
+}
+document.getElementById("fh-code-put")?.addEventListener("click", async () => {
+  const code = document.getElementById("fh-code-v").textContent.trim();
+  if (code) await fetch("/finish-here/paste", {method: "POST", body: new URLSearchParams({text: code})});
+});
 if (last === "ready" || last === "sent") connect();
 setInterval(poll, 2000);
 document.getElementById("fh-paste").addEventListener("submit", async ev => {
