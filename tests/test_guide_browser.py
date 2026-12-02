@@ -135,3 +135,26 @@ def test_job_page_tour(live, browser):
     page.goto(live["url"] + "/job/greenhouse:acme:1")
     assert "Step 1 of" in page.wait_for_selector(".pg-card", timeout=5000).inner_text()
     assert not page.errors
+
+
+def test_getting_started_list_on_today(live, browser):
+    guide.save(live["s"].data_dir, {"seen": {"tour:today": "2026-12-01"}})
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    box = page.wait_for_selector("#getting-started .pg-checklist", timeout=5000)
+    text = box.inner_text()
+    for words in ("Getting started", "Add your resume", "Connect your AI", "Send your first application"):
+        assert words in text
+    assert page.locator("#getting-started a[href='/welcome?step=1']").count() == 1
+    assert not page.locator(".setup-notice").is_visible()  # the list replaces the one-line notice
+    if page.locator("#plan-pop[open]").count():
+        page.click("#plan-pop button:has-text('Not now')")
+    page.click("#getting-started .pg-hide")
+    for _ in range(40):
+        if _saved(live).get("checklist_hidden"):
+            break
+        time.sleep(0.05)
+    page.reload()
+    page.wait_for_timeout(1000)
+    assert page.locator("#getting-started .pg-checklist").count() == 0
+    assert page.locator(".setup-notice").is_visible()  # hidden list: the notice is back
