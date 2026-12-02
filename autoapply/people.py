@@ -162,7 +162,7 @@ def add_found(db, name: str, company: str, title: str = "", link: str = "", emai
     if not name or not company_key(company) or (source == "agent" and not link):
         return None
     email = (email or "").strip()[:200]
-    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if email and not _plain_email(email):
         email = ""
     ensure(db)
     with db.conn:
@@ -173,6 +173,14 @@ def add_found(db, name: str, company: str, title: str = "", link: str = "", emai
              "agent" if source == "agent" else "you", " ".join((why or "").split())[:300],
              datetime.now().isoformat(timespec="seconds")))
     return cur.lastrowid
+
+
+def _plain_email(s: str) -> bool:
+    """name@domain.tld, checked piece by piece (no backtracking pattern)."""
+    local, at, domain = s.partition("@")
+    labels = domain.split(".")
+    return (bool(at) and bool(local) and not any(c.isspace() or c == "@" for c in local) and len(labels) >= 2
+            and all(re.fullmatch(r"[A-Za-z0-9-]+", x) for x in labels))
 
 
 def search_links(job: dict) -> list[tuple[str, str]]:

@@ -138,3 +138,12 @@ def test_people_the_search_found_are_not_people_you_know(db):
     people.add_found(db, "Jo Ray", "Render", source="you")
     assert [p["name"] for p in people.known_at(db, "Render", known_only=True)] == ["Jo Ray"]
     assert [p["name"] for p in people.known_at(db, "Render")] == ["Dana Wu", "Jo Ray"]
+
+
+def test_email_check_is_fast_on_hostile_input(db):
+    import time
+    t = time.monotonic()
+    people.add_found(db, "Jo Ray", "Render", email="a@" + "!." * 5000 + "!")
+    people.add_found(db, "Jo Ray", "Render", email="!" * 20000)
+    assert time.monotonic() - t < 0.5
+    assert all(p["email"] == "" for p in people.known_at(db, "Render", limit=10))
