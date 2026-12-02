@@ -31,6 +31,7 @@ services:
   scheduler:
     <<: *app
     command: ["python3", "scripts/scheduler.py"]
+    depends_on: [web]   # web makes the shared agent-home volume first; starting both at once on a fresh install raced
     environment:
       TZ: ${TZ:-America/New_York}
       DAILY_AT: ${DAILY_AT:-06:30}

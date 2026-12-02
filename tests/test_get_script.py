@@ -104,3 +104,10 @@ def test_a_failed_start_says_where_to_look(env):
     assert r.returncode != 0
     out = r.stdout + r.stderr
     assert "docs/setup.md" in out and "docker compose logs" in out
+
+
+def test_compose_starts_the_scheduler_after_web():
+    # The same volume race for anyone running plain `docker compose up -d` on a fresh install.
+    import yaml
+    compose = yaml.safe_load((SCRIPT.parent.parent / "docker-compose.yml").read_text())
+    assert "web" in compose["services"]["scheduler"].get("depends_on", [])
