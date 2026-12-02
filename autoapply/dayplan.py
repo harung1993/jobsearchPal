@@ -278,6 +278,15 @@ def suggest(db, settings, for_day: date, now: datetime) -> list[dict]:
             who = r["person"] or ""
             out.append(_item(f"Message {who}" + (f" about {r['company']}" if r["company"] else ""), "reach",
                              person=who, company=r["company"]))
+        from . import people as _people  # Coach contacts (2026-12-02): someone you know where you might apply
+        named = {i.get("person") for i in out if i["kind"] == "reach"}
+        asks = 0
+        for c in apply_choices(db, settings):
+            k = next((p for p in _people.known_at(db, c["company"]) if p["name"] not in named), None)
+            if k and asks < 2:
+                out.append(_item(f"Ask {k['name']} about {c['company']}", "reach", person=k["name"], company=c["company"]))
+                named.add(k["name"])
+                asks += 1
     out.append(_item("", "you"))
     return out
 

@@ -116,6 +116,12 @@ def people(db, cands: list[dict], now: datetime) -> list[dict]:
     for c in cands:
         for m in NAMED.finditer(c.get("description") or ""):
             add(m.group(1), c.get("company") or "", "", "named in posting", "")
+    from . import people as _people  # Coach contacts (2026-12-02): people known at a candidate's company, at most 3 each
+    for c in cands:
+        for k in _people.known_at(db, c.get("company") or ""):
+            how = ("LinkedIn connection" if k["kind"] == "connection"
+                   else "found, not known yet" if k.get("source") == "agent" else "you found them")
+            add(k["name"], c.get("company") or "", k.get("email") or "", how, "")
     for i, p in enumerate(out, 1):
         p["ref"] = f"p{i}"
     return out
