@@ -142,6 +142,7 @@ def main(argv=None):
     sub.add_parser("daily-stages"); sub.add_parser("daily-picks"); sub.add_parser("todo-line"); sub.add_parser("pal-line")
     a = sub.add_parser("evening"); a.add_argument("--push", action="store_true")  # Coach checks in (2026-12-01)
     sub.add_parser("coach-paused")
+    a = sub.add_parser("resume-review"); a.add_argument("--row", type=int, required=True)
     a = sub.add_parser("daily-prompt"); a.add_argument("stage"); a.add_argument("job_id", nargs="?", default="")
     a = sub.add_parser("candidates"); a.add_argument("--limit", type=int, default=12)
     sub.add_parser("coach"); sub.add_parser("drafts-once"); sub.add_parser("resume-rebuild")
@@ -296,6 +297,11 @@ def main(argv=None):
         if open_:
             names = "; ".join(n["title"] for n in open_[:4]) + ("; ..." if len(open_) > 4 else "")
             print(f"{len(open_)} to do: {names}")
+    elif args.cmd == "resume-review":
+        # Resume check's advanced review (2026-12-01): four reviewers for one stored row. The dashboard starts this in the
+        # background after the person presses the button; nothing else runs it.
+        from . import resumereview
+        resumereview.run(db, s, args.row)
     elif args.cmd == "coach-paused":
         # Exit 0 while the coach is paused, so daily.sh skips its phone push (a pause stops every push and ask).
         from . import evening

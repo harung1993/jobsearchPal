@@ -263,7 +263,8 @@ def suggest(db, settings, for_day: date, now: datetime) -> list[dict]:
         done = next((w["count"] for w in stats.dua_weeks(db, for_day) if w["start"] == week), 0)
         if done < floor:
             left = floor - done
-            out.append(_item(f"{left} more {label} activit{'y' if left == 1 else 'ies'} covers this week", "dua"))
+            name = label if label.isupper() else label.lower()  # "DUA" stays; "Work search" reads mid-sentence
+            out.append(_item(f"Log {left} more {name} activit{'y' if left == 1 else 'ies'} to cover this week", "dua"))
     if not was_rough(db, for_day - timedelta(days=1)):
         share = ((coach.plan(db, week) or {}).get("per_day") or {}).get(goals.day_name(for_day)) or {}
         for kind, what in (("reach", "Reaching out"), ("prep", "Interview prep"), ("learn", "Learning")):

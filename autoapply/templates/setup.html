@@ -44,6 +44,7 @@
 <section class="card mt step" id="resume">
  <h2><span><span class="n {{ 'done' if s.resume.done }}">{% if s.resume.done %}<svg class="ic" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>{% else %}1{% endif %}</span> Base resume</span><span class="count">{{ s.resume.note }}</span></h2>
  <p class="lead">Your full, current resume, as a Word file or a PDF. If it isn't in the plain format tailoring uses, your AI puts it in that format once, using only what's already in it, and you check it.</p>
+ {% if resume %}<p style="margin:0 0 12px"><a href="/resume/check">Check it: what software and recruiters see</a></p>{% endif %}
  {% if rb.pending %}<div class="notice" role="status" style="margin:0 0 14px"><span class="grow"><b>We rebuilt your resume in the format tailoring uses.</b> Check it says what yours says. Your original is kept beside it.
   <a href="/setup/resume/file/base">Open the rebuilt Word file</a>{% if rb.files.original %} · <a href="/setup/resume/file/original">your original</a>{% endif %}</span>
   <form method="post" action="/setup/resume/confirm"><button class="btn sm primary">It looks right</button></form></div>

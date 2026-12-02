@@ -388,7 +388,7 @@ def make_app(settings, db: DB) -> FastAPI:
         not_set_up = set() if st["steps"]["gmail"]["done"] else {"sync-email", "classify", "brief"}
         if st["left"]:
             not_set_up.add("daily")
-        resp = page("index.html", checkin=_checkin(now), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        resp = page("index.html", checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan=wk_plan, plan_popup=plan_popup,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
                     celebrate=cel, rejection=pal.rejection_note(db, now.date()), week_left=_week_left(s, now.date()),
@@ -835,6 +835,109 @@ def make_app(settings, db: DB) -> FastAPI:
     @app.get("/more")
     def more_page():
         return page("more.html", nav="more")
+
+    # ---- Resume check (2026-12-01): free check in code, advanced review on the button, guide, use in tailoring -------
+
+    def _resume_card() -> dict | None:
+        """Today's one card after a new upload, until the Resume check page is opened."""
+        from . import resumecheck
+        try:
+            row = resumecheck.latest(db, settings, "free")
+        except Exception:  # noqa: BLE001
+            return None
+        if not row or row["stale"] or f"resume:seen:{row['file_sha']}" in db.nudge_states():
+            return None
+        groups = resumecheck.visible(row["findings"], resumecheck.dismissed(db, row["file_sha"]))
+        return {"fix": len(groups["fix_first"]), "look": len(groups["worth_a_look"])}
+
+    def _resume_ctx(now: datetime, warn: bool = False) -> dict:
+        from . import resumecheck, resumereview, resumewording
+        resumereview.sweep(db, now)
+        path = resumecheck.reviewed_file(settings)
+        free = resumecheck.run_free(db, settings, now) if path and path.exists() else None
+        if free:
+            db.set_nudge(f"resume:seen:{free['file_sha']}", "done")
+        gone = resumecheck.dismissed(db, free["file_sha"]) if free else set()
+        adv = resumecheck.latest(db, settings, "advanced")
+        ok, why = resumereview.available(settings)
+        est = None
+        if warn and ok:
+            try:
+                est = resumereview.estimate_now(db, settings)
+            except Exception:  # noqa: BLE001
+                est = None
+        reviewers = []
+        if adv and adv["status"] in ("done", "failed") and isinstance(adv.get("findings"), dict):
+            agone = resumecheck.dismissed(db, adv["file_sha"])
+            for name in resumereview.REVIEWERS:
+                r = adv["findings"].get(name) or {}
+                reviewers.append({"name": name, "label": resumereview.NAMES[name], "status": r.get("status", "failed"),
+                                  "findings": [f for f in r.get("findings") or [] if f.get("id") not in agone]})
+        try:
+            made = datetime.fromisoformat(free["made_at"]) if free else None
+            free_day = f"{made:%b} {made.day}" if made else ""
+        except (TypeError, ValueError):
+            free_day = ""
+        return {"path": path, "free": free, "free_day": free_day, "groups": resumecheck.visible(free["findings"], gone) if free else None,
+                "adv": adv, "reviewers": reviewers, "ok": ok, "why": why, "warn": warn, "est": est,
+                "accepted": resumewording.accepted(db, adv["file_sha"]) if adv else set(),
+                "skip_warning": bool(_prefs().data.get("resume_review_skip_warning"))}
+
+    @app.get("/resume/check")
+    def resume_check_page():
+        return page("resume_check.html", nav="more", r=_resume_ctx(datetime.now()))
+
+    @app.get("/resume/check/status")
+    def resume_check_status():
+        from . import resumecheck, resumereview
+        resumereview.sweep(db, datetime.now())
+        adv = resumecheck.latest(db, settings, "advanced")
+        return {"status": adv["status"] if adv else "none"}
+
+    @app.post("/resume/check/review")
+    def resume_check_review(confirm: str = Form(""), skip_warning: str = Form("")):
+        from . import resumereview
+        pr = _prefs()
+        if skip_warning == "1":
+            pr.data["resume_review_skip_warning"] = True
+            pr.save()
+        if confirm != "1" and not pr.data.get("resume_review_skip_warning"):
+            return page("resume_check.html", nav="more", r=_resume_ctx(datetime.now(), warn=True))
+        resumereview.start(db, settings, datetime.now())
+        return RedirectResponse("/resume/check#advanced", status_code=303)
+
+    @app.post("/resume/check/dismiss")
+    def resume_check_dismiss(id: str = Form(...)):
+        from . import resumecheck
+        row = resumecheck.latest(db, settings, "advanced" if ":" in id and not id.startswith("typo:") else "free")
+        if row:
+            resumecheck.dismiss(db, row["file_sha"], id[:200])
+        return RedirectResponse("/resume/check" + ("#advanced" if row and row["kind"] == "advanced" else ""), status_code=303)
+
+    @app.post("/resume/check/wording")
+    def resume_check_wording(action: str = Form(...), id: str = Form(...)):
+        """Use in tailoring: the line and suggestion come from the stored review, never from the form."""
+        from . import resumecheck, resumewording
+        adv = resumecheck.latest(db, settings, "advanced")
+        found = None
+        for r in ((adv or {}).get("findings") or {}).values() if isinstance((adv or {}).get("findings"), dict) else []:
+            found = found or next((f for f in r.get("findings") or [] if f.get("id") == id), None)
+        if not found or not found.get("quote") or not found.get("suggestion"):
+            raise HTTPException(400)
+        if action == "stop":
+            resumewording.stop(db, settings, found["quote"])
+        else:
+            path = resumecheck.reviewed_file(settings)
+            try:
+                resumewording.accept(db, settings, adv["file_sha"], found["quote"], found["suggestion"],
+                                     resumecheck.read_text(path), datetime.now())
+            except ValueError:
+                raise HTTPException(400)
+        return RedirectResponse("/resume/check#advanced", status_code=303)
+
+    @app.get("/resume/guide")
+    def resume_guide():
+        return page("resume_guide.html", nav="more")
 
     @app.get("/plan/tomorrow")
     def plan_tomorrow():
@@ -2044,19 +2147,28 @@ def make_app(settings, db: DB) -> FastAPI:
         # Any resume works (resume_rebuild.py): one tailoring can't read is put in shape by the person's own AI, now if
         # it's signed in, else as soon as it is.
         from . import resume_rebuild
-        target = setup.base_resume(settings.root) if d else setup.materials(settings.root) / (r["pdf"] or "")
-        if target and target.exists() and resume_rebuild.needs(target):
-            if setup.agent_ready(setup._prefs(settings))["done"]:
-                try:
-                    await run_in_threadpool(resume_rebuild.rebuild, settings, target)
-                    return _back("Saved, and we rebuilt your resume in the format tailoring uses. Check it on the Setup page when you have a minute.", "resume", form=f)
-                except resume_rebuild.RebuildError as e:
-                    return _back(f"Saved {made}. {e}", "resume", form=f, ok=False)
-            resume_rebuild.mark_waiting(settings, target)
-            return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
-                         "tailoring uses, and you can check it.", "profile", form=f)
-        return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
-                     " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+        try:
+            target = setup.base_resume(settings.root) if d else setup.materials(settings.root) / (r["pdf"] or "")
+            if target and target.exists() and resume_rebuild.needs(target):
+                if setup.agent_ready(setup._prefs(settings))["done"]:
+                    try:
+                        await run_in_threadpool(resume_rebuild.rebuild, settings, target)
+                        return _back("Saved, and we rebuilt your resume in the format tailoring uses. Check it on the Setup page when you have a minute.", "resume", form=f)
+                    except resume_rebuild.RebuildError as e:
+                        return _back(f"Saved {made}. {e}", "resume", form=f, ok=False)
+                resume_rebuild.mark_waiting(settings, target)
+                return _back(f"Saved {made}. Once your AI is connected (the Agent step), we'll put it in the format "
+                             "tailoring uses, and you can check it.", "profile", form=f)
+            return _back(f"Saved {made} in materials/." + ("" if r["pdf"] or p else
+                         " No PDF was made (LibreOffice isn't installed here), so upload one too."), "profile", form=f)
+        finally:  # Resume check (2026-12-01): the free check of the file just uploaded, after any rebuild; never stops an upload
+            try:
+                from . import resumecheck
+                resumecheck.remember_own(settings, d or p)
+                await run_in_threadpool(resumecheck.run_free, db, settings, datetime.now())
+            except Exception as e:  # noqa: BLE001
+                import logging
+                logging.getLogger("autoapply.web").warning("resume check failed: %s", e)
 
     @app.post("/setup/resume/rebuild")
     async def setup_resume_rebuild():

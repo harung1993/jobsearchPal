@@ -121,3 +121,12 @@ def test_rough_recent_counts_answered_days(db):
         dayplan.set_mood(db, d, m)
     assert dayplan.rough_recent(db, WED) == 3
     assert dayplan.was_rough(db, date(2026, 12, 1)) and not dayplan.was_rough(db, date(2026, 11, 29))
+
+
+def test_dua_line_reads_as_a_sentence(db, settings):
+    tue_eve = datetime(2026, 12, 1, 20, 0)
+    line = next(i["text"] for i in dayplan.suggest(db, settings, WED, tue_eve) if i["kind"] == "dua")
+    assert line == "Log 3 more DUA activities to cover this week"
+    settings.raw["work_search"]["label"] = "Work search"
+    line = next(i["text"] for i in dayplan.suggest(db, settings, WED, tue_eve) if i["kind"] == "dua")
+    assert line == "Log 3 more work search activities to cover this week"

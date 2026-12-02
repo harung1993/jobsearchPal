@@ -40,6 +40,11 @@ sends it to the paid lookup, once (on one real install each lookup step averaged
 OpenRouter (skipped once the monthly budget is reached, then it uses your Claude subscription), about 20,000 through
 Claude Code, most of that Claude Code's own overhead.
 
+**Resume check.** The check on every upload is code and costs nothing. The **advanced review** runs only when you
+press it, on your Claude or Codex subscription: four reviewers, one call each, side by side. Measured on a one-page
+resume (2026-12-02): about 35,000 tokens in all (roughly 8,700 a reviewer, most of it Claude Code's own instructions)
+and about 20 seconds. The page shows its estimate before it starts, rounded up.
+
 **The coach (Settings > Daily run).** Before the coach, the morning's agent sessions spent roughly 450,000 tokens
 on one real install (rank about 185,000, reading alert emails about 170,000, drafts about 100,000), most of it
 re-reading their own context. With the coach on, the app gathers your record, the patterns, open threads, the people
