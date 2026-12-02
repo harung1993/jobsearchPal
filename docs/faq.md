@@ -20,6 +20,11 @@ search page, no weekly count, no claim-day reminders.
 **Does it watch LinkedIn?** Through your LinkedIn job-alert emails only (see
 [Where jobs come from](how-it-works.md#where-jobs-come-from)). Add more alerts with tight filters to widen it.
 
+**Can it use my LinkedIn connections?** Yes, from a file you give it: LinkedIn's data export has a `Connections.csv`
+(Settings, Data privacy, Get a copy of your data). Upload it on Work search > People. jobsearchPal never logs in to
+LinkedIn or reads it; the file holds your connections' names, companies, titles and, for some, an email. It stays on
+your computer. Only people at a company the coach is looking at, three at most, go to your AI.
+
 **Which AI does it use, and what does it cost?** Whatever you turn on in Settings: your Claude or ChatGPT
 subscription covers the daily run and email sorting at no extra cost (it does count toward your plan's
 usage limits). Jev, OpenRouter models and a monthly budget cap are optional.

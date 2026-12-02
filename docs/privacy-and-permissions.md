@@ -20,6 +20,11 @@ Code, `.claude/settings.json` also blocks edits to the tool's own code; Codex ru
 this folder, so for it that rule is an instruction only. Either way these are guardrails, not a sandbox:
 the review step is the real safety net.
 
+**Your LinkedIn connections, if you upload them.** LinkedIn's `Connections.csv` holds other people's names, companies,
+titles, profile links and, for some, an email. It is stored in this install's database only (table `connections`;
+people you find go in `found_people`), replaced by a newer upload and cleared by **Remove all**. Only people at a company
+the coach is looking at, three at most, are ever sent to your AI. jobsearchPal never logs in to LinkedIn or reads it.
+
 ## Permissions: what you hand over
 
 Know what each piece can reach before you turn it on.
