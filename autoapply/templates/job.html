@@ -54,7 +54,7 @@
    <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
   <span class="sep" aria-hidden="true"></span>
   {% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
-  <button class="btn primary" form="finish-here-form" data-finish-here title="Fills the form in the browser on your server while you watch. You check it, answer any captcha or code, and press Submit there.">Open it ready to send</button>
+  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form in the browser on your server while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
  </div>
  {% elif job.status != 'submitted' %}<div class="act">
   <button class="btn" name="action" value="refill" title="Save your edits and fill the form again">Save and refill</button>

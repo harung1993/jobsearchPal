@@ -1654,6 +1654,10 @@ def make_app(settings, db: DB) -> FastAPI:
 
     @app.post("/finish-here/{job_id:path}")
     def finish_here_start(job_id: str):
+        return _open_ready(job_id)
+
+    def _open_ready(job_id: str):
+        """Fill the saved plan in the browser on your server and open its view (Open it ready to send)."""
         ss = _sessions()
         from . import finish
         job, plan, _ = load(job_id)
@@ -2578,6 +2582,14 @@ def make_app(settings, db: DB) -> FastAPI:
             db.conn.commit()
         if action == "save":  # Open it ready to send (2026-12-02): keep your edits; the form fills when you open it
             db.update(job_id, plan_json=new_plan)
+        elif action == "open":  # save what's on the page, check it, then fill it in the browser on your server
+            from . import preflight
+            db.update(job_id, plan_json=new_plan)
+            stop = preflight.blocking(preflight.for_job(db, settings, job_id))
+            if stop:
+                db.update(job_id, error="Not opened. Fix these first: " + "; ".join(f"{c['group']}: {c['name']}" for c in stop))
+                return RedirectResponse(f"/job/{job_id}", status_code=303)
+            return _open_ready(job_id)
         elif action == "skip":
             db.update(job_id, status="skipped", plan_json=new_plan)
         elif action in ("manual", "command"):  # you sent it yourself: by hand, or with autoapply-finish

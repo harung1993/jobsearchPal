@@ -288,16 +288,18 @@ def test_finish_here_button_is_not_in_a_nested_form(tmp_path, monkeypatch):
                     self.nested.append(a.get("action"))
                 self.depth += 1
             if tag == "button" and "data-finish-here" in a:
-                self.owner = (a.get("form"), self.depth)
+                self.owner = (a.get("form"), self.depth, a.get("name"), a.get("value"))
         def handle_endtag(self, tag):
             if tag == "form":
                 self.depth -= 1
     p = P()
     p.feed(html)
     assert not [n for n in p.nested if n and "finish-here" in n]
-    assert p.owner is not None, "Finish it here button not found"
-    form_id, depth = p.owner
-    assert form_id and f'<form id="{form_id}" method="post" action="/finish-here/manual%3Agh"' in html
+    assert p.owner is not None, "Open it ready to send button not found"
+    # Since 2026-12-02 the button belongs to the job form on purpose (action=open): it saves the page's edits first,
+    # then opens the form in the box. It must not sit in a nested form.
+    form_id, depth, name, value = p.owner
+    assert depth == 1 and form_id is None and (name, value) == ("action", "open")
 
 
 def test_same_job_again_reopens_its_view(tmp_path):

@@ -13,7 +13,7 @@ def test_box_on_offers_open_it_ready_to_send(tmp_path, monkeypatch):
     _health(monkeypatch)
     _, c, _ = _setup(tmp_path, ON)
     bar = _bar(c.get("/job/manual:gh").text)
-    assert "Open it ready to send" in bar and 'form="finish-here-form"' in bar
+    assert "Open it ready to send" in bar and 'value="open"' in bar
     assert 'value="submit"' not in bar and 'value="refill"' not in bar
     assert 'value="save"' in bar
 
@@ -70,3 +70,30 @@ def test_viewer_shows_the_code_card_and_the_no_inbox_line(tmp_path, monkeypatch)
     fake.st.update(inbox=False)
     html = c.get("/finish-here/manual:gh").text
     assert "Check your email" in html
+
+
+def test_open_keeps_unsaved_edits_then_opens(tmp_path, monkeypatch):
+    import json
+    _health(monkeypatch)
+    from autoapply import preflight
+    monkeypatch.setattr(preflight, "for_job", lambda *a, **k: [])
+    db, c, fake = _setup(tmp_path, ON)
+    r = c.post("/job/manual:gh", data={"action": "open", "ans::Why here?": "Because I build these."}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/finish-here/")
+    assert json.loads(db.get("manual:gh")["plan_json"])["answers"]["Why here?"] == "Because I build these."
+    job_id, plan, _ = fake.started[-1]
+    assert job_id == "manual:gh" and plan["answers"]["Why here?"] == "Because I build these."
+
+
+def test_open_is_held_while_something_must_be_fixed(tmp_path, monkeypatch):
+    _health(monkeypatch)
+    from autoapply import preflight
+    stop = [{"group": "Resume", "name": "over two pages", "ok": False, "hard": True, "detail": ""}]
+    monkeypatch.setattr(preflight, "for_job", lambda *a, **k: stop)
+    db, c, fake = _setup(tmp_path, ON)
+    html = c.get("/job/manual:gh").text
+    bar = _bar(html)
+    assert re.search(r'value="open"[^>]*disabled', bar)
+    r = c.post("/job/manual:gh", data={"action": "open"}, follow_redirects=False)
+    assert r.status_code == 303 and "/finish-here/" not in r.headers["location"]
+    assert not fake.started
