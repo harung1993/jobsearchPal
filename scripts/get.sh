@@ -59,12 +59,18 @@ main() {
 
   # 4. Start it and wait for the dashboard to answer.
   say "Starting jobsearchPal (the first time downloads about 2 GB)"
-  docker compose --profile finish pull --quiet 2>/dev/null || true
+  docker compose pull --quiet 2>/dev/null || true
   # web first, alone: it makes the shared agent-home volume. Both starting at once on a fresh install raced to fill it
   # and one failed with "file exists".
-  # The finish profile adds the browser on this computer that Open it ready to send fills the form in.
-  docker compose up -d web && docker compose --profile finish up -d ||
+  docker compose up -d web && docker compose up -d ||
     stop "Docker couldn't start it (the lines above say why). See the Docker section of $dir/docs/setup.md; it also covers \"address pools\". Logs: cd $dir && docker compose logs web"
+  # The browser on this computer that Open it ready to send fills the form in (the finish profile). Its own step: if it
+  # can't start, jobsearchPal still runs and the job page uses the old Submit until it does.
+  # A new install, or one that turned it on; an install that never did isn't made to download and run it.
+  local box_ok=1
+  if [ ! -f config.yaml ] || grep -Eq '^[[:space:]]+on_server:[[:space:]]*true' config.yaml; then
+    docker compose --profile finish up -d finish finish-proxy >/dev/null 2>&1 || box_ok=0
+  fi
   local waited=0 limit="${JSP_WAIT:-120}" code=000
   while [ "$waited" -lt "$limit" ]; do
     code="$(curl -s -o /dev/null -w '%{http_code}' "$url" 2>/dev/null || true)"
@@ -82,6 +88,10 @@ main() {
   fi
   say "Create your account there; six short welcome steps do the rest (your resume, the roles you want, your AI)."
   say "Update later by running the same command again. Stop it with: cd $dir && docker compose down"
+  if [ "$box_ok" = 0 ]; then
+    say "Note: the browser for Open it ready to send didn't start. Everything else works; try again later with:"
+    say "  cd $dir && docker compose --profile finish up -d"
+  fi
 
   if [ -z "${JSP_NO_OPEN:-}" ] && [ "$code" != 000 ]; then
     if [ "$(uname)" = Darwin ]; then open "$url" >/dev/null 2>&1 || true

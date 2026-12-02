@@ -10,7 +10,8 @@ SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "get.sh"
 
 STUBS = {
     "docker": 'echo "docker $*" >> "$LOG"; [ "${NO_DAEMON:-}" = 1 ] && [ "$1" = info ] && exit 1; '
-              '[ "${UP_FAILS:-}" = 1 ] && [ "$2" = up ] && exit 1; exit 0',
+              '[ "${UP_FAILS:-}" = 1 ] && [ "$2" = up ] && exit 1; '
+              '[ "${FAIL_FINISH:-}" = 1 ] && [ "$2" = --profile ] && [ "$4" = up ] && exit 1; exit 0',
     "git": 'echo "git $*" >> "$LOG"; if [ "$1" = clone ]; then mkdir -p "${@: -1}/.git"; touch "${@: -1}/docker-compose.yml"; fi',
     "curl": 'echo "curl $*" >> "$LOG"; case "$*" in *%{http_code}*) printf 200;; esac',
     "id": 'case "$1" in -u) echo "${FAKE_UID:-1000}";; -g) echo "${FAKE_GID:-1000}";; esac',
@@ -95,8 +96,8 @@ def test_web_starts_alone_first_so_the_shared_volume_is_made_once(env):
     e, home, log = env
     assert run(e).returncode == 0
     ups = [l for l in log.read_text().splitlines() if l.startswith("docker compose") and " up " in f"{l} "]
-    # Open it ready to send (2026-12-02): the browser on this computer starts with the rest.
-    assert ups == ["docker compose up -d web", "docker compose --profile finish up -d"]
+    # Open it ready to send (2026-12-02): the browser on this computer starts with the rest, as its own step.
+    assert ups == ["docker compose up -d web", "docker compose up -d", "docker compose --profile finish up -d finish finish-proxy"]
 
 
 def test_a_failed_start_says_where_to_look(env):
@@ -138,3 +139,21 @@ def test_new_installs_have_the_server_browser_on():
     import yaml
     cfg = yaml.safe_load((SCRIPT.parent.parent / "config.example.yaml").read_text())
     assert cfg["finish"]["on_server"] is True and cfg["finish"]["host"] == "finish"
+
+
+def test_a_browser_box_that_fails_to_start_only_warns(env):
+    e, home, log = env
+    r = run(e, FAIL_FINISH="1")
+    assert r.returncode == 0, r.stderr
+    assert "browser" in (r.stdout + r.stderr).lower() and "jobsearchPal is running" in r.stdout
+
+
+def test_an_update_leaves_the_browser_box_off_when_it_was_never_turned_on(env):
+    e, home, log = env
+    d = home / "jobsearchPal"
+    (d / ".git").mkdir(parents=True)
+    (d / "docker-compose.yml").write_text("services: {}\n")
+    (d / "config.yaml").write_text("search:\n  title_keywords: [analyst]\n")
+    r = run(e)
+    assert r.returncode == 0, r.stderr
+    assert "--profile finish" not in log.read_text()
