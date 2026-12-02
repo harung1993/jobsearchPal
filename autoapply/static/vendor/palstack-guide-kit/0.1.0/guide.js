@@ -383,13 +383,16 @@ const SHEET_BELOW = 640; // narrower than this, the card sits at the bottom
 let uid = 0;
 
 function findTarget(root, name) {
-  const node = root.querySelector(`[data-guide="${CSS.escape(name)}"]`);
-  if (!node) return null;
-  const r = node.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return null;
-  const cs = getComputedStyle(node);
-  if (cs.visibility === 'hidden' || cs.display === 'none') return null;
-  return node;
+  // The first visible element with this data-guide value: a page may mark the same thing twice (a sidebar link on a
+  // computer, a tab-bar link on a phone) and show only one.
+  for (const node of root.querySelectorAll(`[data-guide="${CSS.escape(name)}"]`)) {
+    const r = node.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    const cs = getComputedStyle(node);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    return node;
+  }
+  return null;
 }
 
 function focusables(container) {
