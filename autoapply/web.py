@@ -143,6 +143,9 @@ def make_app(settings, db: DB) -> FastAPI:
     demo_limit = demo.Limiter()
     palstack_cfg = None if demo.ON else adminpal.install(app, settings, db, _app_version())  # off unless connected
 
+    from . import guide as _guide
+    app.include_router(_guide.router(settings, db, read_only=lambda: demo.ON))  # first-run guidance (2026-12-02)
+
     @app.middleware("http")
     async def gate(request: Request, call_next):
         # Sign-in is required everywhere once the account exists, and the account is created first.
