@@ -32,6 +32,15 @@ review:
 browser:
   headless: true
 
+# Open it ready to send: the form fills in a browser on this server when you open an application, and you answer any
+# captcha or emailed code there. It's the `finish` service (scripts/get.sh starts it; by hand:
+# docker compose --profile finish up -d). Without it, the job page fills and submits the old way.
+finish:
+  on_server: true
+  host: finish
+  cdp_port: 9222
+  vnc_port: 5900
+
 # Weekly work-search log (e.g. for unemployment benefits). Weeks run Sunday to Saturday.
 work_search:
   label: Work search          # e.g. DUA

@@ -94,8 +94,9 @@ def test_web_starts_alone_first_so_the_shared_volume_is_made_once(env):
     # On a fresh install web and scheduler racing to fill the new agent-home volume failed with "file exists" (llm, 2026-12-02).
     e, home, log = env
     assert run(e).returncode == 0
-    ups = [l for l in log.read_text().splitlines() if l.startswith("docker compose up")]
-    assert ups == ["docker compose up -d web", "docker compose up -d"]
+    ups = [l for l in log.read_text().splitlines() if l.startswith("docker compose") and " up " in f"{l} "]
+    # Open it ready to send (2026-12-02): the browser on this computer starts with the rest.
+    assert ups == ["docker compose up -d web", "docker compose --profile finish up -d"]
 
 
 def test_a_failed_start_says_where_to_look(env):
@@ -131,3 +132,9 @@ def test_jsp_dir_wins_over_an_earlier_install(env):
     (home / "auto-apply" / ".git").mkdir(parents=True)
     assert run(e, JSP_DIR=str(home / "fresh")).returncode == 0
     assert "git clone --depth 1 https://github.com/palStack-io/jobsearchPal.git " + str(home / "fresh") in log.read_text()
+
+
+def test_new_installs_have_the_server_browser_on():
+    import yaml
+    cfg = yaml.safe_load((SCRIPT.parent.parent / "config.example.yaml").read_text())
+    assert cfg["finish"]["on_server"] is True and cfg["finish"]["host"] == "finish"
