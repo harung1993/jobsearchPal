@@ -22,7 +22,8 @@ class FakeSessions:
     def status(self):
         return dict(self.st)
 
-    def start(self, job_id, plan, profile, mark_sent):
+    def start(self, job_id, plan, profile, mark_sent, watcher=None):
+        self.watcher = watcher
         if self.busy:
             return {"busy": self.st["job_id"]}
         self.started.append((job_id, plan, mark_sent))
@@ -168,9 +169,10 @@ def test_job_card_offers_finish_here_when_healthy(tmp_path, monkeypatch):
     _health(monkeypatch)
     _, c, _ = _setup(tmp_path, ON)
     html = c.get("/job/manual:gh").text
+    # Open it ready to send (2026-12-02): the bar's main button opens it here; the card keeps the other ways.
+    assert 'action="/finish-here/manual%3Agh"' in html and "Open it ready to send" in html
     card = html[html.index('id="finish"'):]
-    assert 'action="/finish-here/manual%3Agh"' in card and "Finish it here" in card and "Or on your Mac" in card
-    assert card.index("Finish it here") < card.index("autoapply-finish")
+    assert "Other ways to send it" in card and "autoapply-finish" in card
 
 
 def test_job_card_offers_finish_here_without_a_captcha(tmp_path, monkeypatch):

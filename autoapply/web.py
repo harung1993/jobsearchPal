@@ -1659,12 +1659,21 @@ def make_app(settings, db: DB) -> FastAPI:
         job, plan, _ = load(job_id)
         plan = {**plan, "approved_by_user": False,
                 "files": {k: p for k, p in (plan.get("files") or {}).items() if _servable(p)}}
-        r = ss.start(job_id, plan, settings.profile, mark_sent=_mark_finished)
+        r = ss.start(job_id, plan, settings.profile, mark_sent=_mark_finished, watcher=_code_watcher(job))
         if "busy" in r:  # the same job: back to its view; another job: say one is open
             extra = "" if r["busy"] == job_id else "?busy=1"
             return RedirectResponse(f"/finish-here/{quote(r['busy'], safe=':/')}{extra}", status_code=303)
         finish.record_run(db, job_id)  # counted like a run of the laptop command
         return RedirectResponse(f"/finish-here/{quote(job_id, safe=':/')}", status_code=303)
+
+    def _code_watcher(job: dict):
+        """Reads the connected inboxes for the job site's code while the form is open; None without an inbox."""
+        from . import codes, mailboxes
+        try:
+            accounts = mailboxes.accounts()
+        except RuntimeError:
+            return None
+        return codes.Watcher(accounts, dict(job), since=time.time())
 
     @app.get("/finish-here/{job_id:path}")
     def finish_here_page(job_id: str, busy: int = 0):
@@ -2567,7 +2576,9 @@ def make_app(settings, db: DB) -> FastAPI:
             leads.ensure(db)
             db.conn.execute("update leads set status = ? where job_id = ?", ("dismissed" if action == "skip" else "applied", job_id))
             db.conn.commit()
-        if action == "skip":
+        if action == "save":  # Open it ready to send (2026-12-02): keep your edits; the form fills when you open it
+            db.update(job_id, plan_json=new_plan)
+        elif action == "skip":
             db.update(job_id, status="skipped", plan_json=new_plan)
         elif action in ("manual", "command"):  # you sent it yourself: by hand, or with autoapply-finish
             from . import finish
