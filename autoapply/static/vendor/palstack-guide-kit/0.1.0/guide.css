@@ -1,0 +1,203 @@
+/* palstack-guide-kit (MIT). Colours come from the host: set any --pg-* variable, or the common palStack ones
+   (--surface, --ink, --ink-2, --accent, --line) and these follow. Motion follows palstack-motion-kit's tokens:
+   base 250ms, standard curve cubic-bezier(.2,.7,.2,1). Never edit a vendored copy. */
+
+.pg-layer {
+  --pg-bg: var(--surface, #ffffff);
+  --pg-ink: var(--ink, #13201d);
+  --pg-ink-2: var(--ink-2, #3d4f4a);
+  --pg-accent: var(--accent, #0f6e66);
+  --pg-on-accent: var(--on-accent, #ffffff);
+  --pg-line: var(--line, #cfdcd8);
+  --pg-chip-bg: color-mix(in srgb, var(--pg-accent) 14%, var(--pg-bg));
+  --pg-dim: rgba(8, 16, 14, 0.58);
+  --pg-ring: color-mix(in srgb, var(--pg-accent) 55%, #ffffff);
+  --pg-radius: 14px;
+  --pg-dur: 250ms;
+  --pg-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  font: inherit;
+}
+@media (prefers-color-scheme: dark) {
+  .pg-layer { --pg-bg: var(--surface, #14201d); --pg-ink: var(--ink, #e9f1ee); --pg-ink-2: var(--ink-2, #b9c9c3);
+    --pg-accent: var(--accent, #3fb3a5); --pg-on-accent: var(--on-accent, #0d1513); --pg-line: var(--line, #24332f);
+    --pg-dim: rgba(0, 0, 0, 0.66); }
+}
+
+.pg-dim { position: fixed; inset: 0; pointer-events: auto; background: transparent; }
+
+.pg-spot {
+  position: fixed;
+  border-radius: var(--pg-radius);
+  box-shadow: 0 0 0 200vmax var(--pg-dim);
+  outline: 3px solid var(--pg-ring);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+.pg-layer[data-reduced="false"] .pg-spot {
+  transition: top var(--pg-dur) var(--pg-ease), left var(--pg-dur) var(--pg-ease),
+    width var(--pg-dur) var(--pg-ease), height var(--pg-dur) var(--pg-ease);
+}
+
+.pg-card {
+  position: fixed;
+  box-sizing: border-box;
+  pointer-events: auto;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  border-radius: var(--pg-radius);
+  padding: 16px 18px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.pg-card:focus { outline: none; }
+.pg-card[data-reduced="false"] { animation: pg-in var(--pg-dur) var(--pg-ease); }
+@keyframes pg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.pg-card[data-place="sheet"] {
+  left: 0; right: 0; bottom: 0; top: auto;
+  width: auto;
+  border-radius: 18px 18px 0 0;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.pg-card[data-place="sheet"] .pg-arrow { display: none; }
+
+.pg-arrow { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
+.pg-card[data-place="below"] .pg-arrow { top: -9px; border-bottom-color: var(--pg-bg); border-top-width: 0; }
+.pg-card[data-place="above"] .pg-arrow { bottom: -9px; border-top-color: var(--pg-bg); border-bottom-width: 0; }
+
+.pg-step {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--pg-chip-bg);
+  color: var(--pg-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pg-title { margin: 0 0 6px; font-size: 19px; line-height: 1.3; }
+.pg-body { margin: 0 0 14px; font-size: 16px; color: var(--pg-ink-2); }
+
+.pg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pg-nav { display: flex; gap: 8px; margin-left: auto; }
+
+.pg-btn, .pg-skip {
+  min-height: 44px;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.pg-btn {
+  padding: 8px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--pg-line);
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  font-weight: 600;
+}
+.pg-primary { background: var(--pg-accent); border-color: var(--pg-accent); color: var(--pg-on-accent); }
+.pg-skip {
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--pg-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pg-btn:focus-visible, .pg-skip:focus-visible { outline: 3px solid var(--pg-ring); outline-offset: 2px; }
+.pg-btn[hidden] { display: none; }
+
+.pg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+
+/* Tip ------------------------------------------------------------------------------------------------------- */
+.pg-tip {
+  position: fixed;
+  z-index: 2147483001;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #13201d);
+  border: 1px solid var(--line, #cfdcd8);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pg-tip p { margin: 0; }
+.pg-tip p + p { margin-top: 8px; }
+.pg-tip[data-reduced="false"] { animation: pg-in 150ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+/* Intro card close ------------------------------------------------------------------------------------------ */
+[data-guide-intro] { position: relative; }
+.pg-intro-close {
+  position: absolute; top: 6px; right: 6px;
+  width: 44px; height: 44px;
+  border: 0; border-radius: 10px; background: none;
+  color: inherit; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.pg-intro-close:focus-visible { outline: 3px solid var(--accent, #0f6e66); outline-offset: 2px; }
+
+/* Getting started list -------------------------------------------------------------------------------------- */
+.pg-checklist { display: grid; gap: 8px; }
+.pg-checklist-title { margin: 0; font-size: 17px; }
+.pg-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pg-items li { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 16px; }
+.pg-mark { display: inline-flex; color: var(--ink-3, #6b7d78); }
+.pg-mark .pg-tick { opacity: 0; }
+.pg-done .pg-mark { color: var(--accent, #0f6e66); }
+.pg-done .pg-mark .pg-tick { opacity: 1; }
+.pg-done > span:not(.pg-mark):not(.pg-sr) { color: var(--ink-3, #6b7d78); text-decoration: line-through; }
+.pg-items a { color: var(--accent, #0f6e66); font-weight: 600; }
+.pg-hide {
+  justify-self: start; min-height: 44px; padding: 8px 2px;
+  border: 0; background: none; color: var(--ink-2, #3d4f4a);
+  font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* Steps sheet ----------------------------------------------------------------------------------------------- */
+.pg-shade { background: var(--pg-dim); }
+.pg-sheet {
+  position: fixed;
+  box-sizing: border-box;
+  pointer-events: auto;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(86vh, 760px);
+  overflow: auto;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  border-radius: 16px;
+  padding: 20px 20px 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.pg-sheet:focus { outline: none; }
+.pg-steps { margin: 12px 0 16px; padding: 0; list-style: none; counter-reset: pg; display: grid; gap: 16px; }
+.pg-steps li { counter-increment: pg; display: grid; gap: 8px; }
+.pg-steps li p { margin: 0; padding-left: 36px; position: relative; font-size: 16px; }
+.pg-steps li p::before {
+  content: counter(pg);
+  position: absolute; left: 0; top: -1px;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--pg-accent); color: var(--pg-on-accent);
+  font-size: 14px; font-weight: 700;
+}
+.pg-steps img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--pg-line); }
+@media (max-width: 639px) {
+  .pg-sheet {
+    left: 0; right: 0; bottom: 0; top: auto;
+    transform: none; width: auto; max-height: 88vh;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.pg-layer[data-reduced="false"] .pg-sheet { animation: pg-fade var(--pg-dur) var(--pg-ease); }
+@keyframes pg-fade { from { opacity: 0; } to { opacity: 1; } }
