@@ -21,9 +21,9 @@
 </style></head>
 <body class="bg" style="margin:0;padding:0;background:#f5f2ec;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">{{ preview }}</div>
-<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f2ec;">
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f2ec" style="background:#f5f2ec;">
 <tr><td align="center" style="padding:20px 10px;">
-<table role="presentation" class="sheet" width="100%" cellpadding="0" cellspacing="0" border="0"
+<table role="presentation" class="sheet" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"
  style="max-width:600px;background:#ffffff;border-top:5px solid #0f6e66;border-radius:4px;">
 <tr><td class="pad ink" style="padding:26px 30px 8px;font:16px/1.6 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2420;">
 
@@ -38,8 +38,11 @@
  <p class="ink" style="margin:0 0 12px;color:#333a35;">{{ effort }}</p>
  {% for label, line in plan_lines %}<p class="ink2" style="margin:0 0 8px;font-size:15px;color:#474d46;"><b>{{ label }}</b> {{ line }}</p>{% endfor %}
 
- <p style="margin:18px 0 22px;"><a data-role="primary" href="{{ main_url }}"
-  style="display:inline-block;background:#0f6e66;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:12px 22px;border-radius:10px;">{{ main_label }}</a></p>
+ {# A "bulletproof" button: its colour sits on a table cell, which every mail app (and spam filter) reads. #}
+ <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 22px;"><tr>
+  <td bgcolor="#0f6e66" style="background:#0f6e66;border-radius:10px;"><a data-role="primary" href="{{ main_url }}"
+   style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:12px 22px;border-radius:10px;">{{ main_label }}</a></td>
+ </tr></table>
 
  {% macro rule() %}<div class="line" style="border-top:1px solid #ece7de;margin:18px 0;"></div>{% endmacro %}
  {% macro head(text) %}<p class="ink" style="margin:0 0 10px;font-weight:800;font-size:16px;color:#1d2420;">{{ text }}</p>{% endmacro %}
@@ -72,8 +75,8 @@
  {% if stale %}<p class="ink2" style="margin:0 0 12px;font-size:14px;color:#686c64;">Worth a look: {{ stale }}</p>{% endif %}
 
 </td></tr>
-<tr><td class="pad ink2" style="padding:6px 30px 24px;font:12px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#8a8d85;">
- jobsearchPal, part of <a href='https://palstack.io' style="color:#8a8d85;">palStack.io</a>: privacy-first tools that run on your own computer.
+<tr><td class="pad ink2" style="padding:6px 30px 24px;font:12px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#62665f;">
+ jobsearchPal, part of <a href='https://palstack.io' style="color:#62665f;">palStack.io</a>: privacy-first tools that run on your own computer.
 </td></tr>
 </table>
 </td></tr></table>
