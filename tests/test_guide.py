@@ -113,3 +113,13 @@ def test_demo_never_writes(env, monkeypatch):
     r = c.put("/api/guide", json={"seen": "tour:job"})
     assert r.status_code == 200 and r.json()["state"]["seen"] == {}
     assert not (s.data_dir / "guide.json").exists()
+
+
+def test_demo_reads_as_fresh_and_writes_nothing(env, monkeypatch):
+    s, db = env
+    from autoapply import demo, setup
+    monkeypatch.setattr(demo, "ON", True)
+    monkeypatch.setattr(setup, "status", lambda *a, **k: {"steps": {}, "left": [], "ready": True})
+    c = client(s, db, signed_in=False)
+    assert c.get("/api/guide").json()["state"]["seen"] == {}
+    assert not (s.data_dir / "guide.json").exists()

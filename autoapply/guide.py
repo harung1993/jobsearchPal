@@ -86,7 +86,8 @@ def router(settings, db, read_only):
         return setup.status(settings, os.environ)
 
     def _load():
-        return first_read(settings.data_dir, ready=_status()["ready"])
+        # The public demo looks set up, but every visitor is new there: read it as fresh and never write.
+        return load(settings.data_dir) if read_only() else first_read(settings.data_dir, ready=_status()["ready"])
 
     def _checklist():
         return checklist(_status(), sent=bool(db.by_status("submitted")))

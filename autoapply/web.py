@@ -425,16 +425,20 @@ def make_app(settings, db: DB) -> FastAPI:
     def _first_morning(s: dict) -> dict | None:
         """The first application ready to send, walked through once (first-run guidance, 2026-12-02): only after the
         Today tour, never once anything was sent, and gone for good when closed."""
-        from . import setup
-        seen = _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"])["seen"]
+        seen = _guide_seen()
         if "tour:today" not in seen or "card:first-morning" in seen or db.by_status("submitted"):
             return None
         filled = [j for j in s["ready"] if j.get("status") == "filled"]
         return filled[0] if filled else None
 
-    def _today_tour_seen() -> bool:
+    def _guide_seen() -> dict:
         from . import setup
-        return "tour:today" in _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"])["seen"]
+        if demo.ON:  # the public demo: every visitor is new, and nothing is written
+            return _guide.load(settings.data_dir)["seen"]
+        return _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"])["seen"]
+
+    def _today_tour_seen() -> bool:
+        return "tour:today" in _guide_seen()
 
     def _start(s: dict, today: date) -> dict | None:
         """Your week's one place to start: the board's next due step, then the weekly minimum as a checklist line."""
