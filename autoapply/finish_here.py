@@ -101,27 +101,35 @@ class Sessions:
             self._cmds = queue.Queue()
             self._st = {"job_id": job_id, "state": "starting", "unanswered": [], "error": "", "started_at": now,
                         "last_input": now, "code": None, "inbox": watcher is not None}
-            self._thread = threading.Thread(target=self._run, args=(job_id, plan, profile, mark_sent, self._cmds),
+            done = threading.Event()  # set when this session's run thread ends, however it ends
+            self._thread = threading.Thread(target=self._run_then_done, args=(job_id, plan, profile, mark_sent,
+                                                                              self._cmds, done),
                                             daemon=True, name=f"finish-here {job_id}")
             self._thread.start()
             if watcher is not None:
-                threading.Thread(target=self._watch_codes, args=(job_id, watcher), daemon=True,
+                threading.Thread(target=self._watch_codes, args=(job_id, watcher, done), daemon=True,
                                  name=f"finish-here codes {job_id}").start()
         return {"started": True}
 
-    def _watch_codes(self, job_id: str, watcher):
-        """Reads the inboxes while this session is open; the code lives in memory only and goes with the session."""
+    def _run_then_done(self, job_id, plan, profile, mark_sent, cmds, done: threading.Event):
         try:
-            while True:
-                st = self.status()
-                if st["job_id"] != job_id or st["state"] not in LIVE:
-                    break
+            self._run(job_id, plan, profile, mark_sent, cmds)
+        finally:
+            done.set()
+
+    def _watch_codes(self, job_id: str, watcher, done: threading.Event):
+        """Reads the inboxes while this session's run thread lives (Done, idle, sent, error or browser gone all end
+        it); the code lives in memory only and goes with the session."""
+        try:
+            while not done.is_set():
+                if self.status()["job_id"] != job_id:
+                    break  # a session for another job took over
                 found = watcher.poll()
                 if found:
                     with self._lock:
                         if self._st["job_id"] == job_id and self._st["state"] in LIVE:
                             self._st["code"] = {k: found[k] for k in ("code", "from", "at")}
-                time.sleep(CODE_POLL_S)
+                done.wait(CODE_POLL_S)
         except Exception:
             pass
         finally:
@@ -130,7 +138,7 @@ class Sessions:
             except Exception:
                 pass
             with self._lock:
-                if self._st["job_id"] == job_id and self._st["state"] not in LIVE:
+                if self._st["job_id"] == job_id:
                     self._st["code"] = None
 
     def touch(self):

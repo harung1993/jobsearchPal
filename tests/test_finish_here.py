@@ -253,3 +253,21 @@ def test_no_watcher_no_code(chrome, base_url, pdfs):
     assert st.get("code") is None and st.get("inbox") is False
     s.close()
     _wait(s, {"closed"})
+
+
+def test_watcher_stops_after_a_sent_session_ends(chrome, base_url, pdfs, monkeypatch):
+    """The session ends as "sent" a while after the confirmation: the inbox reading must stop then too."""
+    _, box = chrome
+    monkeypatch.setattr(finish_here, "CODE_POLL_S", 0.1)
+    monkeypatch.setattr(finish_here, "AFTER_SENT_S", 0.5)
+    s = Sessions(box)
+    w = FakeWatcher(after=99)
+    s.start("job:1", _plan(base_url, pdfs), PROFILE, mark_sent=lambda j, c: {}, watcher=w)
+    _wait(s, {"ready"})
+    p, b, page = _other_page(box)
+    page.evaluate("document.querySelector('form').outerHTML = '<p>Thank you for applying!</p>'")
+    end = time.monotonic() + 15
+    while time.monotonic() < end and not w.stopped:
+        time.sleep(0.2)
+    b.close(); p.stop()
+    assert w.stopped, s.status()
