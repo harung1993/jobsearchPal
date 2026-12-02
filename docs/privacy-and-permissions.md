@@ -23,7 +23,8 @@ the review step is the real safety net.
 **Your LinkedIn connections, if you upload them.** LinkedIn's `Connections.csv` holds other people's names, companies,
 titles, profile links and, for some, an email. It is stored in this install's database only (table `connections`;
 people you find go in `found_people`), replaced by a newer upload and cleared by **Remove all**. Only people at a company
-the coach is looking at, three at most, are ever sent to your AI. jobsearchPal never logs in to LinkedIn or reads it.
+the coach is looking at, three at most, are ever sent to your AI (name, company and, if the file has one, their
+email, so a drafted note can be addressed). jobsearchPal never logs in to LinkedIn or reads it.
 
 ## Permissions: what you hand over
 
