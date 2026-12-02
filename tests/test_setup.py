@@ -62,6 +62,7 @@ def test_fresh_install_goes_to_welcome_and_nothing_runs(fresh, tmp_path):
 def test_walkthrough_writes_the_files(fresh, tmp_path, monkeypatch):
     s, c = fresh
     monkeypatch.setattr(setup.shutil, "which", lambda n: None)  # no LibreOffice in the test
+    monkeypatch.setattr(setup, "agent_ready", lambda prefs=None: {"done": False, "note": "", "who": [], "claude": False, "codex": False})
     r = c.post("/setup/resume", files={"docx": ("cv.docx", _resume())})
     assert r.status_code == 200
     assert (tmp_path / "materials" / "Lovelace Resume - Base.docx").exists()
