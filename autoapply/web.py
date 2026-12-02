@@ -388,7 +388,7 @@ def make_app(settings, db: DB) -> FastAPI:
         not_set_up = set() if st["steps"]["gmail"]["done"] else {"sync-email", "classify", "brief"}
         if st["left"]:
             not_set_up.add("daily")
-        resp = page("index.html", not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        resp = page("index.html", checkin=_checkin(now), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan=wk_plan, plan_popup=plan_popup,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
                     celebrate=cel, rejection=pal.rejection_note(db, now.date()), week_left=_week_left(s, now.date()),
@@ -712,6 +712,8 @@ def make_app(settings, db: DB) -> FastAPI:
             goals.save_week(db, week, totals, days, roles, contact, date.today())
         else:
             coach.save_plan(db, week, roles, days, contact)
+        if _crisis(roles, contact):
+            return page("tomorrow.html", nav="coach", crisis=True)
         return RedirectResponse("/plan?planned=1", status_code=303)
 
     @app.post("/plan/day")
@@ -784,7 +786,140 @@ def make_app(settings, db: DB) -> FastAPI:
         except ValueError:
             raise HTTPException(400)
         goals.save_note(db, wk, text)
+        if _crisis(text):
+            return page("tomorrow.html", nav="coach", crisis=True)
         return RedirectResponse("/plan", status_code=303)
+
+    # ---- Coach checks in (2026-12-01): the evening plan, mood, Think it through, the crisis card, the pause ----
+    def _crisis(*texts) -> bool:
+        """Anything the person typed that reads like a crisis gets the fixed card (safety.py), never a model reply."""
+        from . import safety
+        if any(safety.screen(t) for t in texts):
+            safety.record_shown(db, datetime.now())
+            return True
+        return False
+
+    def _prefs():
+        from .prefs import Prefs
+        return Prefs(settings.data_dir, settings.raw)
+
+    PLAN_KINDS = {"apply": "Apply", "reach": "Reach out", "prep": "Prep", "learn": "Learning", "dua": "Work search",
+                   "you": "For you", "other": "Other"}
+
+    def _checkin(now: datetime) -> dict | None:
+        """What the Today page shows when the coach checks in: the ask, today's plan, the DUA strip, the Talk card."""
+        from . import dayplan, evening, safety
+        pr = _prefs().data
+        if not pr.get("coach_checks_in"):
+            return None
+        today = now.date()
+        if safety.paused(pr, today):
+            return {"paused_until": pr.get("coach_paused_until"), "plan": None, "dua": dayplan.dua_strip(db, settings, today)}
+        plan = dayplan.refresh_done(db, settings, today)
+        ask = None
+        if evening.should_ask(db, pr, now):
+            ask = "evening" if dayplan.target_day(now, pr.get("evening_at") or "20:00") > today else "morning"
+        return {"paused_until": "", "plan": plan, "counts": dayplan.counts(plan), "ask": ask,
+                "dua": dayplan.dua_strip(db, settings, today), "talk": dayplan.talk_due(db, today, pr),
+                "rough_morning": dayplan.was_rough(db, today - timedelta(days=1))}
+
+    @app.post("/plan/today/tick")
+    def plan_today_tick(i: int = Form(...), done: str = Form("1")):
+        from . import dayplan
+        try:
+            dayplan.tick(db, date.today(), i, done == "1")
+        except IndexError:
+            raise HTTPException(400)
+        return RedirectResponse("/#today-plan", status_code=303)
+
+    @app.get("/more")
+    def more_page():
+        return page("more.html", nav="more")
+
+    @app.get("/plan/tomorrow")
+    def plan_tomorrow():
+        from . import dayplan, evening
+        from .coachday import fmt_day
+        now = datetime.now()
+        pr = _prefs().data
+        day = dayplan.target_day(now, pr.get("evening_at") or "20:00")
+        today = day - timedelta(days=1) if day > now.date() else now.date()
+        existing = dayplan.get(db, day)
+        rough = dayplan.was_rough(db, today)
+        items = [i for i in (existing or {}).get("items", []) if i["kind"] != "apply"] or \
+            dayplan.suggest(db, settings, day, now)
+        planned = [i["job_id"] for i in (existing or {}).get("items", []) if i["kind"] == "apply" and i.get("job_id")]
+        choices = dayplan.apply_choices(db, settings)
+        have = {c["job_id"] for c in choices}
+        for jid in reversed(planned):  # roles already in the plan stay on the list, ticked
+            j = db.get(jid)
+            if j and jid not in have:
+                choices.insert(0, {"job_id": j["id"], "company": j["company"], "title": j["title"],
+                                   "location": j.get("location") or "", "state": dayplan.READY.get(j["status"], ""), "fit": ""})
+        goal = dayplan.apply_goal(db, day, rough)
+        morning = day == now.date()
+        label, floor = work_search(settings)
+        s_ = stats.compute(db, today, floor=floor)
+        rejected = any(e["kind"] == "rejected" and str(e["at"])[:10] == today.isoformat() for e in db.events())
+        return page("tomorrow.html", nav="dashboard", today_label=fmt_day(today) + (" evening" if day > today else ""),
+                    how_today=evening.how_today(db, settings, today), ask_mood=bool(pr.get("ask_mood", True)) and not morning,
+                    morning=morning,
+                    mood=(dayplan.get(db, today) or {}).get("mood"), rejection_today=rejected,
+                    for_label=("Tomorrow, " if day > now.date() else "Today, ") + fmt_day(day), choices=choices,
+                    apply_goal=goal, apply_from_plan=goal > 1, items=items, kinds=PLAN_KINDS, planned=planned,
+                    dua=f"{label} week: {s_['this_week']} of {floor}" if (settings.raw.get("work_search") or {}).get("claiming", True) is not False else "")
+
+    @app.post("/plan/tomorrow")
+    async def plan_tomorrow_save(request: Request):
+        from . import dayplan
+        f = await request.form()
+        now = datetime.now()
+        day = dayplan.target_day(now, _prefs().data.get("evening_at") or "20:00")
+        today = day - timedelta(days=1) if day > now.date() else now.date()
+        texts, kinds = f.getlist("text"), f.getlist("kind")
+        tids, people, cos = f.getlist("task_id"), f.getlist("person"), f.getlist("company")
+        at = lambda xs, i: (xs[i] if i < len(xs) else "") or None  # noqa: E731
+        items = []
+        for jid in f.getlist("apply"):
+            j = db.get(str(jid))
+            if j:
+                items.append({"text": f"Send {j['company']}, {j['title']}", "kind": "apply", "job_id": j["id"],
+                              "company": j["company"]})
+        for i, t in enumerate(texts):
+            items.append({"text": t, "kind": at(kinds, i) or "other", "task_id": at(tids, i), "person": at(people, i),
+                          "company": at(cos, i)})
+        dayplan.save(db, day, items, "evening" if day > now.date() else "morning")
+        mood = str(f.get("mood") or "")
+        if mood in dayplan.MOODS:
+            dayplan.set_mood(db, today, mood)
+        if _crisis(*texts):
+            return page("tomorrow.html", nav="dashboard", crisis=True)
+        return RedirectResponse("/?planned_tomorrow=1", status_code=303)
+
+    @app.get("/think")
+    def think_page():
+        from . import coach
+        return page("think.html", nav="dashboard", prev=coach.note(db, f"think:{date.today().isoformat()}") or {})
+
+    @app.post("/think")
+    def think_save(what: str = Form(""), other: str = Form(""), next: str = Form("")):  # noqa: A002
+        from . import coach
+        coach.set_note(db, f"think:{date.today().isoformat()}", {"what": what[:600], "other": other[:600], "next": next[:300]})
+        if _crisis(what, other, next):
+            return page("think.html", nav="dashboard", crisis=True)
+        return RedirectResponse("/plan/tomorrow", status_code=303)
+
+    @app.post("/coach/pause")
+    def coach_pause(days: int = Form(7)):
+        from . import safety
+        safety.pause(_prefs(), days, date.today())
+        return RedirectResponse("/", status_code=303)
+
+    @app.post("/coach/resume")
+    def coach_resume():
+        from . import safety
+        safety.resume(_prefs())
+        return RedirectResponse("/", status_code=303)
 
     @app.post("/contacts")
     def contact_action(action: str = Form("add"), name: str = Form(""), company: str = Form(""), how: str = Form(""),
@@ -1538,6 +1673,12 @@ def make_app(settings, db: DB) -> FastAPI:
             d["favor_few_applicants"] = bool(f.get("favor_few_applicants"))
         if "one_call_form" in f:
             d["apply_one_call"] = bool(f.get("apply_one_call"))
+        if "checkin_form" in f:  # Coach checks in (2026-12-01)
+            d["coach_checks_in"] = bool(f.get("coach_checks_in"))
+            d["ask_mood"] = bool(f.get("ask_mood"))
+            at_ = str(f.get("evening_at") or "")
+            if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at_) and "17:00" <= at_ <= "23:30":
+                d["evening_at"] = at_
         if "coach_form" in f:
             d["coach"] = bool(f.get("coach"))
             for k in ("coach_model", "drafts_model"):

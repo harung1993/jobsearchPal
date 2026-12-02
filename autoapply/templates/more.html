@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}More{% endblock %}
+{% block body %}
+<div class="ph"><div><h1>More</h1></div></div>
+<nav class="card more-list" aria-label="More pages" style="max-width:560px;display:flex;flex-direction:column;padding:6px 0">
+ <a href="/coach">Your coach <span class="ink2">Strategy, your week, where to aim</span></a>
+ <a href="/stats">Stats <span class="ink2">Your record, week by week</span></a>
+ <a href="/skills">Skills <span class="ink2">What roles ask for, and what you have</span></a>
+ <a href="/emails">Emails <span class="ink2">Replies and how they were sorted</span></a>
+ <a href="/setup">Settings <span class="ink2">Setup, daily run, coach check-ins</span></a>
+</nav>
+<style>.more-list a{display:flex;flex-direction:column;gap:2px;padding:14px 20px;text-decoration:none;color:var(--ink);font-weight:600;border-top:1px solid var(--line)}
+.more-list a:first-child{border-top:0}.more-list a span{font-weight:400;font-size:14px}</style>
+{% endblock %}

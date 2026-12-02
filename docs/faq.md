@@ -46,6 +46,11 @@ copy whenever you want one.
 **A reply was filed wrong.** Change it on the Emails page. Your choice is kept through later syncs and
 `sync-email --rebuild`.
 
+**What does "Coach checks in" send, and who sees how I felt?** One push an evening (and a morning one only if there's
+no plan yet), with counts only. Your plan and your Rough/OK/Good answers stay in this install's database; the morning
+coach sees only whether yesterday was rough, never the words. The crisis card uses a word list: it can miss things and
+can show by mistake. Either way, 988 is there by call or text, any time.
+
 **How do I update?** `git pull`, then restart the dashboard (see [Setup](setup.md)). Your
 `config.yaml`, `profile.yaml`, `.env`, `CLAUDE.local.md`, `materials/` and `data/` are gitignored, so an update
 never touches them.

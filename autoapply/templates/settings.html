@@ -163,6 +163,15 @@
    <label class="fld"><span>Coach model</span><select name="coach_model">{% for m in ['sonnet', 'haiku', 'opus'] %}<option {% if (p.coach_model or 'sonnet') == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label>
    <label class="fld"><span>Drafts model</span><select name="drafts_model">{% for m in ['sonnet', 'haiku', 'opus'] %}<option {% if (p.drafts_model or 'sonnet') == m %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></label></div></div>
 
+ <div class="srow" id="checkin"><div class="sl"><b>Coach checks in</b><p>Each evening the coach asks what you'll do tomorrow (a phone push
+   if ntfy is set up, and on the dashboard), and the morning starts from your plan. Plain code: no extra AI. Pushes carry counts only.</p></div>
+  <div class="sc"><input type="hidden" name="checkin_form" value="1"><label class="toggle"><input type="checkbox" name="coach_checks_in" value="1" {% if p.coach_checks_in %}checked{% endif %}> <span>Check in each evening</span></label>
+   <label class="fld"><span>Evening time</span><input type="time" name="evening_at" min="17:00" max="23:30" step="1800" value="{{ p.evening_at or '20:00' }}"></label>
+   <label class="toggle"><input type="checkbox" name="ask_mood" value="1" {% if p.ask_mood is not defined or p.ask_mood %}checked{% endif %}> <span>Ask how my day was</span></label>
+   {% if p.coach_paused_until %}<p style="margin:6px 0 0">Coach paused until {{ p.coach_paused_until }}. Your search keeps running quietly.
+    <button class="btn" formaction="/coach/resume" formmethod="post">Resume</button></p>
+   {% else %}<button class="btn" formaction="/coach/pause" formmethod="post" name="days" value="7">Pause for a week</button>{% endif %}</div></div>
+
  <details class="adv" {% if p.quick_pick_model or p.apply_one_call %}open{% endif %}><summary>Advanced</summary>
   <div class="srow"><div class="sl"><b>Tailor in one call</b><p>Write the resume, cover letter and answers in one request instead of an agent session.</p></div>
    <div class="sc"><input type="hidden" name="one_call_form" value="1"><label class="toggle"><input type="checkbox" name="apply_one_call" value="1" {% if p.apply_one_call %}checked{% endif %}> <span>Use one call</span></label>

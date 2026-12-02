@@ -26,6 +26,12 @@ What to decide:
   already sit on their To do list, so don't make them the note unless it's an interview invite. The FIRST line is the
   one shift for this week (where to aim, who to reach, how to pace it); it is shown largest. Then what is working
   (from the Patterns, as given), then anything else that changes their direction.
+  When "Today's plan" has items, the FIRST line starts from it instead: what to do first from their own plan and why
+  ("You planned Fennel and a note to Sam Rivera. Start with Fennel: ..."). Never add to their plan or question it.
+  A Claim item due today or tomorrow, their claim day, or a work-search week under the minimum from Wednesday may
+  lead the note, worded as a checklist ("1 more activity by Saturday covers this week"), never as a risk.
+  When Yesterday says "gentle": true, give one next thing only, and you may say yesterday was hard; don't ask why,
+  don't list what wasn't done, and keep the week's targets out of the note.
 - picks: at most the day's limit ({{PICKS}}), best fit first, at most one per company. "why" is one line on fit,
   "angle" is what the cover letter should lead with, from their own record or notes.
 - skips: candidates that clearly don't fit (location, level, field), each with a short reason.

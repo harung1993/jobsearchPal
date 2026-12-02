@@ -139,3 +139,22 @@ strategy.save(Settings(root=root, raw={"data_dir": "data"}, profile={}), {
     "edge": "I own a dbt and Snowflake stack end to end and turn it into numbers finance teams trust",
     "channels": "Roles posted in the last 48 hours, and a note to someone on the team before I apply",
     "not_now": "On-site roles and staff titles that want 10 years of management"})
+
+# Coach checks in (12/1): the setting on, yesterday's plan (2 of 4 done, an OK day) and today's plan, so the Today page,
+# the evening page and the morning coach have something to show. Fictional, like everything here.
+from datetime import date as _date
+from autoapply import dayplan
+pr = Prefs(root/"data", {}); pr.data.update({"coach_checks_in": True, "evening_at": "20:00", "ask_mood": True}); pr.save()
+_today = _date.today()
+dayplan.save(db, _today - timedelta(days=1), [
+    {"text": "Send Harbor AI, Senior Analytics Engineer", "kind": "apply", "company": "Harbor AI", "done": True, "done_by": "auto"},
+    {"text": "Message Sam Rivera about Tidewater Bank", "kind": "reach", "person": "Sam Rivera", "company": "Tidewater Bank",
+     "done": True, "done_by": "tap"},
+    {"text": "Interview prep, 30 min", "kind": "prep"},
+    {"text": "A walk after lunch", "kind": "you"}], "evening")
+dayplan.set_mood(db, _today - timedelta(days=1), "ok")
+dayplan.save(db, _today, [
+    {"text": "Send Brightwater, Senior Analytics Engineer", "kind": "apply", "job_id": "gh:brightwater:1", "company": "Brightwater"},
+    {"text": "Message Riley Chen about Brightwater", "kind": "reach", "person": "Riley Chen", "company": "Brightwater"},
+    {"text": "Interview prep, 30 min", "kind": "prep"},
+    {"text": "Coffee with Jo", "kind": "you"}], "evening")

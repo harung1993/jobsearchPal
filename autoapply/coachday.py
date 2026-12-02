@@ -185,9 +185,15 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
     about, _ = oneshot.about_you(settings.root)
     ivs = [r for r in prep.interviews(db, settings.data_dir) if _day(r["latest"]) >= (today - timedelta(days=30)).isoformat()]
     plan = coach.plan_line(coach.plan(db, s["this_week_start"]))
+    from . import safety
+    from .prefs import Prefs as _Prefs
+    if safety.screen(plan):  # crisis-matched words the person wrote never reach a model (safety.py)
+        plan = ""
+    checkin = bool(_Prefs(settings.data_dir, settings.raw).data.get("coach_checks_in"))
+    tv = None if checkin else goals.today_view(db, today)
+    ck_sections = checkin_sections(db, settings, today) if checkin else []
     from . import strategy as strat
     mine = strat.load(settings)
-    tv = goals.today_view(db, today)
     events = [{"day": fmt_day(datetime.strptime(_day(e["at"]), "%Y-%m-%d").date()), "kind": e["kind"],
                "company": next((j["company"] for j in [db.get(e["job_id"])] if j), "") if e["job_id"] else "",
                "from": email.utils.parseaddr(e["sender"] or "")[0]}
@@ -211,6 +217,7 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
             "# Recent outreach (don't repeat these)", _fence("recent_outreach", [{k: r[k] for k in ("key", "person", "company", "kind", "state")} for r in recent]),
             "# This week", (f"Their plan: {plan}" if plan else "No plan written this week.") +
             (f"\nToday's goals: {json.dumps(tv, default=str)[:600]}" if tv else ""),
+            *ck_sections,
             "# Upcoming screens", _fence("screens", screens)]
     head_text = "\n\n".join(head)
     room = DIGEST_CHARS - len(head_text) - 200
@@ -225,8 +232,48 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
             "nudges": {n["key"]: n for n in todo}, "recent_outreach": recent,
             "picks_per_day": Prefs(settings.data_dir, settings.raw).limits()["picks_per_day"],
             "jobs": {j["id"] for j in db.all()}, "screens": screens, "dismissed": dismissed_keys(db),
-            "names": vocab(db, ppl, about, plan + " " + strat.text(mine), todo, now), "has_strategy": bool(mine)}
+            "names": vocab(db, ppl, about, plan + " " + strat.text(mine) + " " + " ".join(ck_sections), todo, now), "has_strategy": bool(mine)}
     return text, refs
+
+
+def checkin_sections(db, settings, today: date) -> list[str]:
+    """Coach checks in (2026-12-01): today's plan in the person's words (any item the crisis screen matches is left
+    out), how yesterday went as counts and a gentle flag (never a mood word or free text about feelings), and the
+    claim's timeline."""
+    from . import benefits, dayplan, next_steps, safety
+    from .web import my_state, work_search
+    plan = dayplan.get(db, today)
+    items = [{"text": i["text"], "kind": i["kind"], "job": i.get("job_id"), "company": i.get("company")}
+             for i in (plan or {}).get("items", []) if not safety.screen(i["text"])]
+    y = dayplan.get(db, today - timedelta(days=1))
+    done, total = dayplan.counts(y)
+    ensure(db)
+    dayplan.ensure(db)
+    rough7 = db.conn.execute("select count(*) from day_plan where mood = 'rough' and day >= ? and day < ?",
+                             ((today - timedelta(days=7)).isoformat(), today.isoformat())).fetchone()[0]
+    yesterday = {"planned": total, "done": done, "gentle": dayplan.was_rough(db, today - timedelta(days=1)),
+                 "rough_days_last_7": rough7}
+    out = ["# Today's plan (the person's own, made the evening before)",
+           _fence("todays_plan", items) if items else "No plan for today yet.",
+           "# Yesterday", _fence("yesterday", yesterday)]
+    ws = settings.raw.get("work_search") or {}
+    if ws.get("claiming", True) is not False:
+        from . import stats
+        label, floor = work_search(settings)
+        week = stats.week_start(today)
+        run = benefits.runway(settings, my_state(settings), today)
+        horizon = (today + timedelta(days=21)).isoformat()
+        prog = next_steps.progress(db, today)
+        claim = {"label": label, "claim_day": benefits.claim(settings)["certify_day"] or "",
+                 "this_week": next((w["count"] for w in stats.dua_weeks(db, today) if w["start"] == week), 0),
+                 "minimum": floor,
+                 "week_no": run["week_no"] if run else None, "weeks_left": run["left"] if run else None,
+                 "ends": fmt_day(run["ends"]) if run else None,
+                 "due": [{"title": t["title"], "when": fmt_day(date.fromisoformat(t["due"]))}
+                         for t in benefits.tasks(db) if t["due"] and t["due"] <= horizon],
+                 "steps": {"done": prog["done"], "total": prog["total"]} if prog else None}
+        out += ["# Claim (a checklist, never a threat)", _fence("claim", claim)]
+    return out
 
 
 def dismissed_keys(db) -> set[str]:

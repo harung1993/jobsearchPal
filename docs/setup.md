@@ -66,6 +66,8 @@ the key's usage before and after, and the run is skipped once the month's budget
    systemctl --user enable --now autoapply-review
    sudo loginctl enable-linger $USER
    crontab -e   # add the line from the top of scripts/daily.sh
+   # If you turn on Settings > Daily run > Coach checks in, add an evening line too (your evening time):
+   # 0 20 * * * cd ~/unemploymentPal && .venv/bin/autoapply evening --push >> data/cron.log 2>&1
    ```
 7. Open `REVIEW_URL`, create your account (email and password), and sign in on each device. On the **Settings**
    page, pick the daily-run agent and model and the email-sorting order.
@@ -185,6 +187,8 @@ by hand, so either way works; keys it saves go to `data/secrets.json` (owner-onl
   reach it from your phone.
 - **Schedule:** `DAILY_AT=06:30`, `DAILY_DAYS=1-5` and `TZ=America/New_York` in `.env` (these are
   the defaults). Output goes to `data/cron.log` as before.
+  With **Coach checks in** on (Settings > Daily run), the same scheduler also runs the evening check-in at the time
+  set there; no restart needed.
 - **Your user id:** the containers run as uid 1000 so files in the folder stay yours. If `id -u`
   says otherwise, add `APP_UID` and `APP_GID` to `.env`.
 - **Updating:** `git pull && docker compose pull && docker compose up -d`. The image is published for amd64 and
