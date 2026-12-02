@@ -1,0 +1,89 @@
+"""The one-command install (scripts/get.sh): run with stand-in docker, git, curl and id that log what they were asked."""
+import os
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "get.sh"
+
+STUBS = {
+    "docker": 'echo "docker $*" >> "$LOG"; [ "${NO_DAEMON:-}" = 1 ] && [ "$1" = info ] && exit 1; exit 0',
+    "git": 'echo "git $*" >> "$LOG"; if [ "$1" = clone ]; then mkdir -p "${@: -1}/.git"; touch "${@: -1}/docker-compose.yml"; fi',
+    "curl": 'echo "curl $*" >> "$LOG"; case "$*" in *%{http_code}*) printf 200;; esac',
+    "id": 'case "$1" in -u) echo "${FAKE_UID:-1000}";; -g) echo "${FAKE_GID:-1000}";; esac',
+    "uname": "echo Linux",
+}
+
+
+@pytest.fixture
+def env(tmp_path):
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    for name, body in STUBS.items():
+        p = bin_ / name
+        p.write_text("#!/bin/bash\n" + body + "\n")
+        p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    home = tmp_path / "home"
+    home.mkdir()
+    log = tmp_path / "log"
+    log.touch()
+    e = {"PATH": f"{bin_}:/usr/bin:/bin", "HOME": str(home), "LOG": str(log), "JSP_NO_OPEN": "1", "JSP_WAIT": "2"}
+    return e, home, log
+
+
+def run(e, **extra):
+    return subprocess.run(["bash", str(SCRIPT)], env={**e, **extra}, capture_output=True, text=True, timeout=30)
+
+
+def test_fresh_install_clones_starts_and_prints_the_address(env):
+    e, home, log = env
+    r = run(e)
+    assert r.returncode == 0, r.stderr
+    calls = log.read_text()
+    assert "git clone --depth 1 https://github.com/palStack-io/jobsearchPal.git " + str(home / "jobsearchPal") in calls
+    assert "docker compose up -d" in calls
+    assert calls.index("git clone") < calls.index("docker compose up -d")
+    assert "http://localhost:8787/" in r.stdout
+
+
+def test_another_user_id_is_written_to_env_once(env):
+    e, home, log = env
+    assert run(e, FAKE_UID="501", FAKE_GID="20").returncode == 0
+    assert run(e, FAKE_UID="501", FAKE_GID="20").returncode == 0
+    text = (home / "jobsearchPal" / ".env").read_text()
+    assert text.count("APP_UID=501") == 1 and text.count("APP_GID=20") == 1
+
+
+def test_uid_1000_needs_no_env_lines(env):
+    e, home, log = env
+    assert run(e).returncode == 0
+    env_file = home / "jobsearchPal" / ".env"
+    assert not env_file.exists() or "APP_UID" not in env_file.read_text()
+
+
+def test_no_docker_running_stops_before_downloading(env):
+    e, home, log = env
+    r = run(e, NO_DAEMON="1")
+    assert r.returncode != 0
+    assert "Docker" in r.stderr + r.stdout
+    assert "git clone" not in log.read_text() and not (home / "jobsearchPal").exists()
+
+
+def test_running_it_again_updates_instead_of_cloning(env):
+    e, home, log = env
+    assert run(e).returncode == 0
+    log.write_text("")
+    assert run(e).returncode == 0
+    calls = log.read_text()
+    assert "git clone" not in calls and "pull --ff-only" in calls and "docker compose up -d" in calls
+
+
+def test_a_folder_that_is_not_jobsearchpal_is_left_alone(env):
+    e, home, log = env
+    (home / "jobsearchPal").mkdir()
+    (home / "jobsearchPal" / "notes.txt").write_text("mine")
+    r = run(e)
+    assert r.returncode != 0 and "JSP_DIR" in r.stderr + r.stdout
+    assert "docker compose up" not in log.read_text()
