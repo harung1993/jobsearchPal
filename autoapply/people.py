@@ -17,6 +17,7 @@ import csv
 import io
 import re
 from datetime import datetime
+from urllib.parse import quote_plus
 
 PER_COMPANY = 3
 HEADER = ("First Name", "Last Name", "Company")
@@ -114,8 +115,9 @@ def imported_at(db) -> str:
     return (r[0] or "") if r else ""
 
 
-def known_at(db, company: str) -> list[dict]:
-    """People the person knows at a company: connections first, then people found there; at most PER_COMPANY."""
+def known_at(db, company: str, limit: int = PER_COMPANY) -> list[dict]:
+    """People the person knows at a company: connections first, then people found there. At most PER_COMPANY unless a
+    page asks for more (only the capped list ever goes to a model)."""
     key = company_key(company)
     if not key:
         return []
@@ -126,4 +128,41 @@ def known_at(db, company: str) -> list[dict]:
     out += [{"name": r["name"], "title": r["title"] or "", "link": r["link"] or "", "email": r["email"] or "",
              "company": r["company"], "kind": "found", "source": r["source"], "why": r["why"] or ""}
             for r in db.conn.execute("select * from found_people where company_key = ? order by id", (key,))]
-    return out[:PER_COMPANY]
+    return out[:limit]
+
+
+def add_found(db, name: str, company: str, title: str = "", link: str = "", email: str = "", source: str = "you",
+              why: str = "") -> int | None:
+    """Someone found at a company. The person may leave the link out; the agent's search must give one (where it saw
+    them). An email is kept only as typed or printed on a public page; nothing here makes one up."""
+    name = " ".join((name or "").split())[:120]
+    link = _link(link)[:300]
+    if not name or not company_key(company) or (source == "agent" and not link):
+        return None
+    email = (email or "").strip()[:200]
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        email = ""
+    ensure(db)
+    with db.conn:
+        cur = db.conn.execute(
+            "insert into found_people (name, title, company, company_key, link, email, source, why, added_at) "
+            "values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (name, " ".join((title or "").split())[:160], company.strip()[:160], company_key(company), link, email,
+             "agent" if source == "agent" else "you", " ".join((why or "").split())[:300],
+             datetime.now().isoformat(timespec="seconds")))
+    return cur.lastrowid
+
+
+def search_links(job: dict) -> list[tuple[str, str]]:
+    """Ways to find someone at the company, built by code: web searches and LinkedIn's people search, opened by the
+    person in their own browser (nothing here reads those pages)."""
+    company = (job.get("company") or "").strip()
+    if not company_key(company):
+        return []
+    title = (job.get("title") or "").strip()
+    g = "https://www.google.com/search?q="
+    return [("The hiring manager", g + quote_plus(f'"{company}" hiring manager {title}'.strip())),
+            ("A recruiter there", g + quote_plus(f'"{company}" recruiter')),
+            ("People there on LinkedIn", "https://www.linkedin.com/search/results/people/?keywords=" + quote_plus(company)),
+            ("Their team page", g + quote_plus(f'"{company}" team OR about OR leadership'))]
+

@@ -478,6 +478,16 @@ def make_app(settings, db: DB) -> FastAPI:
                 msg = str(e)
         return RedirectResponse(f"/dua?tab=people&msg={quote(msg)}#linkedin", status_code=303)
 
+    @app.post("/people/found")
+    def people_found(job_id: str = Form(...), name: str = Form(""), title: str = Form(""), link: str = Form(""),
+                     email: str = Form("")):
+        """Someone the person found at a job's company. Not activity: a note they send and log is."""
+        from . import people as _people
+        job = db.get(job_id)
+        if job:
+            _people.add_found(db, name, job.get("company") or "", title, link, email, source="you")
+        return RedirectResponse(f"/job/{quote(job_id, safe=':')}#people", status_code=303)
+
     @app.post("/people/connections/clear")
     def people_clear():
         from . import people as _people
@@ -1433,7 +1443,10 @@ def make_app(settings, db: DB) -> FastAPI:
         lead = db.conn.execute("select * from leads where job_id = ?", (job_id,)).fetchone()
         docx = {slot: Path(p).with_suffix(".docx").name for slot, p in plan.get("files", {}).items()
                 if _servable(str(Path(p).with_suffix(".docx")))}
-        return page("job.html", nav="", job=job, report=report, approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
+        from . import people as _people
+        known = _people.known_at(db, job.get("company") or "", limit=50)
+        return page("job.html", nav="", job=job, report=report, known=known,
+                    find_links=[] if known else _people.search_links(job), approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
                     blocked=preflight.blocking(checks), letter=letter, lead=dict(lead) if lead else None,
                     answers=plan.get("answers", {}), docx=docx, running=rs, apply_link=_web_link(job.get("apply_url") or job.get("url") or ""),
                     notes=(n := _notes(plan)), notes_html=notesdoc.render(n), plan_text=json.dumps(shown, indent=1),

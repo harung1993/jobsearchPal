@@ -91,3 +91,24 @@ def test_connections_are_never_work_search_activity(db):
     before = (coach.contacts(db), stats.dua_weeks(db, date(2026, 12, 2)))
     people.replace_connections(db, people.parse_csv(EXPORT))
     assert (coach.contacts(db), stats.dua_weeks(db, date(2026, 12, 2))) == before
+
+
+def test_add_found_rules(db):
+    assert people.add_found(db, "", "Render") is None                          # no name
+    assert people.add_found(db, "Dana Wu", "Inc.") is None                    # no company
+    assert people.add_found(db, "Dana Wu", "Render", source="agent") is None  # the agent must say where it saw them
+    assert people.add_found(db, "Dana Wu", "Render", link="ftp://x", source="agent") is None
+    pid = people.add_found(db, "Dana  Wu", "Render", link="https://render.example/team", email="not an email", source="agent",
+                           why="Leads the data team (team page)")
+    assert pid
+    got = people.known_at(db, "Render Inc")[0]
+    assert got["name"] == "Dana Wu" and got["email"] == "" and got["source"] == "agent" and got["kind"] == "found"
+    people.add_found(db, "Jo Ray", "Render", email="jo@render.example")
+    assert people.known_at(db, "Render")[1]["email"] == "jo@render.example"
+
+
+def test_search_links_are_web_addresses_for_the_company():
+    links = people.search_links({"company": "Render Inc.", "title": "Analytics Engineer"})
+    assert all(u.startswith("https://") for _, u in links) and len(links) == 4
+    assert any("linkedin.com/search/results/people" in u and "Render" in u for _, u in links)
+    assert people.search_links({"company": ""}) == []
