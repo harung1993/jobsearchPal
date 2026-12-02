@@ -45,3 +45,14 @@ def test_check_never_types_or_waits(base_url, pdfs, tmp_path, no_typing):  # noq
 def test_check_still_sees_a_closed_posting(base_url, pdfs, tmp_path):  # noqa: F811
     r = fill({"url": f"{base_url}/gh-closed/", "ats": "greenhouse", "files": pdfs}, PROFILE, tmp_path, check_only=True)
     assert r.closed
+
+
+def test_check_catches_an_answer_the_form_has_no_option_for():
+    """A choice the form doesn't offer is an error in the check too, as _set_one would report it."""
+    combo = {"kind": "combobox", "options": ["United States", "Canada"]}
+    assert base._check_one(combo, "Mars") and base._check_one(combo, "United States") is None
+    assert base._check_one({"kind": "combobox", "options": []}, "Boston, MA") is None  # type-to-search: can't check ahead
+    sel = {"kind": "select", "options": ["Yes", "No"]}
+    assert base._check_one(sel, "Maybe") and base._check_one(sel, "yes") is None
+    boxes = {"kind": "checkbox", "options": [{"text": "dbt"}, {"text": "Snowflake"}]}
+    assert base._check_one(boxes, ["dbt", "Excel"]) and base._check_one(boxes, ["dbt"]) is None

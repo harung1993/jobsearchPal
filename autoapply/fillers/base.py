@@ -231,6 +231,22 @@ def _combobox_options(page: Page, f: dict) -> list[str]:
         return []
 
 
+def _check_one(f: dict, value) -> str | None:
+    """What _set_one would say about this answer, without touching the page (the morning run's check): an answer the
+    form has no option for is caught now, not when the person opens it. A type-to-search box with no options listed
+    can't be checked ahead and passes."""
+    kind = f["kind"]
+    texts = [o if isinstance(o, str) else o["text"] for o in f.get("options") or []]
+    if kind == "select" or (kind == "combobox" and texts):
+        if not _best_option(texts, str(value)):
+            return f"no option like {value!r}" if kind == "select" else f"no option like {value!r} in {texts[:8]}"
+    if kind in ("radio", "checkbox"):
+        for w in (value if isinstance(value, list) else [value]):
+            if _best_option(texts, str(w)) is None:
+                return f"no option like {w!r} in {texts}"
+    return None
+
+
 def _set_one(page: Page, f: dict, value, pace: Pace | None = None) -> str | None:
     """Fills a single field at the given pace (fillers/pace.py). Returns an error string, or None on success."""
     pace = pace or Pace.fast()
@@ -368,7 +384,9 @@ def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace
             # Consents and self-ID: filled from your own answers, and always listed for you to check.
             err = None
             try:
-                if not dry:
+                if dry:
+                    err = _check_one(f, value)
+                else:
                     pace.between()
                     err = _set_one(page, f, value, pace)
             except Exception as e:
@@ -383,7 +401,7 @@ def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace
             report.unanswered.append(info)
             continue
         try:
-            err = None
+            err = _check_one(f, value) if dry else None
             if not dry:
                 pace.between()
                 err = _set_one(page, f, value, pace)
