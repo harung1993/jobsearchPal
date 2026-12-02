@@ -475,6 +475,21 @@ def _sent_now(page: Page, a: ATS, start_url: str, text_before: bool) -> str:
     return ""
 
 
+def confirmation_shot(page) -> bytes | None:
+    """A full-page PNG of the site's confirmation page: the proof of sending in the DUA record, as the old headless
+    Submit saved. None if it can't be taken; a failure here must never stop the job being marked sent."""
+    if page is None:
+        return None
+    try:
+        try:
+            page.wait_for_load_state("load", timeout=5000)  # an address change can show before the thank-you is drawn
+        except Exception:
+            pass
+        return page.screenshot(full_page=True)
+    except Exception:
+        return None
+
+
 def watch_for_sent(page: Page, a: ATS, on_sent=None, poll_ms: int = 1000, max_s: float | None = None,
                    tick=None) -> str:
     """Watches the tab you're finishing in until you close it. Returns the confirmation it saw ("" if none).

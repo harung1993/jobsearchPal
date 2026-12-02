@@ -42,21 +42,6 @@ def box_from(settings) -> Box | None:
     return Box(str(f.get("host") or "127.0.0.1"), int(f.get("cdp_port") or 9222), int(f.get("vnc_port") or 5900))
 
 
-def _confirmation_shot(page) -> bytes | None:
-    """A full-page PNG of the site's confirmation page: the proof of sending in the DUA record, as the old headless
-    Submit saved. None if it can't be taken; a failure here must never stop the job being marked sent."""
-    if page is None:
-        return None
-    try:
-        try:
-            page.wait_for_load_state("load", timeout=5000)  # an address change can show before the thank-you is drawn
-        except Exception:
-            pass
-        return page.screenshot(full_page=True)
-    except Exception:
-        return None
-
-
 def cdp_url(box: Box) -> str:
     # Chromium refuses a Host header that is a name other than localhost, so a Docker service name goes in as its IP.
     return f"http://{socket.gethostbyname(box.host)}:{box.cdp_port}"
@@ -171,7 +156,7 @@ class Sessions:
 
     def _run(self, job_id, plan, profile, mark_sent, cmds: queue.Queue):
         from playwright.sync_api import sync_playwright
-        from .fillers.base import handoff
+        from .fillers.base import confirmation_shot, handoff
         sent_at = [0.0]
         page_ref = []
         ended = [""]
@@ -186,7 +171,7 @@ class Sessions:
             self._set(state="ready", unanswered=[u["label"] for u in report.unanswered], last_input=time.time())  # idle counts from here
 
         def on_sent(confirmation: str):
-            mark_sent(job_id, confirmation, _confirmation_shot(page_ref[0] if page_ref else None))
+            mark_sent(job_id, confirmation, confirmation_shot(page_ref[0] if page_ref else None))
             sent_at[0] = time.time()
             self._set(state="sent")
 
