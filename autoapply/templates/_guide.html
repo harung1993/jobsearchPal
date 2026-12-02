@@ -130,7 +130,8 @@ guide.ready.then(() => {
   // most five, the help stop always last.
   const all = TOURS[pageKey];
   if (!all) return;
-  const here = all.filter((s) => s.target === 'help' || document.querySelector(`[data-guide="${s.target}"]:not([hidden])`));
+  const visible = (t) => [...document.querySelectorAll(`[data-guide="${t}"]`)].some((n) => n.getClientRects().length > 0);
+  const here = all.filter((s) => s.target === 'help' || visible(s.target));
   const steps = here.length > 5 ? [...here.slice(0, 4), here[here.length - 1]] : here;
   addHelp(steps);
   // First visit: wait for the page's own entrance motion, then play once. A page dialog or another card open now

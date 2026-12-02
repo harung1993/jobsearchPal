@@ -244,3 +244,21 @@ def test_new_person_tour_starts_with_the_getting_started_list(live, browser):
     card = page.wait_for_selector(".pg-card", timeout=5000)
     assert "Getting started" in card.inner_text() or "get started" in card.inner_text()
     assert "of 4" in card.inner_text() or "of 3" in card.inner_text() or "of 5" in card.inner_text()
+
+
+def test_phone_today_tour_keeps_the_work_search_stop(live, browser):
+    live["db"].upsert_job({"id": "greenhouse:acme:9", "ats": "greenhouse", "company": "Acme", "title": "Analyst", "location": "Remote",
+                           "url": "https://boards.greenhouse.io/acme/9", "apply_url": "https://boards.greenhouse.io/acme/9", "description": "x"})
+    live["db"].conn.execute("update jobs set status='filled'")
+    live["db"].conn.commit()
+    guide.save(live["s"].data_dir, {"seen": {}})  # a new person whose first roles are ready
+    page = _page(live, browser, width=390, height=844, reduced=True)
+    page.goto(live["url"] + "/")
+    page.wait_for_selector(".pg-card")
+    seen = []
+    for _ in range(6):
+        seen.append(page.locator(".pg-title").inner_text())
+        if page.locator(".pg-next").inner_text() == "Done":
+            break
+        page.click(".pg-next")
+    assert "Your work-search log" in seen and seen[-1] == "Help is always here", seen
