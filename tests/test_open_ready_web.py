@@ -97,3 +97,13 @@ def test_open_is_held_while_something_must_be_fixed(tmp_path, monkeypatch):
     r = c.post("/job/manual:gh", data={"action": "open"}, follow_redirects=False)
     assert r.status_code == 303 and "/finish-here/" not in r.headers["location"]
     assert not fake.started
+
+
+def test_a_checked_form_says_answered_not_filled(tmp_path):
+    db, c, _ = _setup(tmp_path)
+    db.update("manual:gh", report_json={"checked_only": True, "filled": [{"label": "Name", "value": "Sam", "source": "profile"}],
+                                        "held": [], "unanswered": [], "errors": []}, screenshot=str(tmp_path / "blank.png"))
+    (tmp_path / "blank.png").write_bytes(b"\x89PNG")
+    html = c.get("/job/manual:gh").text
+    assert ">Answered <b>1</b>" in html and ">Filled <b>" not in html
+    assert 'id="shot"' not in html  # a picture of the empty form would look like the filled one

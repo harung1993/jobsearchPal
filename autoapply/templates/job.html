@@ -17,6 +17,7 @@
 {% if report.submitted %}<p class="notice" style="background:var(--good-soft)">Sent {{ job.submitted_at }}. That's one more door you knocked on. Confirmation: “{{ report.confirmation }}”</p>{% endif %}
 
 {% set kitmode = job.status in ('new', 'prepped') %}
+{% set shot_ok = job.screenshot and not report.checked_only %}{# a checked form: nothing typed yet, so no picture of it #}
 {# Finishing on your Mac (or in the server's browser) is offered on every filled form, not only after a captcha. #}
 {% set offer_finish = handoff or job.status == 'filled' %}
 {% set errors = report.errors|rejectattr('label', 'equalto', '(submit)')|list if job.status == 'submitted' else report.errors %}
@@ -42,7 +43,7 @@
   {% if report.held %}<a href="#check" class="chip warn">Check these <b>{{ report.held|length }}</b>{% if need_n %} · {{ need_n }} need you{% endif %}</a>{% endif %}
   {% if report.unanswered %}<a href="#unanswered" class="chip">Unanswered <b>{{ report.unanswered|length }}</b>{% set req = report.unanswered|selectattr('required')|list|length %}{% if req %} · {{ req }} required{% endif %}</a>{% endif %}
   {% if errors %}<a href="#problems" class="chip bad">Problems <b>{{ errors|length }}</b></a>{% endif %}
-  <a href="#answers" class="chip ok">Filled <b>{{ report.filled|length }}</b></a>
+  <a href="#answers" class="chip ok">{{ 'Answered' if report.checked_only else 'Filled' }} <b>{{ report.filled|length }}</b></a>
  </div>
  {% set open_ready = finish_box and finish_box.ok and offer_finish %}
  {% if job.status != 'submitted' and open_ready %}<div class="act">
@@ -180,11 +181,11 @@
 </div>
 <div>
  <section class="card side-tabs">
-  {% if not files and not notes and not job.screenshot %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>{% endif %}
-  {% if files or notes or job.screenshot %}<div class="ptabs" role="tablist">
+  {% if not files and not notes and not shot_ok %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>{% endif %}
+  {% if files or notes or shot_ok %}<div class="ptabs" role="tablist">
    {% for slot, name in files %}<button type="button" role="tab" data-p="doc-{{ loop.index }}" {% if loop.first %}aria-selected="true"{% endif %}>{{ 'Cover letter' if 'cover' in slot else ('Resume' if slot == 'resume' else slot|replace('_', ' ')|capitalize) }}</button>{% endfor %}
    {% if notes %}<button type="button" role="tab" data-p="notes" {% if not files %}aria-selected="true"{% endif %}>Notes</button>{% endif %}
-   {% if job.screenshot %}<button type="button" role="tab" data-p="shot" {% if not files and not notes %}aria-selected="true"{% endif %}>Form now</button>{% endif %}
+   {% if shot_ok %}<button type="button" role="tab" data-p="shot" {% if not files and not notes %}aria-selected="true"{% endif %}>Form now</button>{% endif %}
   </div>{% endif %}
   {% for slot, name in files %}<div class="pane" id="doc-{{ loop.index }}" {% if not loop.first %}hidden{% endif %}>
    <p style="margin:0 0 8px"><a href="/file/{{ slot }}/{{ job.id|urlencode }}" target="_blank">{{ name }}</a></p>
@@ -203,7 +204,7 @@
   {% if notes %}<div class="pane" id="notes" {% if files %}hidden{% endif %}>
    <p class="doc-acts"><a class="btn sm" href="/notes/{{ job.id|urlencode }}" target="_blank" rel="noopener">Open as a page</a></p>
    <article class="notes-doc">{{ notes_html|safe }}</article></div>{% endif %}
-  {% if job.screenshot %}<div class="pane" id="shot" {% if files or notes %}hidden{% endif %}><a href="/shot/{{ job.id|urlencode }}" target="_blank"><img class="shot" src="/shot/{{ job.id|urlencode }}" alt="Screenshot of the filled form"></a></div>{% endif %}
+  {% if shot_ok %}<div class="pane" id="shot" {% if files or notes %}hidden{% endif %}><a href="/shot/{{ job.id|urlencode }}" target="_blank"><img class="shot" src="/shot/{{ job.id|urlencode }}" alt="Screenshot of the filled form"></a></div>{% endif %}
  </section>
 </div>
 </div>
