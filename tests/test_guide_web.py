@@ -60,3 +60,10 @@ def test_targets_are_marked_on_today(env):
     html = c.get("/").text
     for target in ('data-guide="ready"', 'data-guide="coach"', 'data-guide="worksearch"'):
         assert target in html, target
+
+
+def test_first_today_visit_gives_the_tour_room(env):
+    s, db, c = env
+    assert 'id="plan-pop"' not in c.get("/").text  # the tour plays first; the planning question waits
+    guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02"}})
+    assert 'id="plan-pop"' in c.get("/").text

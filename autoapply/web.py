@@ -391,7 +391,8 @@ def make_app(settings, db: DB) -> FastAPI:
         popup_key = f"pal:plan-popup:{s['this_week_start'].isoformat()}"
         states = db.nudge_states()
         plan_popup = (not back and not wk_plan and popup_key not in states
-                      and f"pal:plan-skip:{s['this_week_start'].isoformat()}" not in states)
+                      and f"pal:plan-skip:{s['this_week_start'].isoformat()}" not in states
+                      and _today_tour_seen())  # first-run guidance (2026-12-02): the tour first, the question next visit
         if plan_popup:
             db.set_nudge(popup_key, "done")  # shown once; it goes, and the page stays in the nav
         from . import setup
@@ -420,6 +421,10 @@ def make_app(settings, db: DB) -> FastAPI:
             if m["scope"] != "week" or (cel and cel["key"] == m["key"]):
                 db.set_nudge(m["key"], "done")
         return resp
+
+    def _today_tour_seen() -> bool:
+        from . import setup
+        return "tour:today" in _guide.first_read(settings.data_dir, ready=setup.status(settings, os.environ)["ready"])["seen"]
 
     def _start(s: dict, today: date) -> dict | None:
         """Your week's one place to start: the board's next due step, then the weekly minimum as a checklist line."""
