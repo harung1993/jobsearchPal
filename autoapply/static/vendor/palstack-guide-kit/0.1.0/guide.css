@@ -54,6 +54,9 @@
   font-size: 16px;
   line-height: 1.5;
 }
+/* Never taller than the window: a long card scrolls inside (the arrow stays outside), and its buttons stay in view. */
+.pg-inner { max-height: calc(100vh - 56px); overflow: auto; padding: 5px; margin: -5px; }
+.pg-card .pg-foot { position: sticky; bottom: 0; padding-top: 10px; background: var(--pg-bg); }
 .pg-card:focus { outline: none; }
 .pg-card[data-reduced="false"] { animation: pg-in var(--pg-dur) var(--pg-ease); }
 @keyframes pg-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -64,7 +67,13 @@
   border-radius: 18px 18px 0 0;
   padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
 }
-.pg-card[data-place="sheet"] .pg-arrow, .pg-card[data-place="over"] .pg-arrow { display: none; }
+.pg-card[data-place="sheet-top"] {
+  left: 0; right: 0; top: 0; bottom: auto;
+  width: auto;
+  border-radius: 0 0 18px 18px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px 18px;
+}
+.pg-card[data-place="sheet"] .pg-arrow, .pg-card[data-place="sheet-top"] .pg-arrow, .pg-card[data-place="over"] .pg-arrow { display: none; }
 
 .pg-arrow { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
 .pg-card[data-place="below"] .pg-arrow { top: -9px; border-bottom-color: var(--pg-bg); border-top-width: 0; }

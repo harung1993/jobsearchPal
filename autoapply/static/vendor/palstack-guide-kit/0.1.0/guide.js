@@ -398,6 +398,14 @@ function findTarget(root, name) {
   return null;
 }
 
+function pinned(node) {
+  for (let n = node; n && n !== document.body; n = n.parentElement) {
+    const pos = getComputedStyle(n).position;
+    if (pos === 'fixed' || pos === 'sticky') return true;
+  }
+  return false;
+}
+
 function focusables(container) {
   return [...container.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
     .filter((n) => !n.disabled && n.offsetParent !== null);
@@ -450,8 +458,8 @@ async function runTour(guide, key, steps, { force = false } = {}) {
     const card = h('div', {
       class: 'pg-card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `${id}-t`, 'aria-describedby': `${id}-b`,
       'data-guide-piece': 'tour', 'data-reduced': String(guide.reduced), tabindex: '-1',
-    }, arrow, stepText, title, body,
-    h('div', { class: 'pg-foot' }, skipBtn, h('div', { class: 'pg-nav' }, backBtn, nextBtn)), live);
+    }, arrow, h('div', { class: 'pg-inner' }, stepText, title, body,
+      h('div', { class: 'pg-foot' }, skipBtn, h('div', { class: 'pg-nav' }, backBtn, nextBtn)), live));
     // A click on the dimmed page does nothing: only Skip, Esc or the last Done end a tour.
     dim.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
     layer.append(dim, spot, card);
@@ -528,14 +536,19 @@ async function runTour(guide, key, steps, { force = false } = {}) {
       spot.style.width = `${r.width + PAD * 2}px`;
       spot.style.height = `${r.height + PAD * 2}px`;
       if (vw < SHEET_BELOW) {
-        card.dataset.place = 'sheet';
         for (const p of ['top', 'left', 'width']) card.style.removeProperty(p);
-        // Keep the lit element clear of the sheet when there's room above it.
         const ch = card.offsetHeight;
-        if (r.bottom + PAD > vh - ch && r.top - PAD > 0) {
-          const by = Math.min(r.bottom + PAD - (vh - ch) + EDGE, r.top - PAD);
-          if (by > 1) { window.scrollBy(0, by); schedule(); }
+        let rr = r;
+        // Keep the lit element clear of the sheet: scroll it up when the page can still scroll and the element isn't
+        // pinned (a bottom tab bar never moves). Re-measure only if the page really moved, or this would loop.
+        if (rr.bottom + PAD > vh - ch && rr.top - PAD > 0 && !pinned(target)) {
+          const by = Math.min(rr.bottom + PAD - (vh - ch) + EDGE, rr.top - PAD);
+          const y0 = window.scrollY;
+          if (by > 1) window.scrollBy(0, by);
+          if (window.scrollY !== y0) { schedule(); rr = target.getBoundingClientRect(); }
         }
+        // Still under the sheet (pinned, or the end of the page): the sheet moves to the top of the screen.
+        card.dataset.place = rr.bottom + PAD > vh - ch && rr.top - PAD >= ch ? 'sheet-top' : 'sheet';
         return;
       }
       const cw = Math.min(380, vw - EDGE * 2);
