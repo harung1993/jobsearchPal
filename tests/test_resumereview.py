@@ -66,9 +66,15 @@ def test_dedupe_earlier_reviewer_keeps_it():
     assert resumereview.REVIEWERS.index("manager") < resumereview.REVIEWERS.index("bullets")
 
 
-def test_estimate_rounds_to_five_thousand():
-    assert resumereview.estimate({"a": "x" * 4000}) == 5000
-    assert resumereview.estimate({r: "x" * 40000 for r in resumereview.REVIEWERS}) == 45000
+def test_estimate_rounds_up_to_five_thousand():
+    assert resumereview.estimate({"a": "x" * 4000}) == 10000
+    assert resumereview.estimate({r: "x" * 40000 for r in resumereview.REVIEWERS}) == 75000
+
+
+def test_estimate_counts_what_each_call_adds():
+    # A live run on 2026-12-02 (a one-page resume, prompts about 6,000 characters each) used 34,993 tokens: Claude Code
+    # adds about 6,000 of its own to every call. The page must not promise a quarter of that.
+    assert resumereview.estimate({r: "x" * 2400 for r in resumereview.REVIEWERS}) >= 35000
 
 
 def test_available_needs_a_subscription_and_a_readable_file(env, monkeypatch):

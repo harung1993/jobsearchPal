@@ -25,7 +25,8 @@ from . import demo
 REVIEWERS = ("skim", "manager", "bullets", "story")
 NAMES = {"skim": "Recruiter skim", "manager": "Hiring manager", "bullets": "Every bullet", "story": "Your story"}
 PER_REVIEWER = 6
-OUTPUT_TOKENS = 1500
+OUTPUT_TOKENS = 2000    # a reviewer's reply; about 1,700 in a live run
+CALL_TOKENS = 6000      # what Claude Code adds to every call (its own instructions); measured 2026-12-02
 STALE = timedelta(minutes=25)   # longer than one reviewer's timeout (oneshot.TIMEOUT, 15 min), so a slow run is never freed early
 PROMPTS = Path(__file__).resolve().parent.parent / "prompts" / "resume"
 POSTING_CHARS = 1500
@@ -147,9 +148,10 @@ def prompts(text: str, roles: list[dict], interests: list[str], facts: dict | No
 
 
 def estimate(ps: dict[str, str]) -> int:
-    """Tokens a run would use: the prompts (about 4 characters a token) plus each reviewer's reply, to the nearest 5,000."""
-    n = sum(len(p) // 4 + OUTPUT_TOKENS for p in ps.values())
-    return max(5000, int(round(n / 5000.0)) * 5000)
+    """Tokens a run would use: the prompts (about 4 characters a token), each reviewer's reply and what the agent adds to
+    every call, rounded up to the next 5,000 so the warning never says less than a run uses."""
+    n = sum(len(p) // 4 + OUTPUT_TOKENS + CALL_TOKENS for p in ps.values())
+    return max(5000, -(-n // 5000) * 5000)
 
 
 # ---- what comes back ---------------------------------------------------------------------------------------------------
