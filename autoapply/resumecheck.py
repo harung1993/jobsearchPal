@@ -415,6 +415,8 @@ def run_free(db, settings, now) -> dict | None:
         findings += spelling(text, allowlist(settings.root, roles, _fine_words(db)))
         if (k := keywords(text, roles)):
             findings.append(k)
+        from . import resumewording
+        resumewording.prune(db, settings, text, digest)  # accepted lines still in the new resume carry over
     cur = db.conn.execute("insert into resume_check (file_sha, kind, made_at, findings, status) values (?, 'free', ?, ?, 'done')",
                           (digest, now.isoformat(timespec="seconds"), json.dumps(findings)))
     db.conn.commit()

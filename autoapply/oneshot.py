@@ -72,7 +72,10 @@ def _json(text: str, what: str):
 def about_you(root: Path) -> tuple[str, str]:
     """(CLAUDE.local.md + materials/context/*.md, voice.md): what the person wrote about themselves, trimmed."""
     parts, voice = [], ""
-    for p in [root / "CLAUDE.local.md", *sorted((root / "materials" / "context").glob("*.md"))]:
+    notes = sorted((root / "materials" / "context").glob("*.md"), key=lambda p: (p.name != "resume-wording.md", p.name))
+    # resume-wording.md (Resume check, 2026-12-01) goes first: the lines the person approved, never cut by the cap below
+    for p in [*notes[:1], root / "CLAUDE.local.md", *notes[1:]] if notes and notes[0].name == "resume-wording.md" else \
+            [root / "CLAUDE.local.md", *notes]:
         try:
             t = p.read_text()
         except OSError:
