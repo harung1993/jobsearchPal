@@ -49,8 +49,13 @@ def save(data_dir: Path, state: dict) -> None:
 def first_read(data_dir: Path, ready: bool, today: str | None = None) -> dict:
     """The state, seeding it once for an install that was set up before the guide existed: every tour counts as
     seen and the Getting started list is hidden, so updating doesn't replay everything. The "?" still replays."""
-    if (Path(data_dir) / FILE).exists() or not ready:
+    if (Path(data_dir) / FILE).exists():
         return load(data_dir)
+    if not ready:
+        # A new install: write the empty state now, so finishing setup later doesn't look like an old install.
+        state = kit.state(None)
+        save(data_dir, state)
+        return state
     state = kit.mark_all_seen(kit.state(None), KEYS, today or date.today().isoformat())
     state["checklist_hidden"] = True
     save(data_dir, state)

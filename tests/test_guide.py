@@ -30,7 +30,7 @@ def test_one_web_copy_and_it_matches_the_python_side():
 
 def test_fresh_install_starts_empty(tmp_path):
     st = guide.first_read(tmp_path, ready=False, today="2026-12-02")
-    assert st["seen"] == {} and not (tmp_path / "guide.json").exists()
+    assert st["seen"] == {} and (tmp_path / "guide.json").exists()  # marked as a new install
 
 
 def test_install_that_was_already_set_up_starts_seen(tmp_path):
@@ -123,3 +123,9 @@ def test_demo_reads_as_fresh_and_writes_nothing(env, monkeypatch):
     c = client(s, db, signed_in=False)
     assert c.get("/api/guide").json()["state"]["seen"] == {}
     assert not (s.data_dir / "guide.json").exists()
+
+
+def test_new_person_who_finishes_setup_still_gets_the_tours(tmp_path):
+    guide.first_read(tmp_path, ready=False, today="2026-12-02")  # first look, during the welcome steps
+    st = guide.first_read(tmp_path, ready=True, today="2026-12-02")  # setup done: still a new person
+    assert st["seen"] == {} and st["checklist_hidden"] is False
