@@ -115,6 +115,21 @@ Phrase bank (Coach checks in, 2026-12-01; `autoapply/evening.py`, `templates/tom
 
 Never in the coach's check-ins: "missed", "behind", "you didn't", "streak", "stay positive", "you are not alone" (from an app).
 
+Resume check (2026-12-01):
+
+| Moment | Line |
+|---|---|
+| Groups | "Fix first" / "Worth a look" / "Already right" (never a score, grade or percentage) |
+| Today card | "Your coach read your resume" / "{n} things to fix first. No AI used." |
+| Token warning | "This uses a lot of your AI plan" / "Run it" / "Not now" / "Don't ask again" |
+| Running | "Running: a few minutes. This page updates itself." |
+| A reviewer failed | "The {reviewer} reviewer didn't finish. Run it again later." |
+| Suggestion actions | "Copy" / "Use in tailoring" / "Stop using" / "Not for me"; a possible typo: "It's fine" |
+| Changed file | "Your resume changed since this review." |
+
+Never in the resume check: "score", "grade", "rejected by ATS", a share of resumes "thrown out", a fixed number of
+seconds; and never a gap, a short job, length or a missing figure as a fault.
+
 ## Motion
 
 The logo's sunrise grown into a horizon (`templates/_horizon.html`):

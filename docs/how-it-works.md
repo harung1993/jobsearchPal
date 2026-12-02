@@ -57,6 +57,14 @@ sends one push with counts only. No AI runs in the evening. The morning coach th
 (counts, and whether it was a rough day), and your claim's dates. Roles you picked for tomorrow go first in the
 morning's picks, inside the usual limit. More in [Dashboard](dashboard.md#coach-checks-in-today-page-and-the-evening-check-in).
 
+## Resume check
+
+An upload runs the free check in code (`autoapply/resumecheck.py`) and stores it per file. The advanced review
+(`autoapply/resumereview.py`, prompts in `prompts/resume/`) runs only from the Resume check page, as
+`autoapply resume-review --row N` in the background; a run older than 25 minutes is marked as stopped. Accepted lines
+go to `materials/context/resume-wording.md` (`autoapply/resumewording.py`), read first by tailoring. More in
+[Dashboard](dashboard.md#resume-check-more--resume-check).
+
 ## Where jobs come from
 
 - **Company job boards you watch** (Greenhouse, Lever, Ashby, Workable, SmartRecruiters) through

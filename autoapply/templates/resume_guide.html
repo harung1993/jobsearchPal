@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}What ATS and recruiters look for{% endblock %}
+{% block body %}
+{# Resume check guide (2026-12-01). Fixed copy from research/resume-review-ats-and-recruiters.md (monorepo). It never
+   repeats the figures in that doc's "myths not to repeat" list. #}
+<div class="ph"><div><h1>What ATS and recruiters look for</h1>
+ <div class="sub">What the software and the people reading your resume actually do, from vendor documents and studies.</div></div>
+ <a href="/resume/check" style="font-weight:600;align-self:flex-end">Back to your resume check</a></div>
+
+<div class="rg">
+<section class="card"><h2>What an applicant tracking system (ATS) does</h2>
+ <p>An ATS stores your application and turns your resume into text and fields (name, email, jobs, dates) so a recruiter can
+  search and sort. When it can't read part of your resume, that part is usually just missing or jumbled; the file is still
+  attached for a person to open.</p>
+ <p>The automatic "no" most people meet comes from <b>knockout questions</b> on the application form ("Are you authorised to
+  work in the US?", "Do you have a licence?"), not from the resume. Answer those carefully.</p>
+ <p>Some employers also use AI tools that rank or group applicants. Vendors describe them as helping recruiters sort, not
+  as rejecting people, but how each employer sets them up isn't public.</p></section>
+
+<section class="card"><h2>What stops software reading a resume</h2>
+ <p>These come from the ATS vendors' own help pages:</p>
+ <ul><li>A scanned resume or a picture of one (no text to read)</li>
+  <li>Tables, columns and text boxes, which get read in the wrong order</li>
+  <li>Your contact details only in the page header or footer</li>
+  <li>Headings spaced out letter by letter, or unusual section names</li>
+  <li>Pictures, photos and charts, which are skipped</li>
+  <li>Very large files (some systems refuse files over 2.5 MB)</li></ul>
+ <p>A plain Word file or a PDF saved from Word or Google Docs, one column, standard headings: that's all the vendors ask for.
+  You don't need a special "ATS template".</p></section>
+
+<section class="card"><h2>What recruiters look at first</h2>
+ <p>A first pass is quick. Recruiters look for your most recent titles, the employers, the dates and your education, and
+  for what job you want. Make those easy to find at the top.</p>
+ <p>Spelling mistakes cost interviews: in a study of real recruiters, a few errors lowered the chance of an interview more
+  than anything else that was changed. Clear writing with fewer errors helped people get hired in a large field
+  experiment.</p></section>
+
+<section class="card"><h2>What helps</h2>
+ <ul><li>Results, not duties: what changed because of your work, with your real numbers where you have them</li>
+  <li>The words the roles you want use, when they describe work you've really done</li>
+  <li>Newest job first, with dates on every role</li>
+  <li>Specific lines a reader can check, instead of general claims ("results-driven", "team player")</li></ul></section>
+
+<section class="card"><h2>Not worth worrying about</h2>
+ <ul><li><b>A gap in your work history.</b> Gaps are common, especially after a layoff. One line explaining it is optional.</li>
+  <li><b>Length.</b> There's no good evidence that one page always beats two; say what you have to say.</li>
+  <li><b>PDFs.</b> A PDF with real text is accepted everywhere we checked. Scans are the problem, not PDFs.</li></ul></section>
+
+<section class="card"><h2>Things people say that aren't true</h2>
+ <ul><li>"Most resumes are thrown out by software before anyone sees them." No study backs this up.</li>
+  <li>"The ATS rejects you if your keyword score is too low." That isn't how these systems work by default.</li>
+  <li>"Recruiters spend a fixed few seconds on each resume." It comes from one company's study of a first skim. The
+   lesson is only: make the top easy to read.</li>
+  <li>"Hide keywords in white text." The hidden words show up in the text a recruiter reads.</li></ul></section>
+</div>
+<style>.rg{display:grid;gap:14px;max-width:760px}.rg h2{margin:0 0 8px;font-size:19px}.rg p{margin:0 0 8px;color:var(--ink-2)}
+.rg ul{margin:0 0 8px;padding-left:18px;line-height:1.6;color:var(--ink-2)}</style>
+{% endblock %}
