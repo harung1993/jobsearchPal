@@ -1820,6 +1820,8 @@ def make_app(settings, db: DB) -> FastAPI:
             at_ = str(f.get("evening_at") or "")
             if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at_) and "17:00" <= at_ <= "23:30":
                 d["evening_at"] = at_
+        if "people_form" in f:  # Coach contacts (2026-12-02): the optional people search
+            d["people_search"] = bool(f.get("people_search"))
         if "coach_form" in f:
             d["coach"] = bool(f.get("coach"))
             for k in ("coach_model", "drafts_model"):
