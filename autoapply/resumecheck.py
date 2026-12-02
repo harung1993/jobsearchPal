@@ -203,6 +203,105 @@ def text_checks(text: str) -> list[dict]:
     return out
 
 
+# ---- words: possible typos and words from saved roles -------------------------------------------------------------
+
+WORD = re.compile(r"[A-Za-z][A-Za-z'-]*[A-Za-z]")
+GENERIC = set("""experience team work years year skills ability strong including role across help support business new
+also within using use well able must high level based help partner build building ensure working preferred required
+requirements responsibilities qualifications opportunity company benefits job position candidate apply salary range
+time full us you your our we who what will more other any all one two three plus etc may can such related relevant
+knowledge understanding excellent good great communication written verbal environment fast paced paced day days week
+equal employer status applicants without regard national origin race color religion sex gender disability veteran
+""".split())
+
+
+def _known_words(text: str) -> set[str]:
+    return {w.lower() for w in WORD.findall(text or "")}
+
+
+def allowlist(root: Path, roles: list[dict], dismissed: set[str]) -> set[str]:
+    """Words never called typos: the person's own notes, the saved postings, and words they said were fine."""
+    allow = {w.lower() for w in dismissed}
+    ctx = Path(root) / "materials" / "context"
+    if ctx.is_dir():
+        for p in ctx.glob("*.md"):
+            try:
+                allow |= _known_words(p.read_text())
+            except OSError:
+                pass
+    for r in roles:
+        allow |= _known_words(" ".join(str(r.get(k) or "") for k in ("title", "company", "description")))
+    return allow
+
+
+def spelling(text: str, allow: set[str]) -> list[dict]:
+    """Possible typos, at most 10. Only lower-case words of 5+ letters that the dictionary doesn't know AND that are one
+    letter away from a word it does know, so tools, names and jargon ("dbt", "Kubernetes", "onboarding") stay quiet."""
+    from spellchecker import SpellChecker
+    sc = SpellChecker(distance=1)
+    out, seen = [], set()
+    for w in WORD.findall(text or ""):
+        lw = w.lower()
+        if lw in seen or w != lw or len(lw) < 5 or "-" in lw or "'" in lw or lw in allow:
+            continue
+        seen.add(lw)
+        if lw in sc:
+            continue
+        fix = sc.correction(lw)
+        if not fix or fix == lw or lw.startswith(fix) or fix.startswith(lw):
+            continue
+        out.append(finding(f"typo:{lw}", "worth_a_look", f'Possible typo: "{lw}"',
+                           f'Did you mean "{fix}"? If the word is right, mark it fine and it won\'t come up again.', w))
+        if len(out) == 10:
+            break
+    return out
+
+
+def keywords(text: str, roles: list[dict]) -> dict | None:
+    """Words that show up in many of the person's saved roles and nowhere in their resume. A list, never a percentage."""
+    from .rank import _words
+    if len(roles) < 3:
+        return None
+    have = set(_words(text))
+    have |= {w.rstrip("s") for w in have}
+    counts: dict[str, int] = {}
+    for r in roles:
+        for w in set(_words(r.get("description") or "")):
+            counts[w] = counts.get(w, 0) + 1
+    n = len(roles)
+    miss = [(c, w) for w, c in counts.items()
+            if c >= 3 and c * 3 >= n and w not in GENERIC and w not in have and w.rstrip("s") not in have
+            and w.isalpha() and len(w) > 2]
+    if not miss:
+        return None
+    miss.sort(key=lambda x: (-x[0], x[1]))
+    listed = ", ".join(f"{w} (in {c} of your {n} saved roles)" for c, w in miss[:8])
+    return finding("keywords", "worth_a_look", "Words your saved roles use that your resume doesn't",
+                   f"{listed}. Only add a word if it describes work you've really done.")
+
+
+def saved_roles(db, today, limit: int = 30) -> list[dict]:
+    """Roles the person cared about: prepared, filled or submitted in the last 60 days, plus starred leads."""
+    from datetime import timedelta
+    from . import leads
+    since = (today - timedelta(days=60)).isoformat()
+    rows = [dict(r) for r in db.conn.execute(
+        "select id, title, company, description, coalesce(submitted_at, found_at) as at from jobs"
+        " where status in ('prepped', 'filled', 'submitted') and substr(coalesce(submitted_at, found_at), 1, 10) >= ?",
+        (since,))]
+    seen = {r["id"] for r in rows}
+    leads.ensure(db)
+    for r in db.conn.execute(
+            "select l.title, l.company, coalesce(j.description, l.description, '') as description, l.last_seen as at, l.job_id"
+            " from leads l left join jobs j on j.id = l.job_id where l.status = 'starred'"):
+        if r["job_id"] and r["job_id"] in seen:
+            continue
+        rows.append(dict(r))
+    rows.sort(key=lambda r: str(r.get("at") or ""), reverse=True)
+    return [{"title": r.get("title") or "", "company": r.get("company") or "", "description": r.get("description") or ""}
+            for r in rows[:limit]]
+
+
 def all_text(path: Path) -> str:
     """Body text plus headers, footers and text boxes (for "is the contact anywhere at all")."""
     text = read_text(path)
