@@ -29,9 +29,60 @@ window.jspGuide = guide;  // for the welcome steps' "Show me how" and the tests
 
 // What each page's first visit explains: two to five stops, plain words. Stops whose element isn't on the page are
 // skipped (a fresh install has no applications yet; the phone has no sidebar).
-const TOURS = {};
+const TOURS = {
+  today: [
+    { target: 'ready', title: 'Your roles for today', body: 'Each weekday morning jobsearchPal finds new roles and gets the best few ready. They wait here for you.' },
+    { target: 'review', title: 'Check one, then send it', body: 'Press Review to see the filled-in application. Nothing is ever sent until you press Submit yourself.' },
+    { target: 'coach', title: 'Your coach', body: 'Each morning your coach reads your whole search and says where to aim this week.' },
+    { target: 'worksearch', title: 'Your work-search log', body: "Every application is written down here for you, with proof, ready for your state's weekly log." },
+    { target: 'help', title: 'Help is always here', body: 'Press ? on a page to see its tour again.' },
+  ],
+  job: [
+    { target: 'decide', title: 'Read it, then decide', body: "When you've checked everything, tick the box and press Submit. You can also say you applied by hand, or that you're not applying." },
+    { target: 'checks', title: 'A last check before sending', body: 'jobsearchPal looks over the form for anything missing or wrong. Fix the red ones first.' },
+    { target: 'kit', title: 'Everything to apply by hand', body: 'Some sites need you to apply yourself. Your resume, cover letter and answers are here to copy.' },
+    { target: 'people', title: 'People who could help', body: 'If you know someone at this company, they show here. A short note to them can do more than another application.' },
+  ],
+  worksearch: [
+    { target: 'ws-week', title: 'This week at a glance', body: "How many job-search activities are logged this week, and how many your state asks for." },
+    { target: 'ws-tabs', title: 'Everything for your claim', body: "Your weekly log, claim days and deadlines, the people you talked to, and your state's rule: one tab each." },
+  ],
+  people: [
+    { target: 'people-import', title: 'People you already know', body: 'Add the connections file from LinkedIn and each role shows when you know someone there. The file stays on this computer.' },
+    { target: 'people-add', title: 'Write down who you talked to', body: 'A call or message about work counts as job-search activity. Add it here and it goes in your log.' },
+  ],
+  resume: [
+    { target: 'rc-fix', title: 'Fix these first', body: 'Things that stop hiring software reading your resume. Checked on this computer, with no AI.' },
+    { target: 'rc-look', title: 'Worth a look', body: "Things recruiters often skim past. Mark any that are fine as they are." },
+    { target: 'rc-advanced', title: 'A deeper read, if you want one', body: 'Four AI reviewers read your resume on your own subscription. You see the cost before it starts.' },
+  ],
+};
+
+// The "?" beside the page's heading replays the page's tour. Only pages with a tour get one.
+function addHelp(steps) {
+  const h1 = document.querySelector('main.main h1');
+  if (!h1 || document.querySelector('.guide-help')) return;
+  const row = document.createElement('div');
+  row.className = 'guide-hrow';
+  h1.before(row);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'guide-help';
+  btn.dataset.guide = 'help';
+  btn.setAttribute('aria-label', guide.strings.help);
+  btn.title = guide.strings.help;
+  btn.textContent = '?';
+  btn.addEventListener('click', () => guide.tour(`tour:${pageKey}`, steps, { force: true }));
+  row.append(h1, btn);
+}
 
 guide.ready.then(() => {
   guide.tips(document);
+  const steps = TOURS[pageKey];
+  if (!steps) return;
+  addHelp(steps);
+  // First visit: wait for the page's own entrance motion, then play once. A page dialog or another card open now
+  // means it waits for the next visit (never marked seen).
+  if (!guide.isSeen(`tour:${pageKey}`)) setTimeout(() => guide.tour(`tour:${pageKey}`, steps), guide.reduced ? 50 : 700);
 });
 </script>

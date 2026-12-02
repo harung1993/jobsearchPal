@@ -21,14 +21,14 @@
  <div class="grow"><b>{{ f.title }}</b>{% if f.body %}<p>{{ f.body }}</p>{% endif %}{% if f.where %}<q>{{ f.where }}</q>{% endif %}</div>
  {% if dismissable %}<form method="post" action="/resume/check/dismiss"><input type="hidden" name="id" value="{{ f.id }}"><button class="btn sm">It's fine</button></form>{% endif %}</div>{% endfor %}{% endmacro %}
 
-{% if g.fix_first %}<section class="card rc-sec" aria-labelledby="ff-h"><div class="rc-head"><h2 id="ff-h">Fix first</h2><span class="ink2">Free check, no AI</span></div>
+{% if g.fix_first %}<section class="card rc-sec" aria-labelledby="ff-h" data-guide="rc-fix"><div class="rc-head"><h2 id="ff-h">Fix first</h2><span class="ink2">Free check, no AI</span></div>
  {{ rows(g.fix_first, 'bad') }}
  <p class="ink2 rc-note">Your tailored resumes are already built in a plain one-column layout. This is about the file you send yourself.</p></section>{% endif %}
-{% if g.worth_a_look %}<section class="card rc-sec" aria-labelledby="wl-h"><div class="rc-head"><h2 id="wl-h">Worth a look</h2></div>
+{% if g.worth_a_look %}<section class="card rc-sec" aria-labelledby="wl-h" data-guide="rc-look"><div class="rc-head"><h2 id="wl-h">Worth a look</h2></div>
  {{ rows(g.worth_a_look, 'warn', True) }}</section>{% endif %}
 <details class="card rc-sec"><summary><h2 style="display:inline">Already right</h2> <span class="ink2">{{ g.right|length }}</span></summary>{{ rows(g.right, 'good') }}</details>
 
-<section class="card rc-adv" id="advanced" aria-labelledby="adv-h">
+<section class="card rc-adv" id="advanced" data-guide="rc-advanced" aria-labelledby="adv-h">
  <p class="rc-kicker">Advanced</p>
  <h2 id="adv-h">Four reviewers read it like people would</h2>
  {% set adv = r.adv %}

@@ -26,7 +26,7 @@
 <form method="post" action="/job/{{ job.id|urlencode }}">
 {% set pre_n = report.held|selectattr('prefilled')|list|length %}
 {% set need_n = report.held|rejectattr('value')|list|length %}
-<div class="bar" role="region" aria-label="Review and decide">
+<div class="bar" role="region" aria-label="Review and decide" data-guide="decide">
  {% if kitmode %}<div class="chips">{% if command_ran and job.status != 'submitted' %}<span class="chip ok" title="autoapply-finish filled this form in Chrome on your laptop">Filled with the command</span>{% endif %}<span class="chip {{ 'ok' if job.status == 'prepped' else '' }}">{{ 'Prepped: apply by hand' if job.status == 'prepped' else 'Not prepared yet' }}</span></div>
  <div class="act">
   {% if not running %}{% if job.status == 'new' %}<button class="btn" form="prep-form" title="Resume, cover letter and answers. You apply by hand. Uses credits.">Prep only</button>{% endif %}
@@ -103,7 +103,7 @@
 
 {% if job.description %}<section class="card jd-card"><details><summary><b>The job description</b> <span class="jd-peek">{{ job.description|striptags|truncate(140, true, '…') }}</span>
  <span class="muted jd-n">{{ job.description.split()|length }} words</span></summary><div class="jd">{{ job.description }}</div></details></section>{% endif %}
-{% if job.company %}<section class="card mt" id="people" aria-labelledby="people-h">
+{% if job.company %}<section class="card mt" id="people" aria-labelledby="people-h" data-guide="people">
  {% if known %}<h2 id="people-h">You know {{ known|length }} {{ 'person' if known|length == 1 else 'people' }} at {{ job.company }}</h2>
  <p class="ink2" style="margin:0 0 10px">Someone inside can tell you about the team, or pass your name on. A short, specific note works best.</p>
  <ul class="feed" style="margin:0">{% for p in known %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
@@ -128,7 +128,7 @@
 </section>{% endif %}
 <div class="grid g2 mt">
 <div>
- {% if job.status == 'prepped' %}<section class="card kit" id="kit"><h2>Your kit</h2>
+ {% if job.status == 'prepped' %}<section class="card kit" id="kit" data-guide="kit"><h2>Your kit</h2>
   <p class="ink2" style="margin-top:0">Everything to apply by hand. Download the files, copy each answer into the form, then press <b>I applied by hand</b>.{% if 'apply by hand' in notes|lower %} This site needs an account, so it wasn't filled for you.{% endif %}</p>
   {% if apply_link %}<p><a class="btn primary" href="{{ apply_link }}" target="_blank" rel="noopener">Apply on the company's site</a></p>{% endif %}
   {% if files %}<p class="files">{% for slot, name in files %}<a class="btn" href="/file/{{ slot }}/{{ job.id|urlencode }}" download="{{ name }}">{{ name }}</a>{% if docx.get(slot) %} <a class="btn ghost sm" href="/file/{{ slot }}/{{ job.id|urlencode }}?kind=docx" download="{{ docx[slot] }}">Word</a>{% endif %} {% endfor %}</p>{% endif %}
@@ -136,7 +136,7 @@
    <td><button type="button" class="btn sm" onclick="copyText(this,this.dataset.v)" data-v="{{ a }}">Copy</button></td></tr>{% endfor %}</table>
   {% else %}<p class="muted">No answers were written for this one. The notes have the pay ask and screen prep.</p>{% endif %}
  </section>{% endif %}
- {% if checks and not kitmode %}{% set bad = checks|rejectattr('ok')|list %}<section class="card pre {{ 'stop' if blocked else ('warn' if bad else 'go') }}" id="preflight">
+ {% if checks and not kitmode %}{% set bad = checks|rejectattr('ok')|list %}<section class="card pre {{ 'stop' if blocked else ('warn' if bad else 'go') }}" id="preflight" data-guide="checks">
   <h2>{% if blocked %}Fix before you submit{% elif bad %}Ready to submit, with {{ bad|length }} warning{{ '' if bad|length == 1 else 's' }}{% else %}Everything checks out{% endif %}
    <span class="count">{{ checks|selectattr('ok')|list|length }} of {{ checks|length }} pass</span></h2>
   {% if bad %}<ul class="checks">{% for c in bad %}<li class="{{ 'fail' if c.hard else 'warnc' }}"><b>{{ c.group }}:</b> {{ c.name }}{% if c.detail %} <span class="ink2">· {{ c.detail }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}

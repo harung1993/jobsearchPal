@@ -1,0 +1,137 @@
+"""The guide in a real browser (2026-12-02): first-visit tours, the "?" that replays them, phone and reduced motion."""
+import json
+import socket
+import threading
+import time
+
+import pytest
+
+from autoapply import auth, guide
+from autoapply.config import Settings
+from autoapply.db import DB
+from autoapply.web import make_app
+
+pw = pytest.importorskip("playwright.sync_api")
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture
+def live(tmp_path):
+    import uvicorn
+    (tmp_path / "data").mkdir()
+    db = DB(tmp_path / "data" / "autoapply.db")
+    s = Settings(root=tmp_path, profile={"first_name": "Alex"}, raw={"data_dir": str(tmp_path / "data")})
+    auth.save(s.data_dir, "me@example.org", "correct horse battery")
+    port = _free_port()
+    server = uvicorn.Server(uvicorn.Config(make_app(s, db), host="127.0.0.1", port=port, log_level="warning"))
+    t = threading.Thread(target=server.run, daemon=True)
+    t.start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    yield {"url": f"http://127.0.0.1:{port}", "s": s, "db": db}
+    server.should_exit = True
+    t.join(5)
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with pw.sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+def _page(live, browser, width=1280, height=900, reduced=False):
+    ctx = browser.new_context(viewport={"width": width, "height": height},
+                              reduced_motion="reduce" if reduced else "no-preference")
+    ctx.add_cookies([{"name": auth.COOKIE, "value": auth.make_cookie(auth.load(live["s"].data_dir)),
+                      "url": live["url"]}])
+    page = ctx.new_page()
+    page.errors = []
+    page.on("pageerror", lambda e: page.errors.append(str(e)))
+    return page
+
+
+def _saved(live):
+    p = live["s"].data_dir / guide.FILE
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def test_today_tour_plays_once_and_help_replays_it(live, browser):
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    card = page.wait_for_selector(".pg-card[role=dialog]", timeout=5000)
+    assert "Step 1 of" in card.inner_text()
+    assert "Your roles for today" in card.inner_text()
+    page.click(".pg-skip")
+    page.wait_for_function("!document.querySelector('.pg-card')")
+    for _ in range(40):
+        if "tour:today" in _saved(live).get("seen", {}):
+            break
+        time.sleep(0.05)
+    assert "tour:today" in _saved(live)["seen"]
+    page.reload()
+    page.wait_for_timeout(1500)
+    assert page.locator(".pg-card").count() == 0
+    if page.locator("#plan-pop[open]").count():  # the planning question comes on the visit after the tour
+        page.click("#plan-pop button:has-text('Not now')")
+    help_btn = page.locator(".guide-help")
+    assert help_btn.get_attribute("aria-label") == "Help for this page"
+    help_btn.click()
+    assert "Step 1 of" in page.wait_for_selector(".pg-card").inner_text()
+    assert not page.errors
+
+
+def test_last_stop_points_at_the_help_button(live, browser):
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    page.wait_for_selector(".pg-card")
+    for _ in range(6):
+        if page.locator(".pg-next").inner_text() == "Done":
+            break
+        page.click(".pg-next")
+    assert "Help is always here" in page.locator(".pg-card").inner_text()
+    page.click(".pg-next")
+    page.wait_for_function("!document.querySelector('.pg-card')")
+
+
+def test_seen_tour_does_not_play(live, browser):
+    guide.save(live["s"].data_dir, {"seen": {"tour:today": "2026-12-01"}})
+    page = _page(live, browser)
+    page.goto(live["url"] + "/")
+    page.wait_for_timeout(1500)
+    assert page.locator(".pg-card").count() == 0
+
+
+def test_phone_shows_the_card_at_the_bottom(live, browser):
+    page = _page(live, browser, width=390, height=844, reduced=True)
+    page.goto(live["url"] + "/")
+    page.wait_for_selector(".pg-card")
+    assert page.locator(".pg-card").get_attribute("data-place") == "sheet"
+    assert page.locator(".pg-card").get_attribute("data-reduced") == "true"
+    assert not page.errors
+
+
+@pytest.mark.parametrize("url, words", [("/dua", "This week at a glance"), ("/dua?tab=people", "People you already know")])
+def test_work_search_pages_have_their_own_tour(live, browser, url, words):
+    guide.save(live["s"].data_dir, {"seen": {"tour:today": "2026-12-01"}})
+    page = _page(live, browser)
+    page.goto(live["url"] + url)
+    assert words in page.wait_for_selector(".pg-card", timeout=5000).inner_text()
+
+
+def test_job_page_tour(live, browser):
+    live["db"].upsert_job({"id": "greenhouse:acme:1", "ats": "greenhouse", "company": "Acme", "title": "Analyst",
+                           "location": "Remote", "url": "https://boards.greenhouse.io/acme/1",
+                           "apply_url": "https://boards.greenhouse.io/acme/1", "description": "Data work."})
+    page = _page(live, browser)
+    page.goto(live["url"] + "/job/greenhouse:acme:1")
+    assert "Step 1 of" in page.wait_for_selector(".pg-card", timeout=5000).inner_text()
+    assert not page.errors
