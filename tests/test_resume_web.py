@@ -1,9 +1,9 @@
 """Resume check pages: /resume/check, the advanced review buttons, the guide, links and the Today card (2026-12-01)."""
 import io
 import json
-import re
 import shutil
 from datetime import datetime
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -12,6 +12,29 @@ from docx import Document
 from autoapply import config, resumecheck, resumereview, resumewording
 from autoapply.db import DB
 from web_client import client
+
+
+class _Text(HTMLParser):
+    """The page's visible text: no tags, attributes, styles or scripts."""
+    def __init__(self):
+        super().__init__()
+        self.out, self.skip = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        self.skip += tag in ("style", "script")
+
+    def handle_endtag(self, tag):
+        self.skip -= tag in ("style", "script") and self.skip > 0
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(data)
+
+
+def _visible_text(html: str) -> str:
+    p = _Text()
+    p.feed(html)
+    return " ".join(p.out)
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -71,7 +94,7 @@ def test_page_groups_counts_and_no_score(fresh):
     html = c.get("/resume/check").text
     assert "Fix first" in html and "Worth a look" in html and "Already right" in html
     assert "spaced out letter by letter" in html and 'Possible typo: &#34;stakehodler&#34;' in html
-    assert "%" not in re.sub(r"<style.*?</style>|<script.*?</script>|style=\"[^\"]*\"", "", html, flags=re.S | re.I)
+    assert "%" not in _visible_text(html)
     assert "score" not in html.lower()
     assert "/resume/guide" in html
 
