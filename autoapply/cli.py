@@ -177,6 +177,8 @@ def main(argv=None):
     a = sub.add_parser("build-docs"); a.add_argument("spec", help="docs.json, its folder, or an application slug")
     a = sub.add_parser("fill"); a.add_argument("plan"); a.add_argument("--job")
     a.add_argument("--prep-only", action="store_true", help="save the plan (files and answers) without filling the form")
+    a.add_argument("--check", action="store_true", help="read the form and work out every answer, type nothing: the person "
+                   "fills it when they open it (Open it ready to send)")
     a = sub.add_parser("refill"); a.add_argument("job_id")
     a = sub.add_parser("brief"); a.add_argument("--send", action="store_true")
     a = sub.add_parser("skills"); a.add_argument("action", choices=["tag", "build", "show"]); a.add_argument("--limit", type=int)
@@ -734,8 +736,9 @@ def main(argv=None):
             db.conn.commit()
             _out({"prepped": args.job, "files": sorted(plan.get("files", {})), "answers": len(plan.get("answers", {}))})
             return
-        report = fill(plan, s.profile, s.data_dir / "screenshots", headless)
-        db.log_run("fill", not report.errors, f"{plan.get('url', '')[:80]}: {len(report.filled)} filled, {len(report.errors)} errors")
+        report = fill(plan, s.profile, s.data_dir / "screenshots", headless, check_only=args.check)
+        db.log_run("fill", not report.errors, f"{'check ' if args.check else ''}{plan.get('url', '')[:80]}: "
+                   f"{len(report.filled)} {'answered' if args.check else 'filled'}, {len(report.errors)} errors")
         out = report.as_dict()
         if args.job:
             db.update(args.job, status="filled", plan_json=plan, report_json=out,
@@ -753,7 +756,9 @@ def main(argv=None):
         if not plan.get("url"):
             sys.exit(f"no plan to refill for {args.job_id}")
         plan["approved_by_user"] = False
-        report = fill(plan, s.profile, s.data_dir / "screenshots", headless)
+        # A form that was only checked stays only checked: the person fills it when they open it.
+        check = bool(json.loads(job["report_json"] or "{}").get("checked_only"))
+        report = fill(plan, s.profile, s.data_dir / "screenshots", headless, check_only=check)
         db.log_run("fill", not report.errors, f"refill {args.job_id}: {len(report.filled)} filled, {len(report.errors)} errors")
         db.update(args.job_id, status="filled", plan_json=plan, report_json=report.as_dict(), screenshot=report.screenshot,
                   error=report.closed_error)

@@ -83,6 +83,7 @@ class Report:
     confirmation: str = ""
     closed: bool = False           # the company took the posting down: nothing was filled or sent
     verification: bool = False     # the site showed a bot check (captcha frame) after filling or at Submit (fillers/pace.py)
+    checked_only: bool = False     # read and worked out, nothing typed: the real fill happens when the person opens it
 
     @property
     def blocking(self) -> list:
@@ -339,9 +340,12 @@ def _closed(page: Page, a: ATS, status: int, report: Report) -> bool:
     return bool(reason)
 
 
-def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace | None = None):
-    pace = pace or current_pace()
-    pace.read()
+def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace | None = None, dry: bool = False):
+    """Fill every field it can answer. dry: work out every answer and report it the same way, but type nothing and
+    don't wait between fields (the morning run's check, 2026-12-02)."""
+    pace = None if dry else (pace or current_pace())
+    if pace:
+        pace.read()
     fields = page.evaluate(SCAN_JS)
     # Upload the resume first: Lever and Ashby parse it and prefill fields we'd overwrite anyway.
     fields.sort(key=lambda f: 0 if f["kind"] == "file" else 1)
@@ -364,8 +368,9 @@ def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace
             # Consents and self-ID: filled from your own answers, and always listed for you to check.
             err = None
             try:
-                pace.between()
-                err = _set_one(page, f, value, pace)
+                if not dry:
+                    pace.between()
+                    err = _set_one(page, f, value, pace)
             except Exception as e:
                 err = str(e).splitlines()[0]
             report.held.append({**info, "value": "" if err else str(value), "prefilled": source == "standing" and not err})
@@ -378,8 +383,10 @@ def _fill_page(page: Page, plan: dict, profile: dict, report: Report, pace: Pace
             report.unanswered.append(info)
             continue
         try:
-            pace.between()
-            err = _set_one(page, f, value, pace)
+            err = None
+            if not dry:
+                pace.between()
+                err = _set_one(page, f, value, pace)
         except Exception as e:
             err = str(e).splitlines()[0]
         if err:
@@ -409,10 +416,12 @@ def scan(url: str, ats: str | None = None, headless: bool = True) -> list[dict]:
             for f in fields]
 
 
-def fill(plan: dict, profile: dict, shot_dir: Path, headless: bool = True, _submit: bool = False) -> Report:
+def fill(plan: dict, profile: dict, shot_dir: Path, headless: bool = True, _submit: bool = False,
+         check_only: bool = False) -> Report:
+    """Fill the form (or, check_only, read it and work out every answer without typing) and report what happened."""
     a = detect(plan["url"], plan.get("ats"))
     url = a.form_url(plan["url"])
-    report = Report(url=url)
+    report = Report(url=url, checked_only=check_only)
     shot_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     with sync_playwright() as p:
@@ -422,9 +431,9 @@ def fill(plan: dict, profile: dict, shot_dir: Path, headless: bool = True, _subm
             page.screenshot(path=report.screenshot, full_page=True)
             browser.close()
             return report
-        _fill_page(page, plan, profile, report)
+        _fill_page(page, plan, profile, report, dry=check_only)
         report.verification = _verification(page)
-        report.screenshot = str(shot_dir / f"{a.name}-{stamp}-filled.png")
+        report.screenshot = str(shot_dir / f"{a.name}-{stamp}-{'checked' if check_only else 'filled'}.png")
         page.screenshot(path=report.screenshot, full_page=True)
         if _submit:
             _do_submit(page, a, report, shot_dir, stamp)
