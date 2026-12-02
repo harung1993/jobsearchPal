@@ -331,7 +331,7 @@ def make_app(settings, db: DB) -> FastAPI:
                                                           log_week=log_week(), palstack_report=bool(palstack_cfg),
                                                           ws_claiming=(settings.raw.get("work_search") or {}).get("claiming", True) is not False,
                                                           app_version=_app_version(), guide_kit=_guide.KIT_VERSION, guide_art=_guide.ART_VERSION,
-                                                          guide_page=_guide_page(name, ctx), **ctx))
+                                                          guide_page=_guide_page(name, ctx), guide_sheets=name == "welcome.html", **ctx))
 
     def _guide_page(name: str, ctx: dict) -> str:
         """Which page's guide (tour, tips) this is: first-run guidance, 2026-12-02."""
