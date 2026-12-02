@@ -9,6 +9,11 @@ from playwright.sync_api import sync_playwright
 repo = Path(__file__).resolve().parents[1]
 demo = Path(tempfile.mkdtemp(prefix="upal-demo-"))
 subprocess.run([sys.executable, str(repo / "scripts" / "demo-data.py"), str(demo)], check=True, cwd=repo)
+# The README pictures show an install in use: every tour already seen (first-run guidance, 2026-12-02). The two guide
+# pictures at the end clear that for themselves. The public demo has no guide.json, so its visitors get the tours.
+sys.path.insert(0, str(repo))
+from autoapply import guide as _guide  # noqa: E402
+_guide.save(demo / "data", _guide.kit.mark_all_seen({}, _guide.KEYS, "2026-12-02") | {"checklist_hidden": True})
 env = {**os.environ, "PYTHONPATH": str(repo), "GMAIL_USER": "demo@example.org", "GMAIL_APP_PASSWORD": "demo"}
 env.pop("AUTOAPPLY_TOKEN", None)
 srv = subprocess.Popen([sys.executable, "-m", "autoapply.cli", "serve"], cwd=demo, env=env,
@@ -52,6 +57,23 @@ try:
             pg.goto(base + path)
             pg.wait_for_timeout(700)
             pg.screenshot(path=str(repo / "docs" / name), full_page=full)
+            c.close()
+            print("docs/" + name)
+        # The guide itself: the Today tour as a first visit sees it, and one "Show me how" sheet.
+        _guide.save(demo / "data", _guide.kit.mark_all_seen({}, [k for k in _guide.KEYS if k != "tour:today"], "2026-12-02"))
+        for name, path, w, h, click, wait in [("tour.png", "/", 1440, 900, None, ".pg-card"),
+                                              ("show-me-how.png", "/welcome?step=5", 1440, 900, "[data-guide-how=gmail]", ".pg-sheet")]:
+            c = b.new_context(viewport={"width": w, "height": h}, color_scheme="light")
+            c.add_cookies(cookies)
+            pg = c.new_page()
+            pg.goto(base + path)
+            if pg.locator("#plan-pop[open]").count():
+                pg.click("#plan-pop button:has-text('Not now')")
+            if click:
+                pg.click(click)
+            pg.wait_for_selector(wait)
+            pg.wait_for_timeout(700)
+            pg.screenshot(path=str(repo / "docs" / name))
             c.close()
             print("docs/" + name)
         b.close()
