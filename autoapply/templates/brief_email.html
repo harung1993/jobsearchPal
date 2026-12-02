@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+<title>{{ subject }}</title>
+{# The morning brief as a note from your coach (2026-12-02, Harun picked design B). Inline styles for every mail app
+   (Gmail, Outlook, Apple Mail); one table for Outlook's layout; dark mode where the app supports it. Words follow
+   VOICE.md: good news first, praise from the record, counts that go up, one main button. #}
+<style>
+ @media (prefers-color-scheme: dark) {
+  .bg { background:#0d1513 !important; }
+  .sheet { background:#14201d !important; }
+  .ink, .ink a { color:#e9f1ee !important; }
+  .ink2 { color:#b9c9c3 !important; }
+  .line { border-color:#24332f !important; }
+  .soft { background:#1b2925 !important; }
+  .mark { color:#8fdcd2 !important; }
+  .link { color:#8fdcd2 !important; }
+ }
+ @media (max-width: 480px) { .pad { padding-left:18px !important; padding-right:18px !important; } }
+</style></head>
+<body class="bg" style="margin:0;padding:0;background:#f5f2ec;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{{ preview }}</div>
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f2ec" style="background:#f5f2ec;">
+<tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" class="sheet" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff"
+ style="max-width:600px;background:#ffffff;border-top:5px solid #0f6e66;border-radius:4px;">
+<tr><td class="pad ink" style="padding:26px 30px 8px;font:16px/1.6 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1d2420;">
+
+ {% if signin %}
+ <p class="soft ink" style="margin:0 0 18px;padding:12px 14px;background:#fdf1e6;border-radius:8px;font-size:15px;">
+  <b>First, one thing that needs you:</b> {{ signin }}</p>
+ {% endif %}
+
+ <p class="mark" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0f6e66;">jobsearchPal · {{ dateline }}</p>
+ <h1 class="ink" style="margin:12px 0 8px;font-size:23px;line-height:1.3;color:#1d2420;">{{ greeting }}</h1>
+ {% for line in note %}<p class="ink" style="margin:0 0 12px;color:#333a35;">{{ line }}</p>{% endfor %}
+ <p class="ink" style="margin:0 0 12px;color:#333a35;">{{ effort }}</p>
+ {% for label, line in plan_lines %}<p class="ink2" style="margin:0 0 8px;font-size:15px;color:#474d46;"><b>{{ label }}</b> {{ line }}</p>{% endfor %}
+
+ {# A "bulletproof" button: its colour sits on a table cell, which every mail app (and spam filter) reads. #}
+ <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 22px;"><tr>
+  <td bgcolor="#0f6e66" style="background:#0f6e66;border-radius:10px;"><a data-role="primary" href="{{ main_url }}"
+   style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:12px 22px;border-radius:10px;">{{ main_label }}</a></td>
+ </tr></table>
+
+ {% macro rule() %}<div class="line" style="border-top:1px solid #ece7de;margin:18px 0;"></div>{% endmacro %}
+ {% macro head(text) %}<p class="ink" style="margin:0 0 10px;font-weight:800;font-size:16px;color:#1d2420;">{{ text }}</p>{% endmacro %}
+ {% macro item(title, small) %}<p class="ink" style="margin:0 0 12px;color:#1d2420;">{{ title }}<br><span class="ink2" style="font-size:14px;color:#686c64;">{{ small }}</span></p>{% endmacro %}
+
+ {% if ready %}{{ rule() }}{{ head("Ready for you") }}
+ {% for j in ready %}<p class="ink" style="margin:0 0 12px;color:#1d2420;"><b>{{ j.company }}</b> · {{ j.title }}{% if j.pay %} · {{ j.pay }}{% endif %}<br>
+  <span class="ink2" style="font-size:14px;color:#686c64;">{{ j.how }} ·
+  <a class="link" href="{{ j.url }}" style="color:#0f6e66;font-weight:600;">{{ j.link_label }}</a>{% if j.command %} · on your Mac: <code>{{ j.command }}</code>{% endif %}</span></p>{% endfor %}
+ {% endif %}
+
+ {% if interviews %}{{ rule() }}{{ head("Interviews") }}
+ {% for r in interviews %}<p class="ink" style="margin:0 0 12px;color:#1d2420;"><b>{{ r.company }}</b> · {{ r.title }}<br>
+  <span class="ink2" style="font-size:14px;color:#686c64;">{% if r.url %}<a class="link" href="{{ r.url }}" style="color:#0f6e66;font-weight:600;">Your prep pack</a>{% else %}{{ r.state }}{% endif %}</span></p>{% endfor %}
+ {% endif %}
+
+ {% if todo %}{{ rule() }}{{ head("Worth doing today") }}
+ {% for n in todo[:3] %}{{ item(n.title ~ " · " ~ n.about, n.why) }}{% endfor %}
+ {% if todo|length > 3 %}<p class="ink2" style="margin:0 0 12px;font-size:14px;color:#686c64;">and {{ todo|length - 3 }} more · <a class="link" href="{{ base }}/#todo" style="color:#0f6e66;">see them all</a></p>{% endif %}
+ {% endif %}
+
+ {% if news %}{{ rule() }}{{ head("New replies") }}
+ {% for e in news %}{{ item(e.label ~ " · " ~ e.sender, e.subject) }}{% endfor %}
+ {% if closed_note %}<p class="ink2" style="margin:0 0 12px;font-size:14px;color:#686c64;">The closed ones need nothing from you. Most applications end this way, even good ones.</p>{% endif %}
+ {% endif %}
+
+ {{ rule() }}
+ <p class="ink2" style="margin:0 0 12px;font-size:14px;color:#686c64;">{{ totals }}{% if base %} · <a class="link" href="{{ base }}/" style="color:#0f6e66;">everything on the dashboard</a>{% endif %}</p>
+ {% if market %}<p class="ink2" style="margin:0 0 12px;font-size:14px;color:#686c64;">{{ market.text }} <span>({{ market.source }}, checked {{ market.checked }})</span></p>{% endif %}
+ {% if stale %}<p class="ink2" style="margin:0 0 12px;font-size:14px;color:#686c64;">Worth a look: {{ stale }}</p>{% endif %}
+
+</td></tr>
+<tr><td class="pad ink2" style="padding:6px 30px 24px;font:12px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#62665f;">
+ jobsearchPal, part of <a href='https://palstack.io' style="color:#62665f;">palStack.io</a>: privacy-first tools that run on your own computer.
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>

@@ -85,7 +85,8 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
     from . import coachday
     cday = coachday.today(db, (today or date.today()))
     cnote = (cday or {}).get("note") or []
-    t = ([f"FIX FIRST: {signin}", ""] if signin else []) + [g["title"], *(cnote or [g["line"]]), ""]
+    effort = _effort(db, s, left if s["dua_floor"] else 0)
+    t = ([f"FIX FIRST: {signin}", ""] if signin else []) + [g["title"], *(cnote or [g["line"]]), effort, ""]
     if market:
         t += [f"{market['text']} ({market['source']}, checked {market['checked']})", ""]
     from . import coach
@@ -133,56 +134,62 @@ def compose(db: DB, review_url: str = "", today: date | None = None, label: str 
     t += ["", "--", FOOTER_TEXT]
     text = "\n".join(t)
 
-    def li(items):
-        return "".join(f"<li>{i}</li>" for i in items)
-    h = ([f"<p style='font-size:15px;background:#fde8e6;color:#7a1d14;padding:8px 12px;border-radius:8px'>"
-          f"<b>Fix first:</b> {escape(signin)}</p>"] if signin else [])
-    h += [f"<p style='font-size:18px;margin:0 0 4px'><b>{escape(g['title'])}</b></p>"
-         + "".join(f"<p style='font-size:15px;margin:0 0 6px'>{escape(x)}</p>" for x in (cnote or [g['line']])) + "<div style='height:6px'></div>"]
-    if market:
-        h.append(f"<p style='font-size:14px;background:#fcefd2;padding:8px 12px;border-radius:8px'>{escape(market['text'])}<br>"
-                 f"<span style='color:#666'>{escape(market['source'])}, checked {escape(market['checked'])}</span></p>")
-    if my_plan:
-        h.append(f"<p style='font-size:15px;margin:0 0 6px'><b>Your plan this week:</b> {escape(my_plan)}</p>")
-    if lb_line:
-        h.append(f"<p style='font-size:15px;margin:0 0 6px'><b>Last week:</b> {escape(goals.summary(lb['did']))}. "
-                 f"<a href='{escape(base)}/plan'>Plan this week</a></p>")
-    if today_line:
-        h.append(f"<p style='font-size:15px;margin:0 0 6px'><b>Today's plan:</b> {escape(today_line)}</p>")
-    h += [f"<p style='font-size:15px'><b>{escape(label)}:</b> {escape(dua)}</p>",
-         f"<h3>Ready for you ({len(ready)})</h3><ul>"]
-    h.append(li([f"<b>{escape(_co(j['company']))}</b> · {escape(j['title'])}{' · ' + escape(j['pay']) if j['pay'] else ''}<br>"
-                 f"<a href='{escape(base)}/job/{escape(j['id'])}'>Review</a> · " + (
-                     f"<a href='{escape(base)}/job/{escape(j['id'])}#finish'>Finish it here</a>" if here else
-                     f"finish on Mac: <code>autoapply-finish {escape(j['id'])}</code>")
-                 for j in ready]) or "<li>Nothing new today</li>")
-    if todo:
-        h.append(f"</ul><h3>To do ({len(todo)})</h3><ul>")
-        h.append(li([f"<b>{escape(n['title'])}</b> · {escape(n['about'])}<br><span style='color:#666'>{escape(n['why'])}</span>"
-                     for n in todo[:8]]))
-    if ivs:
-        h.append(f"</ul><h3>Interviews ({len(ivs)})</h3><ul>")
-        h.append(li([f"<b>{escape(_co(r['job']['company']))}</b> · {escape(r['job']['title'])} · " + (
-            f"<a href='{escape(base)}/prep/{escape(r['job']['id'])}'>Prep pack</a>" if r["state"] == "ready" else
-            ("prep pack updating next run" if r["state"] == "update" else "prep pack next run")) for r in ivs]))
-    h.append(f"</ul><h3>New replies ({len(news)})</h3><ul>")
-    h.append(li([f"<b>{escape(LABELS.get(e['kind'], e['kind']))}</b>: {escape(e['sender'].split(' <')[0])} · {escape(e['subject'])}"
-                 for e in _good_first(news)]) or "<li>None yet</li>")
-    if any(e["kind"] == "rejected" for e in news):
-        h.append("</ul><p style='color:#555;font-size:14px'>The closed ones need nothing from you. Most applications end this way, even good ones.</p><ul>")
-    h.append(f"</ul><h3>Applications</h3><p>{s['applied']} sent · {s['interviews']} interviews · {s['waiting']} still in play · "
-             f"{s['rejected']} closed · {s['no_reply']} no reply yet · {s['response_rate']}% response rate</p>")
-    h.append("<table cellpadding='4' style='border-collapse:collapse;font-size:13px'>" + "".join(
-        f"<tr><td style='color:#666'>{escape(j['applied_label'])}</td><td>{escape(_co(j['company']))}</td>"
-        f"<td>{escape(j['title'])}</td><td><b>{escape(LABELS.get(j['state'], j['state']))}</b></td></tr>" for j in s["applications"][:15]) + "</table>")
-    if stale:
-        h.append("<p style='color:#b42318'><b>Check:</b> " + escape("; ".join(f"{r['label']} {r['state']} ({r['when']})" for r in stale)) + "</p>")
-    if base:
-        h.append(f"<p><a href='{escape(base)}/'>Open the dashboard</a></p>")
-    h.append("<p style='color:#888;font-size:12px;border-top:1px solid #eee;padding-top:10px;margin-top:20px'>jobsearchPal, part of "
-             "<a href='https://palstack.io' style='color:#888'>palStack.io</a>: privacy-first tools that run on your own computer.</p>")
-    html = "<div style='font:14px/1.5 -apple-system,Segoe UI,Arial,sans-serif;max-width:640px'>" + "".join(h) + "</div>"
+    html = _coach_html(subject=subject, signin=signin, greeting=g["title"], note=cnote or [g["line"]], effort=effort,
+                       now=now, market=market, base=base, here=here, ready=ready, ivs=ivs, todo=todo, news=news, s=s,
+                       label=label, my_plan=my_plan, lb_line=(goals.summary(lb["did"]) if lb_line else ""),
+                       today_line=today_line, stale=stale)
     return subject, text, html
+
+
+def _effort(db: DB, s: dict, left: int) -> str:
+    """One line of praise from the record (VOICE.md rules 2, 5, 7, 8): what you sent this week, counted up; a quiet
+    week gets kindness, never a zero."""
+    start = s["this_week_start"].isoformat()
+    n = db.conn.execute("select count(*) from jobs where status = 'submitted' and submitted_at >= ?", (start,)).fetchone()[0]
+    if n:
+        line = f"You've sent {n} application{'' if n == 1 else 's'} this week. That's real work."
+        if left:
+            line += f" {'One more' if left == 1 else f'{left} more'} by Saturday covers your work-search week."
+        return line
+    if not s.get("applied"):
+        return "Starting a search is a lot. We'll take it one morning at a time."
+    return "A quiet week so far, and that happens. One step today is enough."
+
+
+def _coach_html(*, subject, signin, greeting, note, effort, now, market, base, here, ready, ivs, todo, news, s, label,
+                my_plan, lb_line, today_line, stale) -> str:
+    """The morning brief as a note from your coach (design B, 2026-12-02): templates/brief_email.html."""
+    from jinja2 import Environment, FileSystemLoader, select_autoescape
+    from markupsafe import Markup
+    from pathlib import Path
+    env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=select_autoescape(["html"]))
+    rows = []
+    for j in ready:
+        url = f"{base}/job/{j['id']}"
+        rows.append({"company": _co(j["company"]), "title": j["title"], "pay": j.get("pay"),
+                     "how": "Answers ready" if j.get("status") == "filled" else "Ready to apply by hand",
+                     "url": url, "link_label": "Open it ready to send" if here else "Review",
+                     "command": None if here else f"autoapply-finish {j['id']}"})
+    interviews = [{"company": _co(r["job"]["company"]), "title": r["job"]["title"],
+                   "url": f"{base}/prep/{r['job']['id']}" if r["state"] == "ready" else "",
+                   "state": "Your prep pack is updating" if r["state"] == "update" else "Your prep pack comes with the next run"}
+                  for r in ivs]
+    replies = [{"label": LABELS.get(e["kind"], e["kind"]).capitalize(), "sender": e["sender"].split(" <")[0], "subject": e["subject"]}
+               for e in _good_first(news)]
+    totals = (f"{s['applied']} sent so far · {s['interviews']} interview{'' if s['interviews'] == 1 else 's'} · "
+              f"{s['waiting']} still in play")
+    # Labels are our own words (Markup: "Today's" keeps its apostrophe); the values are escaped as usual.
+    plan_lines = [(Markup(k), v) for k, v in (("Your plan this week:", my_plan), ("Last week:", lb_line),
+                                               ("Today's plan:", today_line)) if v]
+    if s["dua_floor"]:
+        plan_lines.append((f"{label}:", f"{s['this_week']} of {s['dua_floor']} this week"))
+    return env.get_template("brief_email.html").render(
+        subject=subject, preview=subject.removeprefix("Job search brief: "), signin=signin,
+        dateline=f"{now:%A}, {now:%b} {now.day}", greeting=greeting, note=note, effort=effort, plan_lines=plan_lines,
+        market=market, main_url=f"{base}/#ready-h" if ready else f"{base}/",
+        main_label=Markup("Open today's roles") if ready else "Open the dashboard", ready=rows, interviews=interviews,
+        todo=todo, news=replies, closed_note=any(e["kind"] == "rejected" for e in news), totals=totals, base=base,
+        stale="; ".join(f"{r['label']} {r['state']} ({r['when']})" for r in stale))
 
 
 def send(subject: str, text: str, html: str) -> str:

@@ -217,5 +217,6 @@ def test_brief_leads_with_an_expired_claude_sign_in(tmp_path, db, monkeypatch):
     assert "FIX FIRST" not in text and "sign-in" not in subject
     monkeypatch.setattr(agentlogin, "login_warning", lambda *a, **k: "Claude's sign-in on this server ran out on Nov 28.")
     subject, text, html = brief.compose(db, today=TODAY)
-    assert text.startswith("FIX FIRST: Claude's sign-in") and "Fix first:" in html
+    assert text.startswith("FIX FIRST: Claude's sign-in") and "one thing that needs you" in html
+    assert html.index("one thing that needs you") < html.index("<h1")  # still first, said calmly (coach design, 2026-12-02)
     assert subject.startswith("Job search brief: Claude sign-in needs you")
