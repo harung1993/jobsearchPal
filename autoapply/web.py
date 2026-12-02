@@ -350,7 +350,7 @@ def make_app(settings, db: DB) -> FastAPI:
         more = shortlist(db, settings, SHORTLIST - len(s["ready"]), skip_companies=[j["company"] for j in s["ready"]])
         from . import people as _people
         for j in [*s["ready"], *more]:  # Coach contacts (2026-12-02): name someone known there
-            j["know"] = next((p["name"] for p in _people.known_at(db, j.get("company") or "", limit=1)), "")
+            j["know"] = next((p["name"] for p in _people.known_at(db, j.get("company") or "", limit=1, known_only=True)), "")
         from . import skills as sk
         if sk.enabled(Prefs(settings.data_dir, settings.raw)) and (my := sk.mine(settings)):
             for j in [*s["ready"], *more]:
@@ -1447,8 +1447,9 @@ def make_app(settings, db: DB) -> FastAPI:
         docx = {slot: Path(p).with_suffix(".docx").name for slot, p in plan.get("files", {}).items()
                 if _servable(str(Path(p).with_suffix(".docx")))}
         from . import people as _people
-        known = _people.known_at(db, job.get("company") or "", limit=50)
+        known = _people.known_at(db, job.get("company") or "", limit=50, known_only=True)
         return page("job.html", nav="", job=job, report=report, known=known,
+                    searched=_people.found_by_search(db, job.get("company") or ""),
                     find_links=[] if known else _people.search_links(job), approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
                     blocked=preflight.blocking(checks), letter=letter, lead=dict(lead) if lead else None,
                     answers=plan.get("answers", {}), docx=docx, running=rs, apply_link=_web_link(job.get("apply_url") or job.get("url") or ""),

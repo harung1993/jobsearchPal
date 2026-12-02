@@ -107,12 +107,16 @@
  {% if known %}<h2 id="people-h">You know {{ known|length }} {{ 'person' if known|length == 1 else 'people' }} at {{ job.company }}</h2>
  <p class="ink2" style="margin:0 0 10px">Someone inside can tell you about the team, or pass your name on. A short, specific note works best.</p>
  <ul class="feed" style="margin:0">{% for p in known %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
-  <div class="muted" style="font-size:14px">{{ 'LinkedIn connection' if p.kind == 'connection' else ('found, not known yet' if p.source == 'agent' else 'you found them') }}{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>
+  <div class="muted" style="font-size:14px">{{ 'LinkedIn connection' if p.kind == 'connection' else 'you found them' }}{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>
  <p class="muted" style="margin:10px 0 0;font-size:14px">Wrote to one of them? <a href="/dua?tab=people&company={{ job.company|urlencode }}#people">Log it</a> so it counts.</p>
  {% else %}<h2 id="people-h">Find someone there</h2>
  <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out. These open in your browser:</p>
  <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
  {% endif %}
+ {% if searched %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>
+ <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
+ <ul class="feed" style="margin:0 0 10px">{% for p in searched %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
+  <div class="muted" style="font-size:14px">found, not known yet{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>{% endif %}
  <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
  <form method="post" action="/people/found" style="display:grid;gap:8px;max-width:520px;margin-top:10px"><input type="hidden" name="job_id" value="{{ job.id }}">
   <label class="fld"><span>Name</span><input type="text" name="name" required maxlength="120" autocomplete="off"></label>

@@ -57,3 +57,10 @@ def test_no_ask_after_a_rough_day(db, settings):
 def date_of(d):
     from datetime import timedelta
     return d - timedelta(days=1)
+
+
+def test_no_ask_for_someone_the_search_found(db, settings):
+    _job(db, 1, "Acme")
+    people.add_found(db, "Dana Wu", "Acme", link="https://acme.example/team", source="agent")
+    items = dayplan.suggest(db, settings, WED, datetime(2026, 12, 1, 20, 0))
+    assert not any(i["text"].startswith("Ask ") for i in items)

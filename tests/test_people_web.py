@@ -115,3 +115,14 @@ def test_tomorrow_choices_name_who_you_know(env):
     db.update(jid, status="filled")
     got = dayplan.apply_choices(db, s)
     assert got and got[0]["know"] == "Priya Nair"
+
+
+def test_a_searched_person_is_found_not_known_on_the_job_page_and_today(env):
+    s, db, c = env
+    s.raw.pop("_from_example", None)
+    jid = _job(db, company="Pinecrest")
+    db.update(jid, status="filled")
+    people.add_found(db, "Dana Wu", "Pinecrest", link="https://pinecrest.example/team", source="agent")
+    html = c.get(f"/job/{jid}").text
+    assert "You know" not in html and "Dana Wu" in html and "found, not known yet" in html
+    assert "You know Dana Wu there" not in c.get("/").text
