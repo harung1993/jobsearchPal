@@ -16,6 +16,10 @@ stop() { printf 'jobsearchPal: %s\n' "$*" >&2; exit 1; }
 
 main() {
   local dir="${JSP_DIR:-$HOME/jobsearchPal}"
+  # The README before 2026-12-02 installed into ~/auto-apply: update that copy rather than start a second one.
+  if [ -z "${JSP_DIR:-}" ] && [ ! -e "$dir" ] && [ -f "$HOME/auto-apply/docker-compose.yml" ]; then
+    dir="$HOME/auto-apply"
+  fi
   local port="${PORT:-8787}"
   local url="http://localhost:${port}/"
 

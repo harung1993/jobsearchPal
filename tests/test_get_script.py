@@ -111,3 +111,23 @@ def test_compose_starts_the_scheduler_after_web():
     import yaml
     compose = yaml.safe_load((SCRIPT.parent.parent / "docker-compose.yml").read_text())
     assert "web" in compose["services"]["scheduler"].get("depends_on", [])
+
+
+def test_an_earlier_install_in_auto_apply_is_updated_not_duplicated(env):
+    # The README before 2026-12-02 cloned into ~/auto-apply; a second copy would fight it for port 8787.
+    e, home, log = env
+    old = home / "auto-apply"
+    (old / ".git").mkdir(parents=True)
+    (old / "docker-compose.yml").touch()
+    r = run(e)
+    assert r.returncode == 0, r.stderr
+    calls = log.read_text()
+    assert "git clone" not in calls and f"git -C {old} pull --ff-only" in calls
+    assert not (home / "jobsearchPal").exists()
+
+
+def test_jsp_dir_wins_over_an_earlier_install(env):
+    e, home, log = env
+    (home / "auto-apply" / ".git").mkdir(parents=True)
+    assert run(e, JSP_DIR=str(home / "fresh")).returncode == 0
+    assert "git clone --depth 1 https://github.com/palStack-io/jobsearchPal.git " + str(home / "fresh") in log.read_text()
