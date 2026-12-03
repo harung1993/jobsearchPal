@@ -156,7 +156,7 @@ class Sessions:
 
     def _run(self, job_id, plan, profile, mark_sent, cmds: queue.Queue):
         from playwright.sync_api import sync_playwright
-        from .fillers.base import handoff
+        from .fillers.base import confirmation_shot, handoff
         sent_at = [0.0]
         page_ref = []
         ended = [""]
@@ -171,7 +171,7 @@ class Sessions:
             self._set(state="ready", unanswered=[u["label"] for u in report.unanswered], last_input=time.time())  # idle counts from here
 
         def on_sent(confirmation: str):
-            mark_sent(job_id, confirmation)
+            mark_sent(job_id, confirmation, confirmation_shot(page_ref[0] if page_ref else None))
             sent_at[0] = time.time()
             self._set(state="sent")
 

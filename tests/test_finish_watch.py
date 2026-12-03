@@ -1,5 +1,6 @@
 """autoapply-finish watches for the site's confirmation page, the server marks the job sent with the command, and
 Undo puts it back. The watcher never clicks; here the page "submits itself" on a timer to stand in for you."""
+import pytest
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright
 
@@ -165,3 +166,63 @@ def test_tick_false_stops_watch(base_url):
         got = watch_for_sent(page, detect(page.url, "greenhouse"), poll_ms=100, tick=tick)
         b.close()
     assert got == "" and len(calls) == 2 and _t.monotonic() - t0 < 2
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32
+
+
+def _proof(db):
+    return next(e for e in db.events() if e["id"] == "applied:greenhouse:acme:1")["proof"]
+
+
+def test_finished_keeps_the_laptops_screenshot_as_proof(tmp_path, monkeypatch):
+    # The laptop command sends its picture of the confirmation page; it becomes the DUA proof (2026-12-02).
+    import base64
+    _, db, c = _setup(tmp_path, monkeypatch)
+    r = TestClient(c.app).post("/finished/greenhouse:acme:1?t=finish-key-123",
+                               json={"confirmation": "Thanks", "screenshot": base64.b64encode(PNG).decode()})
+    assert r.json() == {"ok": True}
+    proof = _proof(db)
+    assert proof and proof.endswith("_applied.png") and open(proof, "rb").read() == PNG
+
+
+@pytest.mark.parametrize("shot", ["not base64 !!", 12, "aGVsbG8="])  # garbage, wrong type, not a PNG
+def test_finished_with_a_bad_screenshot_still_marks_sent(tmp_path, monkeypatch, shot):
+    _, db, c = _setup(tmp_path, monkeypatch)
+    r = TestClient(c.app).post("/finished/greenhouse:acme:1?t=finish-key-123", json={"confirmation": "x", "screenshot": shot})
+    assert r.json() == {"ok": True} and db.get("greenhouse:acme:1")["status"] == "submitted" and _proof(db) is None
+
+
+def test_finish_command_sends_the_confirmation_screenshot(tmp_path, monkeypatch):
+    """`autoapply finish` on the laptop: the form's page is kept from on_page, pictured when the confirmation shows,
+    and sent with the mark. A fake handoff stands in for Chrome."""
+    import httpx
+    from autoapply import cli, fillers
+    from autoapply.fillers.base import Report
+    s, db, c = _setup(tmp_path, monkeypatch)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+
+    def fake_client(base_url=None, params=None, timeout=None):
+        tc = TestClient(c.app, base_url=base_url)
+        tc.params = params or {}
+        return tc
+
+    class Page:
+        def wait_for_load_state(self, *a, **k):
+            pass
+
+        def screenshot(self, full_page=False):
+            return PNG
+
+    def fake_handoff(plan, profile, on_sent=None, on_page=None, **k):
+        report = Report(url=plan.get("url", ""))
+        on_page(Page(), report)
+        on_sent("Thank you for applying")
+        report.submitted, report.confirmation = True, "Thank you for applying"
+        return report
+
+    monkeypatch.setattr(httpx, "Client", fake_client)
+    monkeypatch.setattr(fillers, "handoff", fake_handoff)
+    cli.finish("greenhouse:acme:1", "http://testserver")
+    assert db.get("greenhouse:acme:1")["status"] == "submitted"
+    assert open(_proof(db), "rb").read() == PNG
