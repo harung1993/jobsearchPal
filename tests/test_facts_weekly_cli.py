@@ -3,6 +3,8 @@ import base64
 import json
 import os
 import subprocess
+
+import pytest
 import sys
 from datetime import date
 from pathlib import Path
@@ -115,3 +117,85 @@ def test_normalizing_the_real_file_changes_nothing(tmp_path):
 def test_pr_zero_means_no_pr(capsys):
     assert cli.v_pr("0") == 0
     assert json.loads(capsys.readouterr().out) == {"ok": True, "head": None, "state": None, "merged": False, "branch": None}
+
+
+def test_only_weekly_branches_and_real_dates_and_links():
+    assert cli.check_branch("facts/weekly-2026-12-07") == "facts/weekly-2026-12-07"
+    for bad in ("main", "facts/weekly-2026-12-07;x", "feat/x", "facts/weekly-2026-12-07/../main", ""):
+        with pytest.raises(ValueError):
+            cli.check_branch(bad)
+    assert cli.check_day("2026-12-08") == "2026-12-08"
+    with pytest.raises(ValueError):
+        cli.check_day("2026-12-08 evil")
+    assert cli.check_link("https://discord.com/channels/1/2/3")
+    for bad in ("https://evil.example/channels/1/2/3", "https://discord.com/channels/1/2/3x", "APPROVAL_LINK"):
+        with pytest.raises(ValueError):
+            cli.check_link(bad)
+
+
+def test_ship_refuses_a_pr_that_is_not_a_facts_batch(monkeypatch, capsys):
+    def fake_gh(method, path, body=None):
+        if path.endswith("/files?per_page=100"):
+            return [{"filename": "autoapply/next_steps.yaml"}, {"filename": "autoapply/web.py"}]
+        return {"state": "open", "head": {"sha": "abc", "ref": "facts/weekly-2026-12-07"}}
+    monkeypatch.setattr(cli, "gh", fake_gh)
+    assert cli.v_ship("5", "abc", "2026-12-08", "https://discord.com/channels/1/2/3") == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is False and "autoapply/web.py" in out["error"] and out["live"] == []
+
+    def other_branch(method, path, body=None):
+        return {"state": "open", "head": {"sha": "abc", "ref": "feat/something"}}
+    monkeypatch.setattr(cli, "gh", other_branch)
+    cli.v_ship("5", "abc", "2026-12-08", "https://discord.com/channels/1/2/3")
+    assert json.loads(capsys.readouterr().out)["ok"] is False
+
+
+def test_close_refuses_other_prs(monkeypatch):
+    monkeypatch.setattr(cli, "gh", lambda m, p, b=None: {"state": "open", "merged": False, "head": {"ref": "feat/x"}})
+    with pytest.raises(ValueError):
+        cli.v_close("5")
+
+
+def test_clean_clone_drops_leftover_edits(tmp_path, monkeypatch):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "a.txt").write_text("1")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "a.txt"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@e", "commit", "-qm", "x"], check=True)
+    (tmp_path / "a.txt").write_text("2")
+    (tmp_path / "stray.txt").write_text("x")
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    cli.clean_clone()
+    assert (tmp_path / "a.txt").read_text() == "1" and not (tmp_path / "stray.txt").exists()
+
+
+def test_claude_runs_without_the_hosts_settings_or_mcp(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(cli, "sh", lambda *cmd, **kw: seen.setdefault("cmd", cmd) and "")
+    cli.claude("hi", ["WebFetch"])
+    assert "--strict-mcp-config" in seen["cmd"] and "--setting-sources" in seen["cmd"]
+
+
+def test_prompts_say_an_unreadable_page_is_never_a_hide():
+    text = (ROOT / "tools/facts_weekly/prompts/draft.md").read_text()
+    assert "cannot open" in text and "needs_harun" in text
+
+
+def test_decide_waits_while_a_ship_holds_the_lock(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "STATE", tmp_path)
+    arg = base64.urlsafe_b64encode(json.dumps({"pending": {"pr": 5, "head": "a", "asked": "2026-12-08T07:00:00"},
+                                               "reactions": {"❌": 1}, "pr": {"head": "a", "state": "open"},
+                                               "live": {}, "now": "2026-12-08T08:00:00"}).encode()).decode()
+    (tmp_path / "shipping.lock").write_text("5")
+    cli.v_decide(arg)
+    assert json.loads(capsys.readouterr().out)["action"] == "wait"
+    (tmp_path / "shipping.lock").unlink()
+    cli.v_decide(arg)
+    assert json.loads(capsys.readouterr().out)["action"] == "close"
+
+
+def test_ship_always_releases_the_lock(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "STATE", tmp_path)
+    monkeypatch.setattr(cli, "gh", lambda m, p, b=None: {"state": "open", "head": {"sha": "zzz", "ref": "facts/weekly-2026-12-07"}})
+    cli.v_ship("5", "abc", "2026-12-08", "https://discord.com/channels/1/2/3")
+    assert json.loads(capsys.readouterr().out)["ok"] is False
+    assert not (tmp_path / "shipping.lock").exists()

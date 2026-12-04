@@ -76,6 +76,30 @@ def facts_paths(paths: list[str]) -> list[str]:
     return [p for p in paths if any(fnmatch.fnmatch(p, g) for g in allowed())]
 
 
+BRANCH_RE = re.compile(r"facts/weekly-\d{4}-\d{2}-\d{2}")
+DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+LINK_RE = re.compile(r"https://discord\.com/channels/\d+/\d+/\d+")
+
+
+def _check(rx: re.Pattern, value: str, what: str) -> str:
+    if not isinstance(value, str) or not rx.fullmatch(value):
+        raise ValueError(f"not a {what}: {value[:60]!r}")
+    return value
+
+
+def check_branch(b: str) -> str:
+    """The SSH key may only ever touch a weekly facts branch (never main, never someone's feature branch)."""
+    return _check(BRANCH_RE, b, "weekly facts branch")
+
+
+def check_day(d: str) -> str:
+    return _check(DAY_RE, d, "date")
+
+
+def check_link(link: str) -> str:
+    return _check(LINK_RE, link, "Discord message link")
+
+
 def b64json(s: str):
     return json.loads(base64.urlsafe_b64decode(s.encode() + b"=" * (-len(s) % 4)))
 
@@ -177,8 +201,16 @@ def review_tools(rows_path: Path) -> list[str]:
 
 def claude(prompt: str, tools: list[str], turns: int = 80) -> str:
     exe = env("JSP_FACTS_CLAUDE", "~/.npm-global/bin/claude")
+    # No MCP servers and none of the host user's own settings: only the tools named here.
     return sh("timeout", "30m", exe, "-p", prompt, "--allowedTools", ",".join(tools),
-              "--disallowedTools", "Bash,NotebookEdit,Task", "--max-turns", str(turns), cwd=ROOT, timeout=1900)
+              "--disallowedTools", "Bash,NotebookEdit,Task", "--strict-mcp-config", "--setting-sources", "local",
+              "--max-turns", str(turns), cwd=ROOT, timeout=1900)
+
+
+def clean_clone() -> None:
+    """Drop whatever a failed or abandoned run left in the clone (the next run starts from a clean tree)."""
+    sh("git", "reset", "-q", "--hard", cwd=ROOT)
+    sh("git", "clean", "-fdq", "-e", ".venv", cwd=ROOT)
 
 
 def normalize_steps(f: Path) -> None:
@@ -204,6 +236,7 @@ def sealed_test_cmd(root: Path) -> list[str]:
 
 def v_scan() -> int:
     from tools.facts_weekly.scan import main as scan_main
+    clean_clone()
     sh("git", "fetch", "-q", "origin", cwd=ROOT)
     sh("git", "checkout", "-q", "-B", "main", "origin/main", cwd=ROOT)
     sh(sys.executable, "-m", "pip", "install", "-q", "-e", ".", cwd=ROOT)
@@ -228,6 +261,8 @@ def v_scan() -> int:
 
 
 def v_draft(branch: str) -> int:
+    check_branch(branch)
+    clean_clone()
     checkout(branch)
     f = rows_file(branch)
     if not f.exists():
@@ -240,6 +275,7 @@ def v_draft(branch: str) -> int:
 
 
 def v_review(branch: str) -> int:
+    check_branch(branch)
     diff = sh("git", "diff", "origin/main", "--", *allowed(), cwd=ROOT)
     prompt = (HERE / "prompts/review.md").read_text().replace("{{DIFF}}", diff[:60000]) \
         .replace("{{ROWS_FILE}}", str(rows_file(branch)))
@@ -267,6 +303,7 @@ def _pr_body(r: list[dict]) -> str:
 
 
 def v_push(branch: str) -> int:
+    check_branch(branch)
     changed = [ln[3:] for ln in sh("git", "status", "--porcelain", cwd=ROOT).splitlines()]
     keep = facts_paths(changed)
     stray = [p for p in changed if p not in keep]
@@ -293,6 +330,8 @@ def v_render(b: str) -> int:
 def v_decide(b: str) -> int:
     from tools.facts_weekly.decide import decide
     d = b64json(b)
+    if (STATE / "shipping.lock").exists():   # a ship is running in another n8n execution
+        return emit(action="wait")
     return emit(action=decide(d["pending"], d["reactions"], d["pr"], d["live"], datetime.fromisoformat(d["now"])))
 
 
@@ -317,7 +356,9 @@ def v_pr(n: str) -> int:
 
 def v_close(n: str) -> int:
     p = gh("GET", f"/repos/{REPO}/pulls/{int(n)}")
-    gh("PATCH", f"/repos/{REPO}/pulls/{int(n)}", {"state": "closed"})
+    check_branch(p["head"]["ref"])   # only ever a weekly facts PR
+    if p.get("state") == "open":
+        gh("PATCH", f"/repos/{REPO}/pulls/{int(n)}", {"state": "closed"})
     try:
         gh("DELETE", f"/repos/{REPO}/git/refs/heads/{p['head']['ref']}")
     except RuntimeError:
@@ -327,15 +368,31 @@ def v_close(n: str) -> int:
 
 
 def v_ship(n: str, head: str, day: str, link: str) -> int:
+    lock = STATE / "shipping.lock"
+    STATE.mkdir(parents=True, exist_ok=True)
+    lock.write_text(str(n))
+    try:
+        return _ship(n, head, day, link)
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _ship(n: str, head: str, day: str, link: str) -> int:
     """Each step stops the run on failure; the JSON says which step failed and what is live, so n8n can tell Harun."""
     done, rollback = [], {}
     step = "start"
     try:
+        check_day(day)
+        check_link(link)
         step = "stamp"
         p = gh("GET", f"/repos/{REPO}/pulls/{int(n)}")
+        branch = check_branch(p["head"]["ref"])
         if p["state"] != "open" or p["head"]["sha"] != head:
             raise RuntimeError("the PR changed since Harun saw it")
-        branch = p["head"]["ref"]
+        files = [f["filename"] for f in gh("GET", f"/repos/{REPO}/pulls/{int(n)}/files?per_page=100")]
+        outside = [f for f in files if f not in facts_paths(files)]
+        if outside:
+            raise RuntimeError(f"the PR changes files outside the facts: {', '.join(outside[:5])}")
         checkout(branch)
         f = ROOT / "autoapply/next_steps.yaml"
         f.write_text(stamp_text(f.read_text(), day, link))
