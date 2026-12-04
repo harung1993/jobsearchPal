@@ -34,10 +34,19 @@ class Store:
         self.data[url] = {"hash": _sha(page.text), "bad_runs": 0, "last_ok": date.today().isoformat(),
                           "text_file": name, "final_url": page.final_url}
 
-    def mark_bad(self, url: str) -> int:
+    def mark_bad(self, url: str, week: str) -> int:
+        """Count bad WEEKS (an ISO week like 2026-W50), so a second run in the same week never counts twice."""
         e = self.data.setdefault(url, {"hash": None, "bad_runs": 0, "last_ok": None, "text_file": None})
-        e["bad_runs"] = e.get("bad_runs", 0) + 1
+        if e.get("last_bad_week") != week:
+            e["bad_runs"] = e.get("bad_runs", 0) + 1
+            e["last_bad_week"] = week
         return e["bad_runs"]
+
+    def mark_answered(self, url: str) -> None:
+        """The site answered (even with a bot wall), so it is not down: the bad count starts again."""
+        if url in self.data:
+            self.data[url]["bad_runs"] = 0
+            self.data[url]["last_bad_week"] = None
 
     def save(self) -> None:
         tmp = self.dir / "store.json.tmp"

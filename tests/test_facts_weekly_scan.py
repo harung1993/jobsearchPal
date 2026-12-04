@@ -55,17 +55,27 @@ def test_an_anchor_the_page_never_had_is_not_lost(tmp_path):
     assert not kinds(items, "anchor_missing")
 
 
-def test_broken_needs_two_runs(tmp_path):
+NEXT = date(2026, 12, 14)
+
+
+def test_broken_needs_two_weeks(tmp_path):
     scan(ROOT, Store(tmp_path), MON, fetcher())
     assert not kinds(scan(ROOT, Store(tmp_path), MON, fetcher({AR: ("gone", "")})), "broken")
-    items = scan(ROOT, Store(tmp_path), MON, fetcher({AR: ("gone", "")}))
+    assert not kinds(scan(ROOT, Store(tmp_path), MON, fetcher({AR: ("gone", "")})), "broken")   # same week again
+    items = scan(ROOT, Store(tmp_path), NEXT, fetcher({AR: ("gone", "")}))
     assert [i["url"] for i in kinds(items, "broken")] == [AR] and needs_claude(items)
-    assert not kinds(scan(ROOT, Store(tmp_path), MON, fetcher()), "broken")   # back: the count resets
+    assert not kinds(scan(ROOT, Store(tmp_path), NEXT, fetcher()), "broken")   # back: the count resets
 
 
 def test_two_errors_in_a_row_are_broken_too(tmp_path):
     scan(ROOT, Store(tmp_path), MON, fetcher({AR: ("error", "")}))
-    assert [i["url"] for i in kinds(scan(ROOT, Store(tmp_path), MON, fetcher({AR: ("error", "")})), "broken")] == [AR]
+    assert [i["url"] for i in kinds(scan(ROOT, Store(tmp_path), NEXT, fetcher({AR: ("error", "")})), "broken")] == [AR]
+
+
+def test_a_bot_wall_week_resets_the_count(tmp_path):
+    scan(ROOT, Store(tmp_path), MON, fetcher({AR: ("error", "")}))
+    scan(ROOT, Store(tmp_path), NEXT, fetcher({AR: ("blocked", "")}))
+    assert not kinds(scan(ROOT, Store(tmp_path), date(2026, 12, 21), fetcher({AR: ("error", "")})), "broken")
 
 
 def test_a_bot_wall_is_never_broken(tmp_path):
@@ -100,4 +110,4 @@ def test_a_fetch_that_raises_counts_as_an_error(tmp_path):
             raise RuntimeError("browser crashed")
         return fetcher()(url)
     scan(ROOT, Store(tmp_path), MON, bad)
-    assert [i["url"] for i in kinds(scan(ROOT, Store(tmp_path), MON, bad), "broken")] == [AR]
+    assert [i["url"] for i in kinds(scan(ROOT, Store(tmp_path), NEXT, bad), "broken")] == [AR]

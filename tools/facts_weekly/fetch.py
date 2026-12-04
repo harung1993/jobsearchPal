@@ -60,9 +60,14 @@ def _sent_home(url: str, final: str) -> bool:
     return a.path.strip("/") != "" and b.path.strip("/") == ""
 
 
+BLOCK_STATUS = {401, 403, 406, 429}
+
+
 def _judge(url: str, status: int, final: str, text: str, raw: str) -> Page:
-    if status in (403, 429) or (status == 200 and CHALLENGE.search(raw[:5000])):
+    if status in BLOCK_STATUS or CHALLENGE.search(raw[:5000]):   # a wall answers in many ways, even 503
         return Page(url, status, final, "", "blocked")
+    if not status:   # the browser got no response at all
+        return Page(url, status, final, "", "error")
     if status in (404, 410) or (status < 400 and _sent_home(url, final)):
         return Page(url, status, final, "", "gone")
     if status >= 400:
@@ -88,6 +93,8 @@ def fetch(url: str, client: httpx.Client, browser: Browser | None = None) -> Pag
         try:
             status, final, html = browser(url)
         except Exception:
+            return page
+        if not status:   # the browser got nothing back: still a wall, not an outage
             return page
         return _judge(url, status, final, readable_text(html.encode(), "text/html"), html)
     return page

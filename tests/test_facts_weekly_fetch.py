@@ -61,8 +61,8 @@ def test_gone_and_error():
 def test_store_round_trip(tmp_path):
     s = Store(tmp_path)
     s.put("https://a.example.gov/x", Page("https://a.example.gov/x", 200, "https://a.example.gov/x", "hello 7 days", "ok"))
-    s.mark_bad("https://b.example.gov/y")
-    s.mark_bad("https://b.example.gov/y")
+    s.mark_bad("https://b.example.gov/y", "2026-W50")
+    s.mark_bad("https://b.example.gov/y", "2026-W51")
     s.save()
     s2 = Store(tmp_path)
     assert s2.text("https://a.example.gov/x") == "hello 7 days"
@@ -75,3 +75,25 @@ def test_a_pdf_that_cannot_be_read_is_unreadable_not_a_crash():
     c = _client(lambda r: httpx.Response(200, content=b"%PDF-1.7 garbage that is not a pdf",
                                          headers={"content-type": "application/pdf"}))
     assert fetch("https://a.example.gov/form.pdf", c).kind == "blocked"
+
+
+def test_a_challenge_page_is_blocked_at_any_status():
+    for status in (503, 401, 406, 400):
+        c = _client(lambda r, s=status: httpx.Response(s, text="<title>Just a moment...</title> cf-chl"))
+        assert fetch("https://agency.example.gov/page", c).kind == "blocked", status
+    for status in (401, 406):
+        assert fetch("https://agency.example.gov/page", _client(lambda r, s=status: httpx.Response(s))).kind == "blocked"
+
+
+def test_a_browser_with_no_response_is_not_ok():
+    c = _client(lambda r: httpx.Response(403))
+    assert fetch("https://agency.example.gov/page", c, browser=lambda url: (0, url, "")).kind == "blocked"
+
+
+def test_bad_weeks_not_bad_runs(tmp_path):
+    s = Store(tmp_path)
+    assert s.mark_bad("https://a.example.gov/x", "2026-W50") == 1
+    assert s.mark_bad("https://a.example.gov/x", "2026-W50") == 1     # a second run the same week counts once
+    assert s.mark_bad("https://a.example.gov/x", "2026-W51") == 2
+    s.mark_answered("https://a.example.gov/x")                         # a bot wall means the site is up
+    assert s.mark_bad("https://a.example.gov/x", "2026-W52") == 1

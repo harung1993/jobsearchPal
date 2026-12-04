@@ -65,7 +65,9 @@ def scan(root: Path, store: Store, today: date, fetcher: Callable[[str], Page]) 
     steps = {s["id"]: s for s in yaml.safe_load((root / "autoapply/next_steps.yaml").read_text())["steps"]}
     states = yaml.safe_load((root / "autoapply/work_search_states.yaml").read_text())["states"]
     items: list[dict] = []
-    list_unreadable = today.isocalendar().week % 4 == 0
+    iso = today.isocalendar()
+    week = f"{iso.year}-W{iso.week:02d}"
+    list_unreadable = iso.week % 4 == 0
     for url, refs in sorted(collect(root).items()):
         where = [r.where for r in refs]
         urgent = any(_shown(w, steps, states, today) for w in where)
@@ -74,13 +76,14 @@ def scan(root: Path, store: Store, today: date, fetcher: Callable[[str], Page]) 
         except Exception:   # one odd page never stops the run
             page = Page(url, None, url, "", "error")
         if page.kind == "blocked":
+            store.mark_answered(url)
             if list_unreadable:
                 items.append(_item("unreadable", url, where, "refused by both the plain and the browser fetch"))
             continue
         if page.kind in ("gone", "error"):
-            n = store.mark_bad(url)
+            n = store.mark_bad(url, week)
             if n >= BROKEN_RUNS:
-                items.append(_item("broken", url, where, f"{page.kind} ({page.status}) on {n} runs in a row; "
+                items.append(_item("broken", url, where, f"{page.kind} ({page.status}) {n} weeks in a row; "
                                    f"now at {page.final_url}", urgent))
             continue
         before = store.text(url)
