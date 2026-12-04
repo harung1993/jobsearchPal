@@ -22,6 +22,8 @@
 #             (end_of_month = the last day of L's month), tax_day = April 15 and jan31 = January 31 of the
 #             year after L, each moved to the next business day past a weekend or DC Emancipation Day (both need
 #             L). An anchor that isn't known puts the step in "Find out first".
+#             fixed = a calendar date: {from: fixed, date: 'YYYY-MM-DD'} (a deadline that is the same for everyone)
+#   until     'YYYY-MM-DD': the step stops showing after this day (a step for one season, such as open enrollment)
 #   general   true: a plain reminder with no rule behind it (no source); the page says so
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the

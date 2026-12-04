@@ -184,9 +184,12 @@ def plan(answers: dict, facts: dict, today: date) -> dict:
     for step in facts["steps"]:
         if not _applies(step, a):
             continue
+        if step.get("until") and today > date.fromisoformat(str(step["until"])):
+            continue  # a step for one season (open enrollment, a law's start date) is gone once its day has passed
         due, unknown = None, False
         if step.get("due"):
-            base = anchors.get(step["due"]["from"])
+            fixed = step["due"]["from"] == "fixed"
+            base = date.fromisoformat(str(step["due"]["date"])) if fixed else anchors.get(step["due"]["from"])
             if base is None:
                 unknown = True
             else:

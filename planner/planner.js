@@ -157,9 +157,10 @@ export function plan(answers, facts, todayIn) {
   const made = []; const findOut = [];
   for (const step of facts.steps) {
     if (!applies(step, a)) continue;
+    if (step.until && today > parseDay(String(step.until))) continue; // a step for one season is gone once its day has passed
     let due = null; let unknown = false;
     if (step.due) {
-      const base = an[step.due.from];
+      const base = step.due.from === 'fixed' ? parseDay(String(step.due.date)) : an[step.due.from];
       if (base === null || base === undefined) unknown = true;
       else due = base + Number(step.due.days || 0);
     }

@@ -16,6 +16,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
   const fx = JSON.parse(readFileSync(join(dir, file), 'utf8'));
   const facts = structuredClone(base);
   for (const [code, fields] of Object.entries((fx.facts_patch || {}).states || {})) Object.assign(facts.states[code], fields);
+  facts.steps = facts.steps.concat((fx.facts_patch || {}).steps || []); // extra steps a fixture brings (engine cases)
   const out = plan(fx.answers, facts, fx.today);
   const every = [...out.today, ...out.find_out, ...out.groups.flatMap((g) => g.steps)];
   const ids = (xs) => xs.map((s) => s.id);
