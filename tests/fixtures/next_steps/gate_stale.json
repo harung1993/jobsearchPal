@@ -21,7 +21,8 @@
  "expect": {
   "state_note_ids": [
    "final-paycheck",
-   "separation-notice"
+   "separation-notice",
+   "open-enrollment-2027"
   ],
   "state_url_ids": [
    "file-claim"

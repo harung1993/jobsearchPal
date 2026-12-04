@@ -122,7 +122,7 @@ def test_every_step_carries_its_checked_date_and_the_plan_its_compiled_date():
     a = json.loads((FIX / "state_ma_small_employer.json").read_text())["answers"]
     out = next_steps.plan(a, next_steps.load_facts(), date(2026, 11, 24))
     every = out["today"] + out["find_out"] + [s for g in out["groups"] for s in g["steps"]]
-    assert out["facts_checked"] == "2026-12-03"
+    assert out["facts_checked"] == "2026-12-04"
     assert all(s["checked"] for s in every)
     assert all(s["state_checked"] for s in every if s["state_note"])
 
@@ -135,6 +135,31 @@ def test_audit_2026_12_03_state_lines():
     assert next_steps.state_line(f, "VT", "waiting_week", today)[0] == "Vermont has no unpaid waiting week."
     assert "60 days" in next_steps.state_line(f, "OH", "state_warn", today)[0]
     assert "90 days" in next_steps.state_line(f, "NE", "state_warn", today)[0]
+
+
+def test_state_lines_from_the_2026_12_04_research():
+    """Harun's research, re-read on official sources (2026-12-04): new severance lines for AL, MS, NM, ND and PR; NV's
+    separation leaflet; Tennessee's own WARN law stays hidden because tn.gov and the statute disagree."""
+    f = next_steps.load_facts()
+    today = date(2026, 12, 4)
+    assert "usually doesn't reduce" in next_steps.state_line(f, "AL", "severance_effect", today)[0]
+    assert "isn't counted as wages" in next_steps.state_line(f, "PR", "severance_effect", today)[0]
+    for code in ("MS", "NM", "ND", "VI"):
+        assert next_steps.state_line(f, code, "severance_effect", today)[0]
+    assert "NUCS-4139" in next_steps.state_line(f, "NV", "separation_notice", today)[0]
+    assert "120 days" in next_steps.state_line(f, "AR", "mini_cobra", today)[0]
+    assert next_steps.state_line(f, "TN", "state_warn", today)[0] is None
+    assert "rest of that month plus 3 more" in next_steps.state_line(f, "GA", "mini_cobra", today)[0]
+    assert "doesn't reduce" in next_steps.state_line(f, "MO", "severance_effect", today)[0]
+    for code in ("AL", "AK", "AR", "IA", "VT", "WV", "TX", "PR"):  # separation notices in a statute or rule
+        assert next_steps.state_line(f, code, "separation_notice", today)[0]
+    assert "since May 2026" in next_steps.state_line(f, "TN", "mini_cobra", today)[0]
+    oe = next_steps.state_line(f, "VT", "open_enrollment", today)[0]  # state marketplaces set their own 2027 dates
+    assert "December 28, 2026" in oe
+    assert "January 31, 2027" in next_steps.state_line(f, "NJ", "open_enrollment", today)[0]
+    assert next_steps.state_line(f, "TX", "open_enrollment", today)[0] is None  # HealthCare.gov state: the step's own text
+    for code in ("RI", "MD", "ME", "SD"):  # agency guidance only, no statute or rule: stays hidden
+        assert next_steps.state_line(f, code, "separation_notice", today)[0] is None
 
 
 def test_every_has_answer_is_asked_in_the_app():
