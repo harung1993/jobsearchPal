@@ -19,7 +19,8 @@ GROUP_ORDER = ("before_you_go", "week1", "health", "money90", "bills", "ongoing"
 PATHS = ("laid_off", "told", "change", "looking")
 AGES = ("u40", "40_54", "55_59", "60p", "unknown")
 SIZES = ("u20", "20_99", "100p", "unknown")
-HAS = ("severance", "401k", "401k_loan", "equity", "hsa", "fsa", "life", "student_loans")
+HAS = ("severance", "401k", "401k_loan", "equity", "hsa", "fsa", "life", "student_loans",
+       "spouse_plan", "federal", "veteran", "dep_care_fsa")  # the last four since 2026-12-03
 GATE_DAYS = 365
 TODAY_MAX = 3
 _HERE = Path(__file__).parent
@@ -184,9 +185,12 @@ def plan(answers: dict, facts: dict, today: date) -> dict:
     for step in facts["steps"]:
         if not _applies(step, a):
             continue
+        if step.get("until") and today > date.fromisoformat(str(step["until"])):
+            continue  # a step for one season (open enrollment, a law's start date) is gone once its day has passed
         due, unknown = None, False
         if step.get("due"):
-            base = anchors.get(step["due"]["from"])
+            fixed = step["due"]["from"] == "fixed"
+            base = date.fromisoformat(str(step["due"]["date"])) if fixed else anchors.get(step["due"]["from"])
             if base is None:
                 unknown = True
             else:

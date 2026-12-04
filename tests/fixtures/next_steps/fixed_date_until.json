@@ -1,0 +1,5 @@
+{"today": "2026-12-03", "answers": {"v": 1, "path": "laid_off", "last_day": "2026-12-01", "state": null, "coverage_end": "unknown", "age": "unknown", "size": "unknown", "has": [], "noncompete": "unknown"},
+ "facts_patch": {"steps": [
+  {"id": "fx-open", "path": ["laid_off"], "section": "health", "rank": 1, "due": {"from": "fixed", "date": "2027-01-15"}, "until": "2027-01-15", "title": "t", "body": "b", "checked": "2026-12-03", "general": true},
+  {"id": "fx-gone", "path": ["laid_off"], "section": "health", "rank": 2, "due": {"from": "fixed", "date": "2026-11-30"}, "until": "2026-11-30", "title": "t", "body": "b", "checked": "2026-12-03", "general": true}]},
+ "expect": {"due": {"fx-open": "2027-01-15"}, "excludes_ids": ["fx-gone"]}}

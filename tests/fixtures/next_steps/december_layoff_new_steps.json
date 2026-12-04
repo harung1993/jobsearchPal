@@ -1,0 +1,3 @@
+{"today": "2026-12-03", "answers": {"v": 1, "path": "laid_off", "last_day": "2026-12-01", "state": "OH", "coverage_end": "2026-12-31", "age": "60p", "size": "100p", "has": ["severance", "401k", "spouse_plan", "federal", "veteran", "dep_care_fsa"], "noncompete": "unknown"},
+ "expect": {"due": {"open-enrollment-2027": "2027-01-15", "medicaid-before-2027": "2026-12-31", "spouse-plan": "2027-01-30", "federal-cover": "2027-01-30"},
+  "includes_ids": ["marketplace-income", "medicaid-check", "medicaid-work-rule", "ucx", "partial-termination", "severance-tax", "ss-and-ui", "dep-care", "snap", "job-center", "eeoc-deadline", "noncompete", "vacation-payout", "warn-notice"]}}

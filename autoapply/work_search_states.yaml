@@ -1201,7 +1201,7 @@ states:
       checked: '2026-11-24'
       note: Premium up to 102%; ends earlier if eligible for other group coverage or Medicare.
     state_warn:
-      text: Nebraska's own WARN law (since July 2026) covers employers with 100 or more full-time workers and asks for 90 days' written notice before a closing or a layoff of 100 or more at one site.
+      text: Nebraska's own WARN law (since July 2026) covers employers with 100 or more workers, not counting part-time, and asks for 90 days' written notice before a closing or a layoff of 100 or more at one site.
       url: https://nebraskalegislature.gov/laws/statutes.php?statute=48-4003
       source: official
       confidence: high
@@ -1890,7 +1890,7 @@ states:
     weekly_benefit: $75 to $605
     max_weeks: 10-26
     waiting_week: true
-    waiting_week_note: One unpaid week, paid later once you've received two weeks of benefits and have gone back to full-time work or used up your benefits.
+    waiting_week_note: One unpaid week, paid later once you've received benefits equal to twice your weekly amount and have gone back to full-time work or used up your benefits.
     part_time_earnings_allowed: $5 or 1/4 of your weekly benefit, whichever is more
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.

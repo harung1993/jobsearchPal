@@ -3,10 +3,12 @@
 # Fact-checked by a reviewer against each source on 2026-11-24 (22 fixes). APPROVED by Harun, 2026-11-24 (facts
 # 2026-11-24.3). Facts 2026-11-24.5 add layoff facts for every state and three state-only steps
 # (final-paycheck, severance-and-claim, separation-notice): fact-checked by two independent reviews, APPROVED by
-# Harun, 2026-11-24. Facts 2026-12-03.1 apply the 2026-12-03 claims audit (seven research agents, then an independent
+# Harun, 2026-11-24. Facts 2026-12-03.1 to .3 apply the 2026-12-03 claims audit (seven research agents, then an independent
 # check of the key findings against official sources; Docmost Platform "Your next step: claims audit, for approval
-# (2026-12-03)"): approved by Harun, 2026-12-03 ("go ahead and fix this all"). Any later change to a step's text or date is checked against its source by a reviewer and approved
-# by Harun before it is public; record it here ("approved by Harun, <date>"). Every step is a reminder, not advice:
+# (2026-12-03)"): approved by Harun, 2026-12-03 ("go ahead and fix this all"); the final wording was checked line
+# by line against each source by an independent reviewer the same day (.3). `source_note` names a second official
+# source for a clause the main one doesn't cover. Any later change to a step's text or date is checked against its
+# source by a reviewer and approved by Harun before it is public; record it here ("approved by Harun, <date>"). Every step is a reminder, not advice:
 # the person's own letters (COBRA election notice, state notices) and plan documents decide their own case.
 #
 # Fields (both engines read them the same way; tests/fixtures/next_steps/*.json hold them to it):
@@ -22,11 +24,13 @@
 #             (end_of_month = the last day of L's month), tax_day = April 15 and jan31 = January 31 of the
 #             year after L, each moved to the next business day past a weekend or DC Emancipation Day (both need
 #             L). An anchor that isn't known puts the step in "Find out first".
+#             fixed = a calendar date: {from: fixed, date: 'YYYY-MM-DD'} (a deadline that is the same for everyone)
+#   until     'YYYY-MM-DD': the step stops showing after this day (a step for one season, such as open enrollment)
 #   general   true: a plain reminder with no rule behind it (no source); the page says so
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
 #             state entry is official, high confidence and checked within 365 days.
-version: 2026-12-03.1
+version: 2026-12-03.3
 checked: '2026-12-03'
 steps:
 - id: file-claim
@@ -73,13 +77,15 @@ steps:
     - '55_59'
     - 60p
   title: Don't sign the severance agreement yet
-  body: At 40 or over, if your employer has 20 or more workers, the law gives you at least 21 days to consider it (45 in
-    a group layoff), counted from the day you got the final offer, then 7 days to change your mind after signing. Use the
-    time.
+  body: At 40 or over, if your employer has 20 or more workers (or is a state or local government), the law gives you at
+    least 21 days to consider it (45 in a group layoff), counted from the day you got the final offer, then 7 days to change
+    your mind after signing. Use the time. In a group layoff they must also list the job titles and ages of who was and
+    wasn't picked.
   source:
     name: 'EEOC: Understanding waivers of discrimination claims in severance agreements'
     url: https://www.eeoc.gov/laws/guidance/qa-understanding-waivers-discrimination-claims-employee-severance-agreements
   checked: '2026-12-03'
+  source_note: '20-employee rule: 29 U.S.C. 630(b); https://www.eeoc.gov/age-discrimination'
 - id: dont-sign-yet
   path:
   - laid_off
@@ -171,7 +177,8 @@ steps:
   rank: 3
   title: Certify every week, the first one too
   body: 'Most states ask you to claim each week, or every two. Keep claiming in your first week too: most states have an
-    unpaid waiting week, and it only counts if you claim it.'
+    unpaid waiting week, and you usually have to claim it for it to count. Report any work and its gross pay for the week
+    you did it; part-time work often still leaves a partial payment.'
   source:
     name: 'U.S. Department of Labor: Comparison of State UI Laws 2023'
     url: https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/complete.pdf
@@ -253,6 +260,22 @@ steps:
   body: It has details your claim may ask for. Your state's rule is below.
   checked: '2026-11-24'
   general: true
+- id: ucx
+  path:
+  - laid_off
+  - change
+  section: week1
+  rank: 9
+  when:
+    has_all:
+    - veteran
+  title: Just left the military? File for UCX
+  body: Former service members file for unemployment (UCX) with the state, as soon as possible after discharge. Have your
+    DD-214 ready.
+  source:
+    name: 'U.S. Department of Labor: Unemployment Compensation for Ex-servicemembers'
+    url: https://oui.doleta.gov/unemploy/ucx.asp
+  checked: '2026-12-03'
 - id: cobra-or-marketplace
   path:
   - laid_off
@@ -265,10 +288,8 @@ steps:
     from: C
     days: 60
   title: Pick COBRA or a Marketplace plan
-  body: You can pick a Marketplace plan from 60 days before to 60 days after your cover ends. The price help is based on
-    what you expect to earn this year; since 2026, if you earn more than you guessed, you pay back the difference at tax
-    time, all of it. Dropping COBRA later by choice doesn't reopen this window; you'd wait for open enrollment (November
-    1 to January 15 on HealthCare.gov).
+  body: You can pick a Marketplace plan from 60 days before to 60 days after your cover ends. Dropping COBRA later by choice
+    doesn't reopen this window; you'd wait for open enrollment (November 1 to January 15 on HealthCare.gov).
   source:
     name: 'HealthCare.gov: Special Enrollment Period'
     url: https://www.healthcare.gov/coverage-outside-open-enrollment/special-enrollment-period/
@@ -345,12 +366,126 @@ steps:
     - 60p
   title: 65 or over? Medicare has its own window
   body: If you're 65 or over, you have 8 months, starting the month after your job or its cover ends (whichever is first),
-    to sign up for Medicare. COBRA doesn't pause this clock. Once you can get Medicare, COBRA usually pays second, so skipping
-    Part B can leave bills unpaid.
+    to sign up for Medicare. COBRA doesn't pause this clock. Once you can get Medicare, your COBRA may not pay for care
+    unless you have Part A and Part B.
   source:
     name: 'Medicare.gov: When can I sign up for Medicare?'
     url: https://www.medicare.gov/basics/get-started-with-medicare/sign-up/when-can-i-sign-up-for-medicare
   checked: '2026-12-03'
+- id: spouse-plan
+  path: &id001
+  - laid_off
+  - told
+  section: health
+  rank: 1
+  when:
+    has_all:
+    - spouse_plan
+    coverage: any_cover
+  due:
+    from: C
+    days: 30
+  title: Join a spouse's work plan within 30 days
+  body: Losing your cover lets you join a spouse's or parent's work plan, but you usually must ask within 30 days of it
+    ending, not 60. Tell their HR now.
+  source:
+    name: '29 CFR 2590.701-6: Special enrollment periods (HIPAA)'
+    url: https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XXV/subchapter-L/part-2590/subpart-B/section-2590.701-6
+  checked: '2026-12-03'
+- id: open-enrollment-2027
+  path: *id001
+  section: health
+  rank: 1
+  due:
+    from: fixed
+    date: '2027-01-15'
+  until: '2027-01-15'
+  title: Open enrollment for 2027 is open now
+  body: You can pick a Marketplace plan for 2027 now, even if you took COBRA. On HealthCare.gov, sign up by December 15
+    for cover from January 1, or by January 15 for February 1. State-run marketplaces set their own dates, and some end
+    sooner (Idaho's ended December 15), so check yours.
+  source:
+    name: 'HealthCare.gov: Dates and deadlines'
+    url: https://www.healthcare.gov/quick-guide/dates-and-deadlines/
+  checked: '2026-12-03'
+  source_note: 'COBRA point: https://www.healthcare.gov/unemployed/cobra-coverage/'
+- id: marketplace-income
+  path: *id001
+  section: health
+  rank: 3
+  when:
+    coverage: any_cover
+  title: Estimate your income carefully for a Marketplace plan
+  body: Help with the premium is based on your whole year's income, including severance, unemployment and any 401(k) cash-out.
+    From 2026 you pay back all of any extra help at tax time, and above 4 times the poverty line there is no help at all.
+    Report a new job or a change in income right away.
+  source:
+    name: 'IRS: Repayment caps eliminated for excess advance payments of the premium tax credit'
+    url: https://www.irs.gov/tax-professionals/eitc-central/repayment-caps-eliminated-for-excess-advance-payments-of-the-premium-tax-credit
+  checked: '2026-12-03'
+  source_note: '400% cliff: https://www.irs.gov/affordable-care-act/individuals-and-families/eligibility-for-the-premium-tax-credit'
+- id: medicaid-check
+  path: *id001
+  section: health
+  rank: 4
+  title: Check Medicaid, and CHIP for your children
+  body: With no paycheck you may qualify for Medicaid now; apply even if you're not sure, especially if you have children.
+    Children often get Medicaid or CHIP when you get Marketplace help. You can apply any time, through your state or HealthCare.gov.
+  source:
+    name: 'HealthCare.gov: Getting Medicaid and CHIP'
+    url: https://www.healthcare.gov/medicaid-chip/getting-medicaid-chip/
+  checked: '2026-12-03'
+  source_note: 'Current monthly income: 42 CFR 435.603(h)(1)'
+- id: medicaid-before-2027
+  path:
+  - laid_off
+  section: health
+  rank: 2
+  due:
+    from: fixed
+    date: '2026-12-31'
+  until: '2026-12-31'
+  title: Apply for Medicaid this month to keep 3 months of back cover
+  body: In most states Medicaid can pay bills from up to 3 months before you apply, for months your income was low enough.
+    For applications from January 1, 2027, adults in the expansion group get only 1 month. If you've had care since September,
+    apply before the new year.
+  source:
+    name: 'CMS: All-state call on the 2025 law (2026-03-24)'
+    url: https://www.medicaid.gov/resources-for-states/downloads/covid19allstatecall03242026.pdf
+  checked: '2026-12-03'
+- id: medicaid-work-rule
+  path: *id001
+  section: health
+  rank: 5
+  title: Medicaid will ask about work from 2027
+  body: From January 2027 (earlier in some states), adults 19 to 64 who get Medicaid through the expansion must show about
+    80 hours a month of work, training, volunteering or school, unless exempt (for example parents of a child 13 or under).
+    A job-training program counts. Their renewals come every 6 months; answer every letter.
+  source:
+    name: 'CMS: Medicaid community engagement requirement, interim final rule fact sheet'
+    url: https://www.cms.gov/newsroom/fact-sheets/medicaid-community-engagement-requirement-certain-individuals-interim-final-rule-comment-period-cms
+  checked: '2026-12-03'
+  source_note: '6-month renewals: CMS all-state call 2026-03-24 (medicaid.gov covid19allstatecall03242026.pdf); P.L. 119-21
+    s.71107'
+- id: federal-cover
+  path: *id001
+  section: health
+  rank: 2
+  when:
+    has_all:
+    - federal
+  due:
+    from: L
+    days: 60
+  title: Federal job? FEHB has its own rules
+  body: Your FEHB cover goes on free for 31 days. To keep it up to 18 months (TCC), you pay the full premium plus 2% and
+    must elect within 60 days of leaving; follow your agency's TCC notice. File unemployment (UCFE) in the state of your
+    last duty station on your SF-50.
+  source:
+    name: 'OPM: Termination, conversion and temporary continuation of coverage'
+    url: https://www.opm.gov/healthcare-insurance/healthcare/reference-materials/reference/termination-conversion-and-temporary-continuation-of-coverage/
+  checked: '2026-12-03'
+  source_note: 'UCFE: DOL Unemployment Compensation for Federal Employees fact sheet'
 - id: life-insurance
   path:
   - laid_off
@@ -474,6 +609,66 @@ steps:
     name: IRS Publication 969
     url: https://www.irs.gov/publications/p969
   checked: '2026-12-03'
+- id: partial-termination
+  path: *id001
+  section: money90
+  rank: 7
+  when:
+    has_all:
+    - 401k
+    size_in:
+    - '20_99'
+    - 100p
+    - unknown
+  title: A big layoff can make your 401(k) match fully yours
+  body: If more than about 1 in 5 people in the plan are laid off in a year, the plan may have to fully vest all employer
+    money, including the match, for those laid off. Check your statement for an unvested amount and ask the plan.
+  source:
+    name: 'IRS: Retirement plan FAQs regarding partial plan termination'
+    url: https://www.irs.gov/retirement-plans/retirement-plan-faqs-regarding-partial-plan-termination
+  checked: '2026-12-03'
+- id: severance-tax
+  path: *id001
+  section: money90
+  rank: 8
+  when:
+    has_all:
+    - severance
+  title: Check the tax held back from your severance
+  body: Employers often hold back a flat 22% for federal tax on severance. Depending on your year, that can be too little
+    or too much; check your pay stub and plan for it at tax time.
+  source:
+    name: IRS Publication 15, Employer's Tax Guide (supplemental wages)
+    url: https://www.irs.gov/publications/p15
+  checked: '2026-12-03'
+- id: ss-and-ui
+  path: *id001
+  section: money90
+  rank: 9
+  when:
+    age_in:
+    - 60p
+  title: Thinking of claiming Social Security early?
+  body: Unemployment pay doesn't count as earnings for Social Security, but in some states Social Security lowers your unemployment
+    pay. Ask your state before you claim, and remember claiming early lowers your monthly benefit for good.
+  source:
+    name: 'SSA: Will unemployment benefits affect my Social Security benefits?'
+    url: https://www.ssa.gov/faqs/en/questions/KA-01933.html
+  checked: '2026-12-03'
+- id: dep-care
+  path: *id001
+  section: money90
+  rank: 10
+  when:
+    has_all:
+    - dep_care_fsa
+  title: Child care while you look for work can still count
+  body: Care so you can look for work counts for the dependent care FSA and credit, if you have earned income that year.
+    Ask your plan how long it pays after you leave.
+  source:
+    name: IRS Publication 503, Child and Dependent Care Expenses
+    url: https://www.irs.gov/publications/p503
+  checked: '2026-12-03'
 - id: call-lenders
   path:
   - laid_off
@@ -515,6 +710,23 @@ steps:
     name: '211'
     url: https://www.211.org/
   checked: '2026-12-03'
+- id: snap
+  path:
+  - laid_off
+  - told
+  - change
+  section: bills
+  rank: 2
+  title: Apply for SNAP food benefits if money is tight
+  body: SNAP counts your income now, not last year's. Adults 18 to 64 without a child under 14 can usually get only 3 months
+    in 3 years unless they work or train 80 hours a month, but that limit doesn't apply while you're getting unemployment.
+    Quitting a job without good cause can stop SNAP for a while.
+  source:
+    name: 7 U.S.C. 2015 (SNAP eligibility, as amended in 2025)
+    url: https://www.law.cornell.edu/uscode/text/7/2015
+  checked: '2026-12-03'
+  source_note: 'Ages 18 to 64, child under 14: USDA FNS OBBB time-limit page; unemployment exemption: 7 CFR 273.7(b)(1)(v)
+    via 2015(o)(3)(D)'
 - id: quit-ends-ui
   path:
   - change
@@ -608,6 +820,7 @@ steps:
     name: 'FTC: Accedes to vacatur of the Non-Compete Clause Rule (2025-09-05)'
     url: https://www.ftc.gov/news-events/news/press-releases/2025/09/federal-trade-commission-files-accede-vacatur-non-compete-clause-rule
   checked: '2026-12-03'
+  source_note: 'State limits: WA ESHB 1155 (2026, from 2027-06-30); Va. Code 40.1-28.7:8(C) (2026)'
 - id: resea
   path:
   - laid_off
@@ -631,12 +844,13 @@ steps:
     from: jan31
     days: 0
   title: Your W-2 and 1099-G arrive
-  body: Your employer's W-2 and your state's 1099-G for unemployment come by January 31 (the next weekday when it falls
-    on a weekend). Keep them for your return.
+  body: Your employer's W-2 and your state's 1099-G for unemployment come by January 31 (the next business day when it falls
+    on a weekend or holiday). Keep them for your return.
   source:
     name: IRS Publication 4128, Tax Impact of Job Loss
     url: https://www.irs.gov/pub/irs-pdf/p4128.pdf
   checked: '2026-12-03'
+  source_note: 'Weekend rule: IRS General Instructions for Forms W-2 and W-3; 26 U.S.C. 7503'
 - id: after-you-leave
   path:
   - change
@@ -649,3 +863,26 @@ steps:
     name: 'CFPB: What to do after an unexpected job loss'
     url: https://www.consumerfinance.gov/consumer-tools/unexpected-job-loss/
   checked: '2026-11-24'
+- id: job-center
+  path: *id001
+  section: ongoing
+  rank: 2
+  title: Ask an American Job Center about free training
+  body: Laid-off workers can often get free job-search help and paid-for training through the Dislocated Worker program.
+    Find your nearest center at CareerOneStop or call 1-877-872-5627.
+  source:
+    name: 'U.S. Department of Labor: Dislocated workers'
+    url: https://www.dol.gov/agencies/eta/dislocated-workers
+  checked: '2026-12-03'
+- id: eeoc-deadline
+  path: *id001
+  section: ongoing
+  rank: 3
+  title: Think you were picked unfairly? Note the 180-day limit
+  body: A discrimination charge with the EEOC must usually be filed within 180 days of the decision (300 in many states),
+    which can mean from the day you were told, not your last day. Federal workers have only 45 days to contact their agency's
+    EEO counselor.
+  source:
+    name: 'EEOC: Time limits for filing a charge'
+    url: https://www.eeoc.gov/time-limits-filing-charge
+  checked: '2026-12-03'

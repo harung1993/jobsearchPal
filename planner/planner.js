@@ -7,7 +7,8 @@ const GROUP_ORDER = ['before_you_go', 'week1', 'health', 'money90', 'bills', 'on
 export const PATHS = ['laid_off', 'told', 'change', 'looking'];
 const AGES = ['u40', '40_54', '55_59', '60p', 'unknown'];
 const SIZES = ['u20', '20_99', '100p', 'unknown'];
-const HAS = ['severance', '401k', '401k_loan', 'equity', 'hsa', 'fsa', 'life', 'student_loans'];
+const HAS = ['severance', '401k', '401k_loan', 'equity', 'hsa', 'fsa', 'life', 'student_loans',
+  'spouse_plan', 'federal', 'veteran', 'dep_care_fsa']; // the last four since 2026-12-03
 const GATE_DAYS = 365;
 const TODAY_MAX = 3;
 const DAY = 86400000;
@@ -157,9 +158,10 @@ export function plan(answers, facts, todayIn) {
   const made = []; const findOut = [];
   for (const step of facts.steps) {
     if (!applies(step, a)) continue;
+    if (step.until && today > parseDay(String(step.until))) continue; // a step for one season is gone once its day has passed
     let due = null; let unknown = false;
     if (step.due) {
-      const base = an[step.due.from];
+      const base = step.due.from === 'fixed' ? parseDay(String(step.due.date)) : an[step.due.from];
       if (base === null || base === undefined) unknown = true;
       else due = base + Number(step.due.days || 0);
     }

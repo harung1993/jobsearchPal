@@ -17,6 +17,7 @@ def _facts(patch=None):
     f = copy.deepcopy(next_steps.load_facts())
     for code, fields in ((patch or {}).get("states") or {}).items():
         f["states"][code].update(fields)
+    f["steps"] = f["steps"] + list((patch or {}).get("steps") or [])  # extra steps a fixture brings (engine cases)
     return f
 
 
@@ -106,6 +107,12 @@ def test_when_values_are_known_words():
         assert set(w.get("noncompete_in") or []) <= {"yes", "no", "unknown"}, s["id"]
         assert w.get("coverage", "any_cover") in ("known", "unknown", "none", "any_cover"), s["id"]
         assert w.get("last_day", "known") in ("known", "unknown"), s["id"]
+        d = s.get("due") or {}
+        if d:
+            assert d["from"] in ("L", "C", "today", "vest", "bonus", "tax_day", "jan31", "fixed"), s["id"]
+            assert d["from"] != "fixed" or date.fromisoformat(str(d["date"])), s["id"]
+        if s.get("until"):
+            assert date.fromisoformat(str(s["until"])), s["id"]  # quoted, so YAML keeps it a string
 
 
 def test_every_step_carries_its_checked_date_and_the_plan_its_compiled_date():
@@ -127,3 +134,12 @@ def test_audit_2026_12_03_state_lines():
     assert next_steps.state_line(f, "VT", "waiting_week", today)[0] == "Vermont has no unpaid waiting week."
     assert "60 days" in next_steps.state_line(f, "OH", "state_warn", today)[0]
     assert "90 days" in next_steps.state_line(f, "NE", "state_warn", today)[0]
+
+
+def test_every_has_answer_is_asked_in_the_app():
+    """A `has` value the engine knows but the questions never offer is a step nobody can reach (2026-12-03)."""
+    page = (Path(__file__).resolve().parents[1] / "autoapply/templates/situation_questions.html").read_text()
+    for h in next_steps.HAS:
+        assert f"('{h}'," in page, h
+    a = next_steps.validate_answers({"v": 1, "path": "laid_off", "has": ["spouse_plan", "federal", "veteran", "dep_care_fsa", "nope"]})
+    assert a["has"] == ["spouse_plan", "federal", "veteran", "dep_care_fsa"]

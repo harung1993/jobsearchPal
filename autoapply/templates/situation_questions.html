@@ -28,7 +28,7 @@
   <fieldset><legend>About how many people work for your employer?</legend>
    <div class="opts">{% for v, l in [('u20', 'Fewer than 20'), ('20_99', '20 to 99'), ('100p', '100 or more'), ('unknown', "I'm not sure")] %}<label class="opt"><input type="radio" name="size" value="{{ v }}" {{ 'checked' if a.size == v }}>{{ l }}</label>{% endfor %}</div></fieldset>
   <fieldset><legend>Which of these do you have?</legend>
-   <div class="opts">{% for v, l in [('severance', 'A severance offer'), ('401k', 'A 401(k) or 403(b)'), ('401k_loan', 'A 401(k) loan'), ('equity', 'Stock options or shares'), ('hsa', 'An HSA'), ('fsa', 'A health FSA'), ('life', 'Life insurance through work'), ('student_loans', 'Federal student loans')] %}
+   <div class="opts">{% for v, l in [('severance', 'A severance offer'), ('401k', 'A 401(k) or 403(b)'), ('401k_loan', 'A 401(k) loan'), ('equity', 'Stock options or shares'), ('hsa', 'An HSA'), ('fsa', 'A health FSA'), ('life', 'Life insurance through work'), ('student_loans', 'Federal student loans'), ('spouse_plan', 'A spouse or parent with health cover at their job'), ('federal', 'A federal government job'), ('veteran', 'Just left the military'), ('dep_care_fsa', 'A dependent care FSA')] %}
     <label class="opt"><input type="checkbox" name="has" value="{{ v }}" {{ 'checked' if v in (a.has or []) }}>{{ l }}</label>{% endfor %}</div></fieldset>
   {% if door == 'change' %}
   <div class="two">
