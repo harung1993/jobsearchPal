@@ -134,11 +134,27 @@ def _anchors(a: dict, today: date) -> dict:
         c = None
     else:
         c = date.fromisoformat(cov)
-    year = (last or today).year + 1
+    # The tax-year dates follow the year you leave. Without a last day that year isn't known (2026-12-03: guessing from
+    # today put a 2026 layoff's forms in 2028 for anyone planning in early 2027), so those steps go to "Find out first".
+    year = last.year + 1 if last else None
     return {"L": last, "C": c, "today": today,
             "vest": date.fromisoformat(a["vest_date"]) if a.get("vest_date") else None,
             "bonus": date.fromisoformat(a["bonus_date"]) if a.get("bonus_date") else None,
-            "tax_day": date(year, 4, 15), "jan31": date(year, 1, 31)}
+            "tax_day": _business_day(date(year, 4, 15)) if year else None,
+            "jan31": _business_day(date(year, 1, 31)) if year else None}
+
+
+def _emancipation_day(year: int) -> date:
+    """DC Emancipation Day as observed (April 16; Saturday moves to Friday, Sunday to Monday): it moves tax day."""
+    d = date(year, 4, 16)
+    return d - timedelta(days=1) if d.weekday() == 5 else d + timedelta(days=1) if d.weekday() == 6 else d
+
+
+def _business_day(d: date) -> date:
+    """A federal tax deadline on a weekend or a DC holiday moves to the next business day (26 U.S.C. 7503)."""
+    while d.weekday() >= 5 or d == _emancipation_day(d.year):
+        d += timedelta(days=1)
+    return d
 
 
 def _applies(step: dict, a: dict) -> bool:

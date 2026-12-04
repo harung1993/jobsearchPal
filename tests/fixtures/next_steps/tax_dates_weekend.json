@@ -1,0 +1,2 @@
+{"today": "2027-06-01", "answers": {"v": 1, "path": "laid_off", "last_day": "2027-06-01", "state": null, "coverage_end": "unknown", "age": "unknown", "size": "unknown", "has": ["401k_loan"], "noncompete": "unknown"},
+ "expect": {"due": {"tax-forms": "2028-01-31", "loan-offset": "2028-04-18"}}}

@@ -18,7 +18,8 @@
 #             noncompete_in ['yes' 'no' unknown] (quote yes and no: YAML reads them as true/false), vest known, bonus known
 #   due       {from: L|C|today|vest|bonus|tax_day|jan31, days: n}; L = last day, C = health cover end
 #             (end_of_month = the last day of L's month), tax_day = April 15 and jan31 = January 31 of the
-#             year after L. An anchor that isn't known puts the step in "Find out first".
+#             year after L, each moved to the next business day past a weekend or DC Emancipation Day (both need
+#             L). An anchor that isn't known puts the step in "Find out first".
 #   general   true: a plain reminder with no rule behind it (no source); the page says so
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
