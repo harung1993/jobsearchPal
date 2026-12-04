@@ -68,3 +68,15 @@ def test_any_other_change_is_refused(tmp_path):
     r = _run(live)
     assert r.returncode == 0 and r.stdout.startswith("refused: ") and "autoapply/web.py" in r.stdout
     assert git("rev-parse", "HEAD", cwd=live) == before
+
+
+def test_a_rename_into_an_allowed_folder_is_refused(tmp_path):
+    work, live = _setup(tmp_path)
+    before = git("rev-parse", "HEAD", cwd=live)
+    (work / "tests/fixtures/next_steps").mkdir(parents=True)
+    git("mv", "autoapply/web.py", "tests/fixtures/next_steps/web.py", cwd=work)
+    git("commit", "-qm", "move", cwd=work)
+    git("push", "-q", "origin", "main", cwd=work)
+    r = _run(live)
+    assert r.stdout.startswith("refused: ") and "autoapply/web.py" in r.stdout, r.stdout
+    assert git("rev-parse", "HEAD", cwd=live) == before

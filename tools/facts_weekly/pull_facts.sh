@@ -21,7 +21,7 @@ while IFS= read -r path; do
     if [[ "$path" == $glob ]]; then ok=1; break; fi
   done < "$ALLOWED"
   [ "$ok" = 1 ] || BAD+=("$path")
-done < <(git diff --name-only HEAD origin/main)
+done < <(git diff --no-renames --name-only HEAD origin/main)   # a rename lists both paths
 if [ "${#BAD[@]}" -gt 0 ]; then echo "refused: ${BAD[*]}"; exit 0; fi
 if [ -d data ]; then   # next to the checkout, never inside it; the newest 10 are kept
   BK="$(dirname "$PWD")/facts-backups"; mkdir -p "$BK"
