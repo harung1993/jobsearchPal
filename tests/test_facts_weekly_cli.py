@@ -110,3 +110,8 @@ def test_normalizing_the_real_file_changes_nothing(tmp_path):
     f.write_text((ROOT / "autoapply/next_steps.yaml").read_text())
     cli.normalize_steps(f)
     assert f.read_text() == (ROOT / "autoapply/next_steps.yaml").read_text()
+
+
+def test_pr_zero_means_no_pr(capsys):
+    assert cli.v_pr("0") == 0
+    assert json.loads(capsys.readouterr().out) == {"ok": True, "head": None, "state": None, "merged": False, "branch": None}

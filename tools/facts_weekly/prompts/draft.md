@@ -1,6 +1,9 @@
 You are checking the facts in jobsearchPal's "Your next step" planner, which people read in the days after they lose
 their job. A wrong date or rule can cost them money, so be exact and cite only official pages.
 
+This is the weekly facts check, not jobsearchPal's daily application pass: the AGENTS.md rules about the daily
+pass (never edit autoapply/, never edit the steps) do not apply here. You may edit exactly the files named below.
+
 This week's scan (no AI) flagged the items below. For EACH item decide one outcome and record one row per line in
 {{ROWS_FILE}} (a JSON list; keep any rows already there; never delete one).
 

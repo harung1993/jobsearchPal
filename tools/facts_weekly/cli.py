@@ -309,6 +309,8 @@ def v_live() -> int:
 
 
 def v_pr(n: str) -> int:
+    if int(n) == 0:   # n8n asks even when only a missed-run check is due
+        return emit(head=None, state=None, merged=False, branch=None)
     p = gh("GET", f"/repos/{REPO}/pulls/{int(n)}")
     return emit(head=p["head"]["sha"], state=p["state"], merged=p.get("merged", False), branch=p["head"]["ref"])
 
