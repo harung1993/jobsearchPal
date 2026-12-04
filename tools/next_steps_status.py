@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-FIELDS = ("final_pay", "severance_effect", "mini_cobra", "separation_notice", "state_warn")
+FIELDS = ("final_pay", "severance_effect", "mini_cobra", "separation_notice", "state_warn", "open_enrollment")
 DUE_DAYS, GATE_DAYS = 330, 365
 
 

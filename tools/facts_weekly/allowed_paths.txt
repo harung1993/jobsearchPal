@@ -1,0 +1,5 @@
+# Paths a weekly facts batch may change. pull_facts.sh on ubuntu and the push step both read this list.
+autoapply/next_steps.yaml
+autoapply/work_search_states.yaml
+tests/test_next_steps*.py
+tests/fixtures/next_steps/*

@@ -1,0 +1,8 @@
+{
+  "discord": {"id": "<n8n credential id>", "name": "palStack Discord bot"},
+  "ssh": {"id": "<n8n credential id>", "name": "jsp-facts SSH (llm)"},
+  "channel": "<Discord channel id>",
+  "guild": "<Discord server id>",
+  "approverUserId": "<Harun's Discord user id: only his reaction counts>",
+  "errorWorkflowId": "<id of 'Planner facts weekly: errors' after its first import>"
+}

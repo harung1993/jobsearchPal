@@ -1,0 +1,8 @@
+# The sealed image the weekly facts check runs the planner tests in (no network, clone mounted read-only, no tokens).
+# Build on llm from the clone: docker build -t jsp-facts-test -f tools/facts_weekly/Dockerfile.test .
+FROM python:3.12-slim
+WORKDIR /src
+COPY pyproject.toml README.md ./
+COPY autoapply ./autoapply
+RUN pip install --no-cache-dir ".[dev]" && pip uninstall -y autoapply
+ENV PYTHONPATH=/w
