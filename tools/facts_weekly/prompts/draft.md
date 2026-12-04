@@ -14,7 +14,9 @@ Outcomes:
 - "hide": you cannot confirm the line on any official page (dead link with no replacement, rule unclear). For a state
   fact set `confidence: medium` (the gate then hides it). For a step past its season, remove the step and any state
   field it alone uses.
-- "needs_harun": sources disagree or you cannot settle it. Change nothing for it.
+- "needs_harun": sources disagree or you cannot settle it. Change nothing for it. If you cannot open the page (a bot
+  wall, a timeout, a page that will not load), that is always needs_harun, never hide: a page you could not read
+  is not evidence the fact is wrong.
 
 Each row: {"where": "<steps/id or states/XX/field>", "outcome": "...", "what": "<one short plain line for Harun,
 e.g. 'AR mini-COBRA: 120 days confirmed, checked date moved'>", "urgent": <true if the line is shown today and may be

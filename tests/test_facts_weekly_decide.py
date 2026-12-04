@@ -44,3 +44,14 @@ def test_missed_monday_alerts_once():
     stale = {"last_run": (NOW - timedelta(days=8, hours=1)).isoformat()}
     assert decide(stale, {}, None, LIVE, NOW) == "missed_run"
     assert decide(stale | {"missed_alerted": stale["last_run"]}, {}, None, LIVE, NOW) == "wait"
+
+
+def test_a_ship_in_progress_is_left_alone():
+    assert decide(PENDING | {"shipping": True}, OK, PR | {"head": "moved"}, LIVE, NOW) == "wait"
+
+
+def test_a_failed_ship_waits_for_a_person_unless_closed():
+    failed = PENDING | {"failed": True}
+    assert decide(failed, OK, PR, LIVE, NOW) == "wait"
+    assert decide(failed, {}, PR, LIVE, NOW + timedelta(days=5)) == "wait"
+    assert decide(failed, NO, PR, LIVE, NOW) == "close"

@@ -14,8 +14,10 @@ def decide(pending: dict, reactions: dict, pr: dict | None, live: dict, now: dat
     last = pending.get("last_run")
     if last and now - datetime.fromisoformat(last) > MISSED_AFTER and pending.get("missed_alerted") != last:
         return "missed_run"
-    if not pending.get("pr"):
-        return "wait"
+    if not pending.get("pr") or pending.get("shipping"):
+        return "wait"         # nothing asked, or a ship is running (it moves the head and closes the PR itself)
+    if pending.get("failed"):
+        return "close" if reactions.get(NO) else "wait"   # a failed ship waits for a person
     if reactions.get(NO):
         return "close"
     if reactions.get(OK):

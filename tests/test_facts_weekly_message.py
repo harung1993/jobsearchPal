@@ -33,3 +33,11 @@ def test_quiet_and_failure_lines():
     assert quiet(316, 0) == "Planner check: 316 sources, nothing changed"
     assert quiet(316, 3) == "Planner check: 316 sources, nothing changed, 3 changed pages still say the same"
     assert failure("Claude login expired") == "Planner check did not run: Claude login expired"
+
+
+def test_render_fits_one_discord_message():
+    rows = [{"where": f"x{i}", "outcome": "fix", "what": f"Line {i} " + "a" * 100, "urgent": False} for i in range(60)]
+    text = render([], rows, "https://github.com/palStack-io/jobsearchPal/pull/1", date(2026, 12, 7))
+    assert len(text) <= 1900
+    assert "more in the PR" in text and text.splitlines()[-1].startswith("React ✅")
+    assert "PR: https://github.com/palStack-io/jobsearchPal/pull/1" in text
