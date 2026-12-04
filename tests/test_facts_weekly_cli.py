@@ -79,3 +79,34 @@ def test_only_facts_files_are_committed():
     assert cli.facts_paths(["autoapply/next_steps.yaml", "tests/test_next_steps.py", "autoapply/web.py",
                             "tests/fixtures/next_steps/a.json", "README.md"]) == [
         "autoapply/next_steps.yaml", "tests/test_next_steps.py", "tests/fixtures/next_steps/a.json"]
+
+
+def test_claude_gets_no_shell_and_only_the_facts_files():
+    tools = cli.draft_tools(Path("/state/review-x.json"))
+    assert not [t for t in tools if t.startswith("Bash")]
+    assert "Edit(./autoapply/next_steps.yaml)" in tools and "Edit(./autoapply/work_search_states.yaml)" in tools
+    assert "Write(//state/review-x.json)" in tools
+    assert not [t for t in tools if t in ("Read", "Edit", "Write", "Glob", "Grep")]   # never unscoped
+    assert "WebFetch" in tools and "WebSearch" in tools
+    review = cli.review_tools(Path("/state/review-x.json"))
+    assert not [t for t in review if t.startswith(("Bash", "Write(./"))] and "WebFetch" in review
+
+
+def test_next_steps_is_rewritten_the_house_way(tmp_path):
+    f = tmp_path / "next_steps.yaml"
+    f.write_text("# header\n# more\nversion: 2026-12-07.1\nchecked: '2026-12-07'\nsteps:\n- id: a\n  body:   x\n")
+    cli.normalize_steps(f)
+    assert f.read_text() == "# header\n# more\nversion: 2026-12-07.1\nchecked: '2026-12-07'\nsteps:\n- id: a\n  body: x\n"
+
+
+def test_tests_run_sealed():
+    cmd = cli.sealed_test_cmd(Path("/clone"))
+    assert cmd[:3] == ["docker", "run", "--rm"] and "--network" in cmd and cmd[cmd.index("--network") + 1] == "none"
+    assert "/clone:/w:ro" in cmd
+
+
+def test_normalizing_the_real_file_changes_nothing(tmp_path):
+    f = tmp_path / "next_steps.yaml"
+    f.write_text((ROOT / "autoapply/next_steps.yaml").read_text())
+    cli.normalize_steps(f)
+    assert f.read_text() == (ROOT / "autoapply/next_steps.yaml").read_text()

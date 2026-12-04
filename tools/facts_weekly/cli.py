@@ -155,10 +155,49 @@ def checkout(branch: str) -> None:
     sh("git", "checkout", "-q", "-B", branch, f"origin/{branch}" if remote else "origin/main", cwd=ROOT)
 
 
-def claude(prompt: str, tools: str, turns: int = 80) -> str:
+# Claude reads pages anyone can edit (a prompt injection on a state site is possible), so it gets no shell, no
+# interpreter, and can only read the repo's facts and write the facts files and its rows file. It never sees a token.
+READ = ["Read(./autoapply/**)", "Read(./tests/test_next_steps*.py)", "Read(./tests/fixtures/next_steps/**)",
+        "Read(./tools/facts_weekly/**)", "Glob(./autoapply/**)", "Grep(./autoapply/**)", "Grep(./tests/**)"]
+FACTS_EDIT = ["Edit(./autoapply/next_steps.yaml)", "Edit(./autoapply/work_search_states.yaml)",
+              "Edit(./tests/test_next_steps.py)", "Edit(./tests/fixtures/next_steps/**)"]
+
+
+def _abs(rule: str, path: Path) -> str:
+    return f"{rule}(/{path})"   # Claude Code: //abs/path is an absolute path
+
+
+def draft_tools(rows_path: Path) -> list[str]:
+    return READ + FACTS_EDIT + [_abs(t, rows_path) for t in ("Read", "Edit", "Write")] + ["WebFetch", "WebSearch"]
+
+
+def review_tools(rows_path: Path) -> list[str]:
+    return READ + FACTS_EDIT + [_abs(t, rows_path) for t in ("Read", "Edit")] + ["WebFetch"]
+
+
+def claude(prompt: str, tools: list[str], turns: int = 80) -> str:
     exe = env("JSP_FACTS_CLAUDE", "~/.npm-global/bin/claude")
-    return sh("timeout", "30m", exe, "-p", prompt, "--allowedTools", tools, "--max-turns", str(turns), cwd=ROOT,
-              timeout=1900)
+    return sh("timeout", "30m", exe, "-p", prompt, "--allowedTools", ",".join(tools),
+              "--disallowedTools", "Bash,NotebookEdit,Task", "--max-turns", str(turns), cwd=ROOT, timeout=1900)
+
+
+def normalize_steps(f: Path) -> None:
+    """next_steps.yaml is always written the house way: the comment header, then yaml.safe_dump (Claude edits it by
+    hand; this puts the formatting back so the diff shows only the facts)."""
+    text = f.read_text()
+    head = text[: text.index("\nversion:") + 1] if not text.startswith("version:") else ""
+    f.write_text(head + yaml.safe_dump(yaml.safe_load(text), sort_keys=False, width=118, allow_unicode=True))
+
+
+TEST_IMAGE = "jsp-facts-test"
+
+
+def sealed_test_cmd(root: Path) -> list[str]:
+    """The planner tests run in a throwaway container: no network, the clone mounted read-only, no tokens. Claude may
+    have edited a test file, so its code never runs where the GitHub token or the SSH keys are."""
+    return ["docker", "run", "--rm", "--network", "none", "-v", f"{root}:/w:ro", "-w", "/w",
+            "-e", "PYTHONDONTWRITEBYTECODE=1", TEST_IMAGE, "python", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/test_next_steps.py", "tests/test_next_steps_status.py", "tests/test_next_steps_import.py"]
 
 
 # ---------- verbs ----------
@@ -195,7 +234,8 @@ def v_draft(branch: str) -> int:
         f.write_text("[]")
     prompt = (HERE / "prompts/draft.md").read_text().replace("{{REPORT}}", (STATE / "report.json").read_text()) \
         .replace("{{ROWS_FILE}}", str(f)).replace("{{TODAY}}", date.today().isoformat())
-    claude(prompt, "Read,Edit,Write,Glob,Grep,WebFetch,WebSearch,Bash(.venv/bin/pytest:*),Bash(.venv/bin/python:*)")
+    claude(prompt, draft_tools(f))
+    normalize_steps(ROOT / "autoapply/next_steps.yaml")
     return emit(rows=rows(branch))
 
 
@@ -203,14 +243,14 @@ def v_review(branch: str) -> int:
     diff = sh("git", "diff", "origin/main", "--", *allowed(), cwd=ROOT)
     prompt = (HERE / "prompts/review.md").read_text().replace("{{DIFF}}", diff[:60000]) \
         .replace("{{ROWS_FILE}}", str(rows_file(branch)))
-    claude(prompt, "Read,Edit,WebFetch", turns=60)
+    claude(prompt, review_tools(rows_file(branch)), turns=60)
+    normalize_steps(ROOT / "autoapply/next_steps.yaml")
     r = rows(branch)
     return emit(rows=r, needs_you=[x for x in r if x.get("outcome") == "needs_harun"])
 
 
 def v_test() -> int:
-    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_next_steps.py", "tests/test_next_steps_status.py",
-                        "tests/test_next_steps_import.py"], cwd=ROOT, capture_output=True, text=True, timeout=900)
+    r = subprocess.run(sealed_test_cmd(ROOT), capture_output=True, text=True, timeout=900)
     return emit(passed=r.returncode == 0, tail="\n".join(r.stdout.strip().splitlines()[-12:]))
 
 
