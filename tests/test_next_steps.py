@@ -114,6 +114,16 @@ def test_every_step_carries_its_checked_date_and_the_plan_its_compiled_date():
     a = json.loads((FIX / "state_ma_small_employer.json").read_text())["answers"]
     out = next_steps.plan(a, next_steps.load_facts(), date(2026, 11, 24))
     every = out["today"] + out["find_out"] + [s for g in out["groups"] for s in g["steps"]]
-    assert out["facts_checked"] == "2026-11-24"
+    assert out["facts_checked"] == "2026-12-03"
     assert all(s["checked"] for s in every)
     assert all(s["state_checked"] for s in every if s["state_note"])
+
+
+def test_audit_2026_12_03_state_lines():
+    """The claims audit (2026-12-03): CO's waiting week ended in 2025, VT's in 2017; OH and NE have their own WARN laws."""
+    f = next_steps.load_facts()
+    today = date(2026, 12, 3)
+    assert next_steps.state_line(f, "CO", "waiting_week", today)[0] == "Colorado has no unpaid waiting week."
+    assert next_steps.state_line(f, "VT", "waiting_week", today)[0] == "Vermont has no unpaid waiting week."
+    assert "60 days" in next_steps.state_line(f, "OH", "state_warn", today)[0]
+    assert "90 days" in next_steps.state_line(f, "NE", "state_warn", today)[0]

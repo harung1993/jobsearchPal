@@ -17,16 +17,16 @@
   "includes_ids": [
    "final-paycheck",
    "severance-and-claim",
-   "warn-notice"
+   "warn-notice",
+   "separation-notice"
   ],
   "state_note_ids": [
    "file-claim",
    "warn-notice",
    "final-paycheck",
-   "severance-and-claim"
-  ],
-  "excludes_ids": [
+   "severance-and-claim",
    "separation-notice"
-  ]
+  ],
+  "excludes_ids": []
  }
 }

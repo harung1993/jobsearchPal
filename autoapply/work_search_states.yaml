@@ -219,11 +219,11 @@ states:
       confidence: high
       checked: '2026-11-24'
     separation_notice:
-      text: In California, your employer must give you written notice right away if you're fired or laid off, along with the pamphlet For Your Benefit (DE 2320).
+      text: In California, your employer must give you written notice right away if you're fired or laid off. Ask for the EDD pamphlet For Your Benefit (DE 2320) too.
       url: https://edd.ca.gov/en/payroll_taxes/required_notices_and_pamphlets/
       source: official
-      confidence: medium
-      checked: '2026-11-24'
+      confidence: high
+      checked: '2026-12-03'
     state_warn:
       text: 'California''s own WARN law covers sites with 75 or more people, part-time included, in the past year: 60 days'' notice before a closure, a move of 100+ miles, or laying off 50 or more within 30 days.'
       url: https://edd.ca.gov/en/jobs_and_training/Layoff_Services_WARN/
@@ -247,9 +247,8 @@ states:
     exemptions: Union- or job-attached claimants may not need to search; approved training can reduce the number.
     weekly_benefit: $25 to $767 ($844 on total wages)
     max_weeks: 13-26
-    waiting_week: true
-    waiting_week_note: One unpaid week. A 2022 law repeals it once the state's trust fund reaches $1 billion; still
-      in effect as of Nov 2026.
+    waiting_week: false
+    waiting_week_note: 'No unpaid week since mid-2025: a 2022 law (SB22-234) ended it once the state''s trust fund passed $1 billion.'
     part_time_earnings_allowed: 1/2 of your weekly benefit
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
@@ -353,11 +352,11 @@ states:
       checked: '2026-11-24'
       note: 19 Del. C. 1103(a). Vacation payout not addressed in the statute.
     severance_effect:
-      text: In Delaware, severance counts as wages under unemployment law and may affect your benefits. File right away and report it.
+      text: In Delaware, severance may or may not affect your benefits. File as soon as you're out of work and report it.
       url: https://labor.delaware.gov/divisions/unemployment-insurance/claimant-faqs/
       source: official
-      confidence: medium
-      checked: '2026-11-24'
+      confidence: high
+      checked: '2026-12-03'
       note: 'Indirect: FAQ only says severance may or may not affect eligibility; 19 Del. C. 3302(27) lists dismissal payments as wages. No official page states the exact offset.'
     mini_cobra:
       text: 'In Delaware, employers with 1 to 19 workers are covered by state continuation (mini-COBRA): up to 9 months after a layoff, at up to 102% of the group rate. Only insured plans count.'
@@ -582,11 +581,11 @@ states:
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
     final_pay:
-      text: In Illinois, final pay is due at separation if possible and no later than the next regular payday. Earned vacation must be paid out, and a policy can't make you forfeit it when you leave.
+      text: In Illinois, final pay is due at separation if possible and no later than the next regular payday, including earned vacation.
       url: https://labor.illinois.gov/faqs/wage-payment-faq.html
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: Statute 820 ILCS 115/5 read via ilga.gov documents path. Paid Leave for All Workers Act leave generally isn't paid out unless it's in a general PTO bank.
     severance_effect:
       text: In Illinois, severance paid for past service, as a lump sum or in installments, doesn't make you ineligible for unemployment benefits. Report it when you certify.
@@ -635,11 +634,11 @@ states:
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
     final_pay:
-      text: In Indiana, final wages are due by the next regular payday you'd have been paid if still employed. Earned vacation counts as pay, subject to any conditions in your employer's policy.
+      text: In Indiana, final wages are due by the next regular payday you'd have been paid if still employed.
       url: https://faqs.in.gov/hc/en-us/articles/115005044367-I-have-a-wage-issue-where-do-I-go
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: 'Vacation: https://faqs.in.gov/hc/en-us/articles/115005216848 (''Accrued vacation pay is considered a form of compensation'').'
     severance_effect:
       text: In Indiana, severance or dismissal pay is deducted from your unemployment benefits. Report it when you file your claim.
@@ -756,11 +755,11 @@ states:
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
     final_pay:
-      text: In Kentucky, final wages are due by the next normal payday or 14 days after you leave, whichever is later. Vested vacation pay counts as wages if agreed or set by policy.
+      text: In Kentucky, final wages are due by the next normal payday or 14 days after you leave, whichever is later.
       url: https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=32050
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: KRS 337.055; vacation from KRS 337.010(1)(c).
     severance_effect:
       text: In Kentucky, severance pay isn't deducted from unemployment benefits, but pay in lieu of notice is, for up to four weeks. Report any separation pay when you file.
@@ -844,11 +843,11 @@ states:
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
     final_pay:
-      text: In Maine, final wages are due by the next regular payday. Unused paid vacation must be paid out unless your employer has 10 or fewer workers or is a public employer.
+      text: In Maine, final wages are due by the next regular payday. Unused paid vacation earned since 2023 must be paid out unless your employer has 10 or fewer workers or is a public employer.
       url: https://legislature.maine.gov/statutes/26/title26sec626.html
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: Payout rule covers vacation accrued on or after Jan 1, 2023.
     severance_effect:
       text: In Maine, severance (dismissal or terminal pay) or pay in lieu of notice stops or reduces your unemployment benefits for the weeks it covers. Report it when you file.
@@ -903,11 +902,11 @@ states:
       confidence: high
       checked: '2026-11-24'
     mini_cobra:
-      text: In Maryland, employers of any size with a Maryland-issued plan must offer state continuation for up to 18 months if you were covered for 3 months. Self-funded plans aren't covered.
+      text: In Maryland, if you live in Maryland and were on a Maryland-issued employer plan for 3 months, you can keep it for up to 18 months, whatever the employer's size. Self-funded plans aren't covered.
       url: https://insurance.maryland.gov/Consumer/Pages/continuationcoverage.aspx
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: Must be a Maryland resident; written request within 45 days of leaving.
     state_warn:
       text: Maryland's own law covers employers with 50 or more workers laying off at least a quarter of their staff, and never fewer than 15 people, within 3 months, and asks for 60 days' notice.
@@ -945,17 +944,19 @@ states:
     # Layoff facts for Your next step (2026-11-24): each with its own source, confidence and checked date; the
     # planner shows a line only when it is official, high confidence and checked within 365 days.
     final_pay:
-      text: In Massachusetts, a worker who is fired or laid off is usually paid in full on the last day, including earned, unused vacation if the job offered it.
-      url: https://www.mass.gov/info-details/massachusetts-law-about-vacation-leave
+      text: In Massachusetts, a worker who is fired or laid off is paid in full on the last day, including earned, unused vacation if the job offered it.
+      url: 'https://malegislature.gov/Laws/GeneralLaws/PartI/TitleXXI/Chapter149/Section148'
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
+      note: M.G.L. c.149 s.148 (paid in full on the day of discharge); vacation as wages per mass.gov/info-details/massachusetts-law-about-vacation-leave.
     severance_effect:
-      text: In Massachusetts, severance paid for signing a release of claims doesn't count against benefits; other severance can delay them for the weeks it covers. Report it either way.
-      url: https://www.mass.gov/files/documents/2018/01/17/Employer%20Handbook_01-11-18.pdf
+      text: In Massachusetts, severance and pay instead of notice can delay benefits for the weeks they cover. A lump sum paid because a plant closed doesn't. Report it either way.
+      url: 'https://malegislature.gov/Laws/GeneralLaws/PartI/TitleXXI/Chapter151A/Section1'
       source: official
-      confidence: medium
-      checked: '2026-11-24'
+      confidence: high
+      checked: '2026-12-03'
+      note: M.G.L. c.151A s.1(r)(3); plant closing = 50+ worker facility, at least half permanently separated.
     mini_cobra:
       text: 'In Massachusetts, employers with 2 to 19 people are covered by state continuation (mini-COBRA): up to 18 months after a layoff. Self-funded plans aren''t.'
       url: https://www.mass.gov/info-details/minicobra-continuation-of-coverage-benefits-guide
@@ -984,6 +985,7 @@ states:
     weekly_benefit: $218-$315 to $530
     max_weeks: 14-26
     waiting_week: false
+    waiting_week_note: No unpaid week, but the first payment can't go out until 10 days after your claim decision.
     part_time_earnings_allowed: Benefits drop 50 cents per $1 earned, and benefits plus earnings can't pass 1.5
       x your weekly benefit
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
@@ -1007,7 +1009,7 @@ states:
       url: https://www.michigan.gov/leo/-/media/Project/Websites/leo/Documents/UIA/Employer-Forms/UIA-1711.pdf
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: Form rev. 11-26; Mich. Admin. Code R 421.204, $10 penalty. Also stated on UIA employer help center 'Manage Employee Claims'.
   MN:
     name: Minnesota
@@ -1029,11 +1031,11 @@ states:
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
     final_pay:
-      text: In Minnesota, a fired or laid-off worker must be paid within 24 hours of a written request; without one, by the regular payday. Unused vacation depends on your employer's policy.
+      text: In Minnesota, a fired or laid-off worker must be paid within 24 hours of a written request; without one, by the regular payday.
       url: https://www.dli.mn.gov/final-wages
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
       note: 'Statute: Minn. Stat. 181.13 (24 hours after written demand). Vacation point from DLI''s 2020 COVID FAQ PDF (https://www.dli.mn.gov/sites/default/files/pdf/Employer_and_employee_questions_related_to_COVID_19.pdf) (''wage and hour laws do not directly address this''), which is older guidance.'
     severance_effect:
       text: In Minnesota, severance or pay in lieu of notice delays unemployment benefits for the number of weeks of regular pay it equals. Your total benefit amount isn't reduced.
@@ -1070,11 +1072,11 @@ states:
     # high confidence and checked within 365 days.
     mini_cobra:
       text: In Mississippi, state continuation covers insured group plans of employers too small for federal COBRA, for up to 12 months.
-      url: https://apps.mid.ms.gov/healthcare/questionsanswers/TopicSix.pdf
+      url: 'https://www.mid.ms.gov/healthcare/questionsanswers/TopicSix.pdf'
       source: official
-      confidence: medium
-      checked: '2026-11-24'
-      note: Older Mississippi Insurance Department Q&A (now returns 404; read via search snippet only). Statute Miss. Code 83-9-51 not read on an official site; 3 months prior coverage may be required.
+      confidence: high
+      checked: '2026-12-03'
+      note: Mississippi Insurance Department Q&A Topic Six (loads at www.mid.ms.gov). Statute Miss. Code 83-9-51.
   MO:
     name: Missouri
     agency: Missouri Division of Employment Security
@@ -1198,6 +1200,13 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: Premium up to 102%; ends earlier if eligible for other group coverage or Medicare.
+    state_warn:
+      text: Nebraska's own WARN law (since July 2026) covers employers with 100 or more full-time workers and asks for 90 days' written notice before a closing or a layoff of 100 or more at one site.
+      url: https://nebraskalegislature.gov/laws/statutes.php?statute=48-4003
+      source: official
+      confidence: high
+      checked: '2026-12-03'
+      note: Neb. Rev. Stat. 48-4002 to 48-4004 (LB 921, approved 2026-04-14, operative 2026-07-18). Losses in any 90 days are added together.
   NV:
     name: Nevada
     agency: Nevada DETR Employment Security Division
@@ -1399,11 +1408,11 @@ states:
       confidence: high
       checked: '2026-11-24'
     severance_effect:
-      text: In New York, severance that starts within 30 days of your last day and is more than the maximum weekly benefit delays benefits until it stops or drops below that amount. Lump sums count too.
-      url: https://dol.ny.gov/system/files/documents/2026/01/ui-claimant-handbook_1-26.pdf
+      text: In New York, severance or continued pay can affect your unemployment benefits. Report it on your weekly claim.
+      url: 'https://dol.ny.gov/dismissalseverance-pay-and-pensions-frequently-asked-questions'
       source: official
-      confidence: medium
-      checked: '2026-11-24'
+      confidence: high
+      checked: '2026-12-03'
     mini_cobra:
       text: In New York, state continuation covers employers with fewer than 20 people, for up to 36 months, and can add months after federal COBRA, up to 36 in all.
       url: https://www.dfs.ny.gov/consumers/health_insurance/cobra_and_premium_assistance
@@ -1534,6 +1543,13 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    state_warn:
+      text: 'Ohio''s own WARN law (since September 2025) follows the federal one: employers with 100 or more workers give 60 days'' written notice of a closing or a layoff of 50 or more at one site, and the notice must say why and when.'
+      url: https://codes.ohio.gov/ohio-revised-code/section-4113.31
+      source: official
+      confidence: high
+      checked: '2026-12-03'
+      note: ORC 4113.31, HB 96 (2025), effective 2025-09-30.
   OK:
     name: Oklahoma
     agency: Oklahoma Employment Security Commission
@@ -1874,7 +1890,7 @@ states:
     weekly_benefit: $75 to $605
     max_weeks: 10-26
     waiting_week: true
-    waiting_week_note: One unpaid week, paid back once you've received benefits equal to 3 weeks.
+    waiting_week_note: One unpaid week, paid later once you've received two weeks of benefits and have gone back to full-time work or used up your benefits.
     part_time_earnings_allowed: $5 or 1/4 of your weekly benefit, whichever is more
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
@@ -1954,7 +1970,8 @@ states:
     exemptions: Definite full-time return date within 10 weeks of opening the claim; approved training.
     weekly_benefit: $94 to $757
     max_weeks: 23-26
-    waiting_week: true
+    waiting_week: false
+    waiting_week_note: No waiting week; it was repealed in 2017 (21 V.S.A. 1343(a)(4)).
     part_time_earnings_allowed: 50% of gross wages
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
@@ -1978,7 +1995,7 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
-      note: Recodified 2025 as 8 V.S.A. 4047a-4047c (eff. 9/1/2025). DFR handbook says it applies to private employers with fewer than 20 employees.
+      note: Recodified 2025 as 8 V.S.A. 4047a-4047c (eff. 9/1/2025); the misconduct exclusion is in 4047a. DFR handbook says it applies to private employers with fewer than 20 employees.
     state_warn:
       text: Vermont's own layoff notice law covers employers with 50 or more workers. Before a closing or layoff of 50 or more, workers get 30 days' notice and the state 45 days'.
       url: https://legislature.vermont.gov/statutes/section/21/005/00413
@@ -2139,16 +2156,16 @@ states:
       text: In West Virginia, severance based on how long you worked there isn't deducted and doesn't affect your weekly unemployment benefit. Report all separation pay when you file.
       url: https://workforcewv.org/wp-content/uploads/2026/04/WorkForce-West-Virginia-Claimant-Handbook-Rev.-03.26.pdf
       source: official
-      confidence: medium
-      checked: '2026-11-24'
+      confidence: high
+      checked: '2026-12-03'
       note: Claimant Handbook Rev. 03.26. Wages in lieu of notice are called deductible, but the handbook wording is contradictory, so left out.
     mini_cobra:
-      text: In West Virginia, group plans must let members who are involuntarily laid off keep the same coverage at the group rate for up to 18 months.
+      text: In West Virginia, insured group plans must let members who are involuntarily laid off keep the same coverage at the group rate for up to 18 months.
       url: https://code.wvlegislature.gov/33-16-3/
       source: official
-      confidence: medium
-      checked: '2026-11-24'
-      note: W. Va. Code 33-16-3(e) seen only in search excerpts; code.wvlegislature.gov could not be opened. Scope (all groups vs small employers) not confirmed.
+      confidence: high
+      checked: '2026-12-03'
+      note: W. Va. Code 33-16-3(e), read on code.wvlegislature.gov 2026-12-03.
   WI:
     name: Wisconsin
     agency: Wisconsin Department of Workforce Development
