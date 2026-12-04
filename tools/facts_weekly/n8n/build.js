@@ -38,7 +38,7 @@ function buildWorkflow(cfg) {
   const { nodes, connections, add, link, chain, newRow } = builder('pf');
   const code = (name, js, y) => add(name, 'n8n-nodes-base.code', 2, { mode: 'runOnceForAllItems', jsCode: js }, { y });
   const ssh = (name, command, y) => add(name, 'n8n-nodes-base.ssh', 1,
-    { authentication: 'privateKey', command, cwd: '/' },
+    { authentication: 'privateKey', command, cwd: '' },   // a cwd makes n8n send "cd ... ;", which run.sh refuses
     { y, node: { credentials: { sshPrivateKey: cfg.ssh } } });
   const discord = (name, method, url, body, y) => add(name, 'n8n-nodes-base.httpRequest', 4.2, {
     method, url, authentication: 'predefinedCredentialType', nodeCredentialType: 'discordBotApi',
@@ -61,6 +61,7 @@ function buildWorkflow(cfg) {
   code('After scan', [
     `const r = ${parse('Scan')};`,
     "const st = $getWorkflowStaticData('global');",
+    'if (r.paused) return [];   // paused on the host: say nothing, keep the last run',
     'st.last_run = r.last_run;',
     "const today = new Date().toISOString().slice(0, 10);",
     "const branch = (st.pending && st.pending.branch) || `facts/weekly-${today}`;",
@@ -90,13 +91,17 @@ function buildWorkflow(cfg) {
   code('Build ask', [
     `const p = ${parse('Push')};`,
     "const st = $getWorkflowStaticData('global');",
-    "if (!p.pr) return [{ json: { skip: true } }];",
+    "if (!p.pr) return [{ json: { opened: false, text: 'Planner check: drafted changes left nothing to commit, so there is nothing to approve this week.' } }];",
     "const report = $('After scan').first().json;",
     "const payload = { items: Object.entries(report.kinds || {}).flatMap(([k, n]) => Array(n).fill({ kind: k })),",
     "  rows: $('After tests').first().json.rows, pr_url: p.pr_url, week_of: report.today };",
     'st.ask = { payload, pr: p.pr, head: p.head, branch: report.branch, base: p.base, version: p.version };',
-    `return [{ json: { arg: ${b64} } }];`,
+    `return [{ json: { opened: true, arg: ${b64} } }];`,
   ].join('\n'), -400);
+  add('PR opened?', 'n8n-nodes-base.if', 2, { conditions: { options: { caseSensitive: true, typeValidation: 'loose' },
+    combinator: 'and', conditions: [{ leftValue: '={{ $json.opened }}', rightValue: true,
+      operator: { type: 'boolean', operation: 'true', singleValue: true } }] } }, { y: -400 });
+  post('Post nothing to ask', "$('Build ask').first().json.text", -300);
   ssh('Render', "={{ 'render ' + $json.arg }}", -400);
   post('Post ask', `JSON.parse($('Render').first().json.stdout).text`, -400);
   code('Save ask', [
@@ -117,7 +122,10 @@ function buildWorkflow(cfg) {
   chain('Draft', 'Review', 'Test', 'After tests', 'Anything to ask?');
   link('Anything to ask?', 'Push', 0);
   link('Anything to ask?', 'Post no-ask line', 1);
-  chain('Push', 'Build ask', 'Render', 'Post ask', 'Save ask', 'Old ask to remove?');
+  chain('Push', 'Build ask', 'PR opened?');
+  link('PR opened?', 'Render', 0);
+  link('PR opened?', 'Post nothing to ask', 1);
+  chain('Render', 'Post ask', 'Save ask', 'Old ask to remove?');
   link('Old ask to remove?', 'Delete old ask', 0);
 
   // ---------------- Every 10 minutes: read the reaction, act ----------------
@@ -128,6 +136,7 @@ function buildWorkflow(cfg) {
     "const st = $getWorkflowStaticData('global');",
     'const p = st.pending || {};',
     "const stale = st.last_run && (Date.now() - Date.parse(st.last_run)) > 8 * 86400000 && st.missed_alerted !== st.last_run;",
+    'if (p.shipping) return [];   // a ship is running: it moves the head and closes the PR itself',
     'if (!p.pr && !stale) return [];',
     'return [{ json: { pr: p.pr || null, msg: p.msg || null } }];',
   ].join('\n'), 700);
@@ -186,8 +195,8 @@ function buildWorkflow(cfg) {
     `return [{ json: { arg: ${b64} } }];`,
   ].join('\n'), 800);
   reply('Say changed', "'This batch changed after this message, so this ✅ does nothing. A fresh ask follows.'", 800);
-  chain('Ask again', 'Say changed', 'Render');
-  link('Action', 'Ask again', 2);
+  chain('Say changed', 'Ask again', 'Render');
+  link('Action', 'Say changed', 2);
   // ask_other_work
   reply('Ask other work', "'Other work is waiting to go live in jobsearchPal or on palstack.io. React ✅ on THIS message to ship it all together with these facts, ❌ to close the facts batch.'", 900);
   code('Wait for other work', [
@@ -199,6 +208,7 @@ function buildWorkflow(cfg) {
   chain('Ask other work', 'Wait for other work');
   link('Action', 'Ask other work', 3);
   // ship
+  code('Mark shipping', "$getWorkflowStaticData('global').pending.shipping = true;\nreturn [{ json: {} }];", 1000);
   ssh('Ship', "={{ 'ship ' + [$('Route').first().json.pr, $('Route').first().json.head, $('Route').first().json.day, $('Route').first().json.link].join(' ') }}", 1000);
   code('Ship report', [
     `const r = ${parse('Ship')};`,
@@ -207,12 +217,19 @@ function buildWorkflow(cfg) {
     "if (lines.length) text += '\\n' + lines.join('\\n');",
     "if (r.rollback && (r.rollback.homepage || r.rollback.demo)) text += `\\nRollback: palbuild rollback homepage (to ${r.rollback.homepage || '-'}); jobsdemo from ${r.rollback.demo || '-'}.`;",
     "if (r.ok && r.docmost === false) text += '\\nNot in Docmost yet (written to the unpublished list on llm).';",
+    "if (r.ok && !r.test && ($getWorkflowStaticData('global').pending || {}).waiting_for === 'other_work') text += '\\nubuntu: other work went out with these facts, so ubuntu needs a normal deploy (its hourly pull only takes facts).';",
+    "if (!r.ok) text += '\\nPolling has stopped. Fix it by hand, then react ❌ here to clear it.';",
     'return [{ json: { text, ok: r.ok } }];',
   ].join('\n'), 1000);
   reply('Say shipped', "$('Ship report').first().json.text", 1000);
-  code('Clear after ship', "const st = $getWorkflowStaticData('global');\nif ($('Ship report').first().json.ok) { delete st.pending; delete st.ask; }\nreturn [{ json: {} }];", 1000);
-  chain('Ship', 'Ship report', 'Say shipped', 'Clear after ship');
-  link('Action', 'Ship', 4);
+  code('Clear after ship', [
+    "const st = $getWorkflowStaticData('global');",
+    "if ($('Ship report').first().json.ok) { delete st.pending; delete st.ask; }",
+    "else { st.pending.shipping = false; st.pending.failed = true; st.pending.msg = $('Say shipped').first().json.id || st.pending.msg; }",
+    'return [{ json: {} }];',
+  ].join('\n'), 1000);
+  chain('Mark shipping', 'Ship', 'Ship report', 'Say shipped', 'Clear after ship');
+  link('Action', 'Mark shipping', 4);
   // missed_run
   post('Say missed', "'Planner check did not run: no run since ' + String($getWorkflowStaticData('global').last_run).slice(0, 10)", 1100);
   code('Mark missed', "const st = $getWorkflowStaticData('global');\nst.missed_alerted = st.last_run;\nreturn [{ json: {} }];", 1100);

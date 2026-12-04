@@ -75,3 +75,40 @@ test('only the approver\'s own reaction counts', () => {
   assert.throws(() => buildWorkflow({ ...CFG, approverUserId: '' }), /approverUserId/);
   for (const name of ['Who said yes', 'Who said no']) assert.equal(wf.nodes.find((n) => n.name === name).alwaysOutputData, true, name);
 });
+
+const wfx = () => buildWorkflow(CFG);
+const outs = (wf, name) => (wf.connections[name] ? wf.connections[name].main.flat().map((c) => c.node) : []);
+
+test('SSH nodes send the bare command (a cwd makes n8n prefix "cd ... ;", which run.sh refuses)', () => {
+  for (const n of wfx().nodes.filter((x) => x.type === 'n8n-nodes-base.ssh')) assert.equal(n.parameters.cwd, '', n.name);
+});
+
+test('void re-asks with the stored rows', () => {
+  const wf = wfx();
+  assert.ok(outs(wf, 'Ask again').includes('Render'));
+  assert.ok(!outs(wf, 'Say changed').includes('Render'));
+});
+
+test('a running ship is marked first, and a failed one stops the polling', () => {
+  const wf = wfx();
+  const sw = wf.connections.Action.main;
+  assert.deepEqual(sw[4].map((c) => c.node), ['Mark shipping']);
+  assert.ok(outs(wf, 'Mark shipping').includes('Ship'));
+  assert.match(wf.nodes.find((n) => n.name === 'Mark shipping').parameters.jsCode, /shipping = true/);
+  assert.match(wf.nodes.find((n) => n.name === 'Clear after ship').parameters.jsCode, /failed = true/);
+  assert.match(wf.nodes.find((n) => n.name === 'Anything waiting?').parameters.jsCode, /shipping/);
+});
+
+test('no PR to open ends with a line, not a failed render', () => {
+  const wf = wfx();
+  assert.ok(outs(wf, 'Build ask').includes('PR opened?'));
+  assert.ok(outs(wf, 'PR opened?').includes('Render') && outs(wf, 'PR opened?').includes('Post nothing to ask'));
+});
+
+test('a paused host posts nothing and keeps the last run', () => {
+  assert.match(wfx().nodes.find((n) => n.name === 'After scan').parameters.jsCode, /paused/);
+});
+
+test('shipping together with other work says ubuntu needs a normal deploy', () => {
+  assert.match(wfx().nodes.find((n) => n.name === 'Ship report').parameters.jsCode, /other_work/);
+});
