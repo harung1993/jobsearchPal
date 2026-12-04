@@ -69,7 +69,10 @@ def scan(root: Path, store: Store, today: date, fetcher: Callable[[str], Page]) 
     for url, refs in sorted(collect(root).items()):
         where = [r.where for r in refs]
         urgent = any(_shown(w, steps, states, today) for w in where)
-        page = fetcher(url)
+        try:
+            page = fetcher(url)
+        except Exception:   # one odd page never stops the run
+            page = Page(url, None, url, "", "error")
         if page.kind == "blocked":
             if list_unreadable:
                 items.append(_item("unreadable", url, where, "refused by both the plain and the browser fetch"))

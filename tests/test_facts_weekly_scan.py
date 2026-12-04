@@ -92,3 +92,12 @@ def test_until_passing(tmp_path):
 def test_old_from_status(tmp_path):
     items = scan(ROOT, Store(tmp_path), date(2027, 11, 15), fetcher())
     assert kinds(items, "old") and needs_claude(items)
+
+
+def test_a_fetch_that_raises_counts_as_an_error(tmp_path):
+    def bad(url):
+        if url == AR:
+            raise RuntimeError("browser crashed")
+        return fetcher()(url)
+    scan(ROOT, Store(tmp_path), MON, bad)
+    assert [i["url"] for i in kinds(scan(ROOT, Store(tmp_path), MON, bad), "broken")] == [AR]

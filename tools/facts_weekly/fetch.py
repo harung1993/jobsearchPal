@@ -79,7 +79,11 @@ def fetch(url: str, client: httpx.Client, browser: Browser | None = None) -> Pag
         return Page(url, None, url, "", "error")
     ctype = r.headers.get("content-type", "")
     raw = r.text if "pdf" not in ctype.lower() else ""
-    page = _judge(url, r.status_code, str(r.url), readable_text(r.content, ctype) if r.status_code < 400 else "", raw)
+    try:
+        text = readable_text(r.content, ctype) if r.status_code < 400 else ""
+    except Exception:   # an encrypted or broken PDF: a person has to read it
+        return Page(url, r.status_code, str(r.url), "", "blocked")
+    page = _judge(url, r.status_code, str(r.url), text, raw)
     if page.kind == "blocked" and browser:
         try:
             status, final, html = browser(url)

@@ -69,3 +69,9 @@ def test_store_round_trip(tmp_path):
     assert s2.get("https://a.example.gov/x")["bad_runs"] == 0
     assert s2.get("https://b.example.gov/y")["bad_runs"] == 2
     assert s2.get("https://c.example.gov/z") is None
+
+
+def test_a_pdf_that_cannot_be_read_is_unreadable_not_a_crash():
+    c = _client(lambda r: httpx.Response(200, content=b"%PDF-1.7 garbage that is not a pdf",
+                                         headers={"content-type": "application/pdf"}))
+    assert fetch("https://a.example.gov/form.pdf", c).kind == "blocked"
