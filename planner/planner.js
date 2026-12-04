@@ -109,9 +109,26 @@ function anchors(a, today) {
   let C = null;
   if (cov === 'end_of_month') C = L === null ? null : endOfMonth(L);
   else if (!['unknown', 'none', null, undefined].includes(cov)) C = parseDay(cov);
-  const year = yearOf(L === null ? today : L) + 1;
+  // The tax-year dates follow the year you leave; without a last day they go to "Find out first" (2026-12-03).
+  const year = L === null ? null : yearOf(L) + 1;
   return { L, C, today, vest: a.vest_date ? parseDay(a.vest_date) : null, bonus: a.bonus_date ? parseDay(a.bonus_date) : null,
-    tax_day: Date.UTC(year, 3, 15) / DAY, jan31: Date.UTC(year, 0, 31) / DAY };
+    tax_day: year === null ? null : businessDay(Date.UTC(year, 3, 15) / DAY),
+    jan31: year === null ? null : businessDay(Date.UTC(year, 0, 31) / DAY) };
+}
+
+// DC Emancipation Day as observed (April 16; Saturday moves to Friday, Sunday to Monday): it moves tax day.
+function emancipationDay(year) {
+  const d = Date.UTC(year, 3, 16) / DAY;
+  const wd = new Date(d * DAY).getUTCDay();
+  return wd === 6 ? d - 1 : wd === 0 ? d + 1 : d;
+}
+// A federal tax deadline on a weekend or a DC holiday moves to the next business day (26 U.S.C. 7503).
+function businessDay(n) {
+  for (;;) {
+    const wd = new Date(n * DAY).getUTCDay();
+    if (wd !== 0 && wd !== 6 && n !== emancipationDay(yearOf(n))) return n;
+    n += 1;
+  }
 }
 
 function applies(step, a) {
