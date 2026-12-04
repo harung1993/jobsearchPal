@@ -114,6 +114,6 @@ def test_every_step_carries_its_checked_date_and_the_plan_its_compiled_date():
     a = json.loads((FIX / "state_ma_small_employer.json").read_text())["answers"]
     out = next_steps.plan(a, next_steps.load_facts(), date(2026, 11, 24))
     every = out["today"] + out["find_out"] + [s for g in out["groups"] for s in g["steps"]]
-    assert out["facts_checked"] == "2026-11-24"
+    assert out["facts_checked"] == "2026-12-03"
     assert all(s["checked"] for s in every)
     assert all(s["state_checked"] for s in every if s["state_note"])

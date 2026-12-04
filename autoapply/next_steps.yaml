@@ -3,7 +3,9 @@
 # Fact-checked by a reviewer against each source on 2026-11-24 (22 fixes). APPROVED by Harun, 2026-11-24 (facts
 # 2026-11-24.3). Facts 2026-11-24.5 add layoff facts for every state and three state-only steps
 # (final-paycheck, severance-and-claim, separation-notice): fact-checked by two independent reviews, APPROVED by
-# Harun, 2026-11-24. Any later change to a step's text or date is checked against its source by a reviewer and approved
+# Harun, 2026-11-24. Facts 2026-12-03.1 apply the 2026-12-03 claims audit (seven research agents, then an independent
+# check of the key findings against official sources; Docmost Platform "Your next step: claims audit, for approval
+# (2026-12-03)"): approved by Harun, 2026-12-03 ("go ahead and fix this all"). Any later change to a step's text or date is checked against its source by a reviewer and approved
 # by Harun before it is public; record it here ("approved by Harun, <date>"). Every step is a reminder, not advice:
 # the person's own letters (COBRA election notice, state notices) and plan documents decide their own case.
 #
@@ -24,8 +26,8 @@
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
 #             state entry is official, high confidence and checked within 365 days.
-version: 2026-11-24.5
-checked: '2026-11-24'
+version: 2026-12-03.1
+checked: '2026-12-03'
 steps:
 - id: file-claim
   path:
@@ -37,12 +39,12 @@ steps:
     days: 6
   state_field: waiting_week
   title: File for unemployment
-  body: File online with your state as soon as you can, in the state where you worked. In many states, weeks before you
-    file can't be paid. Severance doesn't stop you applying; let the state decide.
-  source: &id001
-    name: 'U.S. Department of Labor: Unemployment insurance'
-    url: https://www.dol.gov/general/topic/unemployment-insurance
-  checked: '2026-11-24'
+  body: File online with your state as soon as you can after your job ends, in the state where you worked. Severance doesn't
+    stop you applying; many states count it against benefits, so report it and let the state decide.
+  source:
+    name: 'U.S. Department of Labor: Comparison of State UI Laws 2023'
+    url: https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/complete.pdf
+  checked: '2026-12-03'
 - id: save-records
   path:
   - laid_off
@@ -71,12 +73,13 @@ steps:
     - '55_59'
     - 60p
   title: Don't sign the severance agreement yet
-  body: At 40 or over, the law gives you at least 21 days to consider it (45 in a group layoff), counted from the day you
-    got the final offer, then 7 days to change your mind after signing. Use the time.
+  body: At 40 or over, if your employer has 20 or more workers, the law gives you at least 21 days to consider it (45 in
+    a group layoff), counted from the day you got the final offer, then 7 days to change your mind after signing. Use the
+    time.
   source:
     name: 'EEOC: Understanding waivers of discrimination claims in severance agreements'
     url: https://www.eeoc.gov/laws/guidance/qa-understanding-waivers-discrimination-claims-employee-severance-agreements
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: dont-sign-yet
   path:
   - laid_off
@@ -90,12 +93,12 @@ steps:
     - u40
     - unknown
   title: Don't sign the severance agreement on the spot
-  body: Under 40 there's no federal minimum time to decide, so ask for a few days in writing. At 40 or over you get at least
-    21.
+  body: Under 40 there's no federal minimum time to decide, so ask for a few days in writing. At 40 or over, most employers
+    must give you at least 21 days (45 in a group layoff).
   source:
     name: 'EEOC: Understanding waivers of discrimination claims in severance agreements'
     url: https://www.eeoc.gov/laws/guidance/qa-understanding-waivers-discrimination-claims-employee-severance-agreements
-  checked: '2026-11-23'
+  checked: '2026-12-03'
 - id: ask-coverage-end
   path:
   - laid_off
@@ -106,12 +109,12 @@ steps:
   when:
     coverage: unknown
   title: Ask HR the day your health cover ends
-  body: 'It starts two clocks: the window to pick a new plan and the COBRA letter. Cover can end on your last day or at
-    the end of that month, depending on the plan.'
+  body: It starts the clocks for picking a new plan and for choosing COBRA. Cover can end on your last day or at the end
+    of that month, depending on the plan.
   source:
     name: 'HealthCare.gov: Special Enrollment Period'
     url: https://www.healthcare.gov/coverage-outside-open-enrollment/special-enrollment-period/
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: money-dates
   path:
   - change
@@ -141,10 +144,12 @@ steps:
     days: 6
   state_field: waiting_week
   title: File for unemployment the week your job ends
-  body: Not before your last day. File online in the state where you worked. Severance doesn't stop you filing; let the
-    state decide.
-  source: *id001
-  checked: '2026-11-24'
+  body: Not before your last day. File online in the state where you worked. Severance doesn't stop you filing; many states
+    count it against benefits, so report it and let the state decide.
+  source:
+    name: 'U.S. Department of Labor: Comparison of State UI Laws 2023'
+    url: https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/complete.pdf
+  checked: '2026-12-03'
 - id: tax-withholding
   path:
   - laid_off
@@ -165,10 +170,12 @@ steps:
   section: week1
   rank: 3
   title: Certify every week, the first one too
-  body: Most states ask you to claim each week, or every two. Keep claiming in your first week too; many states require
-    it even if that week isn't paid.
-  source: *id001
-  checked: '2026-11-24'
+  body: 'Most states ask you to claim each week, or every two. Keep claiming in your first week too: most states have an
+    unpaid waiting week, and it only counts if you claim it.'
+  source:
+    name: 'U.S. Department of Labor: Comparison of State UI Laws 2023'
+    url: https://oui.doleta.gov/unemploy/pdf/uilawcompar/2023/complete.pdf
+  checked: '2026-12-03'
 - id: fsa-spend
   path:
   - laid_off
@@ -182,11 +189,12 @@ steps:
     from: C
     days: 0
   title: Use your health FSA before your cover ends
-  body: A health FSA usually pays only for care while you're covered, so book what you can before then.
+  body: A health FSA usually pays only for care while you're covered, but you can use your whole year's amount, even if
+    you've paid in less. Book what you can before then, and send in claims by the plan's deadline.
   source:
     name: IRS Publication 969
     url: https://www.irs.gov/publications/p969
-  checked: '2026-11-23'
+  checked: '2026-12-03'
 - id: warn-notice
   path:
   - laid_off
@@ -257,12 +265,14 @@ steps:
     from: C
     days: 60
   title: Pick COBRA or a Marketplace plan
-  body: You can pick a Marketplace plan from 60 days before to 60 days after your cover ends. Dropping COBRA later by choice
-    doesn't reopen this window; you'd wait for open enrollment.
+  body: You can pick a Marketplace plan from 60 days before to 60 days after your cover ends. The price help is based on
+    what you expect to earn this year; since 2026, if you earn more than you guessed, you pay back the difference at tax
+    time, all of it. Dropping COBRA later by choice doesn't reopen this window; you'd wait for open enrollment (November
+    1 to January 15 on HealthCare.gov).
   source:
     name: 'HealthCare.gov: Special Enrollment Period'
     url: https://www.healthcare.gov/coverage-outside-open-enrollment/special-enrollment-period/
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: cobra-letter
   path:
   - laid_off
@@ -280,11 +290,12 @@ steps:
     days: 44
   title: Watch for the COBRA letter
   body: It usually comes by mail within about 44 days of your last day. From then you have at least 60 days to choose COBRA,
-    and 45 days after you choose it to pay the first premium.
+    and 45 days after you choose it to pay the first premium. Some plans count from the day your cover ends, so it can come
+    later. If it hasn't come by then, ask HR or the plan.
   source:
     name: 'U.S. Department of Labor: An Employee''s Guide to Health Benefits Under COBRA'
     url: https://www.dol.gov/sites/dolgov/files/ebsa/about-ebsa/our-activities/resource-center/publications/an-employees-guide-health-benefits-under-cobra-2022.pdf
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: cobra-backdated
   path:
   - laid_off
@@ -334,11 +345,12 @@ steps:
     - 60p
   title: 65 or over? Medicare has its own window
   body: If you're 65 or over, you have 8 months, starting the month after your job or its cover ends (whichever is first),
-    to sign up for Medicare. COBRA doesn't pause this clock.
+    to sign up for Medicare. COBRA doesn't pause this clock. Once you can get Medicare, COBRA usually pays second, so skipping
+    Part B can leave bills unpaid.
   source:
-    name: 'U.S. Department of Labor: An Employee''s Guide to Health Benefits Under COBRA'
-    url: https://www.dol.gov/sites/dolgov/files/ebsa/about-ebsa/our-activities/resource-center/publications/an-employees-guide-health-benefits-under-cobra-2022.pdf
-  checked: '2026-11-24'
+    name: 'Medicare.gov: When can I sign up for Medicare?'
+    url: https://www.medicare.gov/basics/get-started-with-medicare/sign-up/when-can-i-sign-up-for-medicare
+  checked: '2026-12-03'
 - id: life-insurance
   path:
   - laid_off
@@ -403,12 +415,12 @@ steps:
     age_in:
     - '55_59'
   title: 55 or over? Think before rolling into an IRA
-  body: Leaving the job in or after the year you turn 55 lets you take money from that employer's plan without the 10% extra
-    tax. That doesn't carry over to an IRA.
+  body: Leaving the job in or after the year you turn 55 (50 for police, firefighters and some other public-safety jobs)
+    lets you take money from that employer's plan without the 10% extra tax. That doesn't carry over to an IRA.
   source:
     name: IRS Topic 558, Additional tax on early distributions
     url: https://www.irs.gov/taxtopics/tc558
-  checked: '2026-11-23'
+  checked: '2026-12-03'
 - id: small-balance
   path:
   - laid_off
@@ -438,12 +450,13 @@ steps:
     from: tax_day
     days: 0
   title: A 401(k) loan can still be rolled over
-  body: An unpaid loan is usually taken from your balance after you leave. If you put the same amount into an IRA or plan
-    from other money by your tax-return due date for that year (extensions included), it isn't taxed.
+  body: An unpaid loan is usually taken from your balance after you leave. If that happens within a year of leaving and
+    you put the same amount into an IRA or plan from other money by the tax-return due date for the year it was taken (October
+    with an extension), it isn't taxed.
   source:
     name: 'IRS: Plan loan offsets'
     url: https://www.irs.gov/retirement-plans/plan-loan-offsets
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: hsa-yours
   path:
   - laid_off
@@ -455,11 +468,12 @@ steps:
     has_all:
     - hsa
   title: Your HSA is yours
-  body: It goes with you, and you can keep using it for medical costs.
+  body: It goes with you. You can keep using it for medical costs, and for COBRA premiums or health premiums while you get
+    unemployment benefits.
   source:
     name: IRS Publication 969
     url: https://www.irs.gov/publications/p969
-  checked: '2026-11-23'
+  checked: '2026-12-03'
 - id: call-lenders
   path:
   - laid_off
@@ -482,12 +496,13 @@ steps:
     has_all:
     - student_loans
   title: Lower or pause your federal student loans
-  body: Unemployment deferment can pause payments for up to 3 years in total; interest still runs on unsubsidized loans.
-    Ask your servicer about income-driven repayment too.
+  body: 'Unemployment deferment can pause payments for up to 3 years in total; interest still runs on unsubsidized loans.
+    Loans made on or after July 1, 2027 can''t use it. Ask your servicer about income-driven repayment, including the new
+    RAP plan, and update your income: a lower one can lower the payment.'
   source:
-    name: 'Federal Student Aid: Unemployment deferment request'
-    url: https://studentaid.gov/sites/default/files/UnemploymentDeferment-en-us.pdf
-  checked: '2026-11-24'
+    name: 20 U.S.C. 1087e (Direct Loans, as amended in 2025)
+    url: https://www.law.cornell.edu/uscode/text/20/1087e
+  checked: '2026-12-03'
 - id: local-help
   path:
   - laid_off
@@ -495,11 +510,11 @@ steps:
   section: bills
   rank: 3
   title: Free help is close by
-  body: 211 connects you with local help for rent, utilities and food. Call or text 211.
+  body: 211 connects you with local help for rent, utilities and food. Call 211 or visit 211.org; many areas also take texts.
   source:
     name: '211'
     url: https://www.211.org/
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: quit-ends-ui
   path:
   - change
@@ -551,16 +566,18 @@ steps:
   general: true
 - id: vacation-payout
   path:
+  - laid_off
+  - told
   - change
   section: before_you_go
   rank: 5
   title: Unused vacation is paid out only in some states
   body: Federal law doesn't require it. Some states do, and otherwise your employer's policy decides. Check before you plan
-    to use it up or cash it in.
+    to use it up or cash it in, and check your final paycheck.
   source:
     name: 'U.S. Department of Labor: Vacation leave'
     url: https://www.dol.gov/general/topic/workhours/vacation_leave
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: notice-cut-short
   path:
   - change
@@ -575,6 +592,8 @@ steps:
   checked: '2026-11-24'
 - id: noncompete
   path:
+  - laid_off
+  - told
   - change
   section: before_you_go
   rank: 7
@@ -583,12 +602,12 @@ steps:
     - 'yes'
     - unknown
   title: Read any non-compete you signed
-  body: The federal ban on non-competes was struck down, so your state's law decides. Read the agreement before you tell
-    a new employer.
+  body: The federal ban on non-competes was struck down, so your state's law decides, and some states now limit or ban them.
+    Read the agreement before you tell a new employer.
   source:
     name: 'FTC: Accedes to vacatur of the Non-Compete Clause Rule (2025-09-05)'
     url: https://www.ftc.gov/news-events/news/press-releases/2025/09/federal-trade-commission-files-accede-vacatur-non-compete-clause-rule
-  checked: '2026-11-24'
+  checked: '2026-12-03'
 - id: resea
   path:
   - laid_off
@@ -612,11 +631,12 @@ steps:
     from: jan31
     days: 0
   title: Your W-2 and 1099-G arrive
-  body: Your employer's W-2 and your state's 1099-G for unemployment come by January 31. Keep them for your return.
+  body: Your employer's W-2 and your state's 1099-G for unemployment come by January 31 (the next weekday when it falls
+    on a weekend). Keep them for your return.
   source:
     name: IRS Publication 4128, Tax Impact of Job Loss
     url: https://www.irs.gov/pub/irs-pdf/p4128.pdf
-  checked: '2026-11-23'
+  checked: '2026-12-03'
 - id: after-you-leave
   path:
   - change
