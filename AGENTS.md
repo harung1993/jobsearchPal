@@ -73,4 +73,7 @@ First-run guidance (2026-12-02): `data/guide.json` (which tours and cards the pe
 - Facts expire: a state line shows only if checked within 365 days. `python tools/next_steps_status.py` lists what is
   due (330 days, or each January for a `yearly: true` figure). Re-check a due fact against its official source before
   moving its checked date.
+- A deadline that is the same date for everyone uses `due: {from: fixed, date}` plus `until`, so the step disappears
+  once its day has passed (2026-12-03: 2027 open enrollment, Medicaid back cover before 2027). Quote yes/no and
+  number-like values in `when` (YAML turns a bare `yes` into true; the tests check every value).
 - Steps from a plan are to-do rows of kind `next_step`, tagged `[next_step:<id>]` in the note. Leave them to the person.
