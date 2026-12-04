@@ -417,16 +417,16 @@ steps:
     date: '2027-01-15'
   until: '2027-01-15'
   title: Open enrollment for 2027 is open now
-  body: 'You can pick a Marketplace plan for 2027 now, even if you took COBRA. On HealthCare.gov, sign up by December 15
-    for cover from January 1, or by January 15 for February 1. State-run marketplaces set their own dates, so check yours:
-    Idaho''s ends December 15, while California''s runs to January 31 (sign up by December 31 for January 1).'
+  body: You can pick a Marketplace plan for 2027 now, even if you took COBRA. On HealthCare.gov, sign up by December 15
+    for cover from January 1, or by January 15 for February 1. States that run their own marketplace set their own dates
+    (some end sooner, some later), so check yours.
   source:
     name: 'HealthCare.gov: Dates and deadlines'
     url: https://www.healthcare.gov/quick-guide/dates-and-deadlines/
   checked: '2026-12-04'
-  source_note: 'COBRA point: https://www.healthcare.gov/unemployed/cobra-coverage/. State dates read on each marketplace
-    2026-12-04: yourhealthidaho.org/get-ready-for-open-enrollment/ (October 15 to December 15); coveredca.com/enrollment/open-enrollment
-    (Nov. 1 to Jan. 31, Dec. 31 for Jan. 1)'
+  source_note: 'COBRA point: https://www.healthcare.gov/unemployed/cobra-coverage/. State marketplace dates: open_enrollment
+    in work_search_states.yaml, each read on the marketplace site 2026-12-04'
+  state_field: open_enrollment
 - id: marketplace-income
   path: *id001
   section: health

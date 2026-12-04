@@ -18,6 +18,8 @@
 #   final_pay, severance_effect, mini_cobra, separation_notice, state_warn  layoff facts for Your next step, each
 #                   {text, url, source, confidence, checked, yearly?}; shown only when official, high and checked within
 #                   365 days. yearly: true = a figure in the text resets every January (tools/next_steps_status.py)
+#   open_enrollment  the state's own marketplace dates for 2027 open enrollment (states that run their own; same gate),
+#                   shown on open-enrollment-2027, which ends 2027-01-15. Remove with that step.
 #   source          official = the agency's own site; confidence: high / medium (agency gives no exact
 #                   number) / low (couldn't confirm on the agency site; check before relying on it)
 #   checked         when the entry was last compared with its source
@@ -266,6 +268,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In California, open enrollment for 2027 on Covered California runs to January 31, 2027; sign up by December 31,
+        2026 for cover from January 1.
+      url: https://www.coveredca.com/enrollment/open-enrollment
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   CO:
     name: Colorado
     agency: Colorado Department of Labor and Employment (CDLE)
@@ -315,6 +326,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Colorado, open enrollment for 2027 on Connect for Health Colorado runs to January 15, 2027; sign up by December
+        15, 2026 for cover from January 1.
+      url: https://connectforhealthco.com/new-customers/when-can-i-buy-insurance/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   CT:
     name: Connecticut
     agency: Connecticut Department of Labor
@@ -361,6 +381,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Connecticut, open enrollment for 2027 on Access Health CT runs to January 15, 2027; sign up by December 15, 2026
+        for cover from January 1.
+      url: https://www.accesshealthct.com/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   DE:
     name: Delaware
     agency: Delaware Department of Labor
@@ -528,6 +557,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Georgia, open enrollment for 2027 on Georgia Access runs to January 15, 2027; sign up by December 15, 2026
+        for cover from January 1.
+      url: https://georgiaaccess.gov/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   HI:
     name: Hawaii
     agency: Hawaii Department of Labor and Industrial Relations
@@ -602,6 +640,14 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: IDAPA 09.01.30 (non-periodic and severance pay rules); claimant guide Aug 2024 says the same.
+    open_enrollment:
+      text: In Idaho, open enrollment for 2027 on Your Health Idaho ends December 15, 2026.
+      url: https://yourhealthidaho.org/get-ready-for-open-enrollment/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   IL:
     name: Illinois
     agency: Illinois Department of Employment Security (IDES)
@@ -655,6 +701,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Illinois, open enrollment for 2027 on Get Covered Illinois runs to January 15, 2027; sign up by December 15,
+        2026 for cover from January 1.
+      url: https://getcovered.illinois.gov/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   IN:
     name: Indiana
     agency: Indiana Department of Workforce Development
@@ -824,6 +879,15 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: KRS 304.18-110; no employer-size limit in the statute; elect within 31 days of the insurer's notice.
+    open_enrollment:
+      text: In Kentucky, open enrollment for 2027 on kynect runs to January 15, 2027; sign up by December 15, 2026 for cover
+        from January 1.
+      url: https://khbe.ky.gov/Pages/index.aspx
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   LA:
     name: Louisiana
     agency: Louisiana Workforce Commission
@@ -927,6 +991,15 @@ states:
       confidence: medium
       checked: '2026-12-04'
       note: Department of Labor employer sheet Me. I-1.4 (rev. 01/2021) only; no statute or rule found behind it.
+    open_enrollment:
+      text: In Maine, open enrollment for 2027 on CoverME runs to January 15, 2027; sign up by December 15, 2026 for cover
+        from January 1.
+      url: https://www.coverme.gov/whats-new-for-2027
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   MD:
     name: Maryland
     agency: Maryland Department of Labor
@@ -982,6 +1055,15 @@ states:
       note: DOL bulletin of 2020-05-22 with template labor.md.gov/forms/uiavailnotice.pdf (May 2020, out of date). Not in statute
         or COMAR (8-626.1 is new-hire reporting; COMAR 09.32.02.05 is the separation form DOL sends employers); current employer
         FAQ does not mention it.
+    open_enrollment:
+      text: In Maryland, open enrollment for 2027 on Maryland Health Connection runs to January 15, 2027; sign up by December
+        31, 2026 for cover from January 1.
+      url: https://www.marylandhealthconnection.gov/after-you-enroll/renewal/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   MA:
     name: Massachusetts
     agency: Department of Unemployment Assistance (DUA)
@@ -1036,6 +1118,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Massachusetts, open enrollment for 2027 on the Health Connector runs to January 23, 2027; for cover from January
+        1, December 23, 2026 is the last day to choose a plan and pay.
+      url: https://www.mahealthconnector.org/start
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   MI:
     name: Michigan
     agency: Unemployment Insurance Agency (UIA)
@@ -1118,6 +1209,15 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: Applies to insured group policies (state law can't reach self-funded ERISA plans); ends earlier if covered by another group plan.
+    open_enrollment:
+      text: In Minnesota, open enrollment for 2027 on MNsure runs to January 15, 2027; sign up by December 15, 2026 for cover
+        from January 1.
+      url: https://www.mnsure.org/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   MS:
     name: Mississippi
     agency: Mississippi Department of Employment Security
@@ -1328,6 +1428,15 @@ states:
       checked: '2026-12-04'
       note: 'NRS 612.455(3). Leaflet: detr.nv.gov/content/media/Information_for_Unemployed_Worker_EN_12_2025.pdf (NUCS-4139,
         Rev 12/25): "This notice is to be given to each employee who is laid off or who otherwise leaves your employment."'
+    open_enrollment:
+      text: In Nevada, open enrollment for 2027 on Nevada Health Link runs to January 15, 2027; sign up by December 31,
+        2026 for cover from January 1.
+      url: https://nevadahealthlink.com/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   NH:
     name: New Hampshire
     agency: New Hampshire Employment Security (NHES)
@@ -1432,6 +1541,15 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: Amended effective April 10, 2023; 4 extra weeks' pay if notice is short.
+    open_enrollment:
+      text: In New Jersey, open enrollment for 2027 on Get Covered NJ runs to January 31, 2027; sign up by December 31, 2026
+        for cover from January 1.
+      url: https://www.nj.gov/getcoverednj/getstarted/existing/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   NM:
     name: New Mexico
     agency: New Mexico Department of Workforce Solutions
@@ -1476,6 +1594,15 @@ states:
       checked: '2026-12-04'
       note: 11.3.300.317 NMAC (current version effective 2018-11-01), subsections A(1) and D. The DWS claimant handbook blocks
         automated reads.
+    open_enrollment:
+      text: In New Mexico, open enrollment for 2027 on beWellnm runs to January 15, 2027; for cover from January 1, December
+        31, 2026 is the last day to choose a plan and pay.
+      url: https://bewellnm.com/open-enrollment/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   NY:
     name: New York
     agency: New York State Department of Labor
@@ -1525,6 +1652,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In New York, open enrollment for 2027 on NY State of Health runs to January 31, 2027; sign up by December 15,
+        2026 for cover from January 1.
+      url: https://info.nystateofhealth.ny.gov/news/press-release-new-york-state-department-health-announces-open-enrollment-2027-coverage
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   NC:
     name: North Carolina
     agency: NC Division of Employment Security
@@ -1729,6 +1865,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Oregon, open enrollment for 2027 on the Oregon Health Insurance Marketplace runs to January 15, 2027; sign
+        up by December 31, 2026 for cover from January 1.
+      url: https://healthcare.oregon.gov/explorehealth/exploring/Pages/dates.aspx
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   PA:
     name: Pennsylvania
     agency: Pennsylvania Office of Unemployment Compensation
@@ -1777,6 +1922,15 @@ states:
       source: official
       confidence: high
       checked: '2026-11-24'
+    open_enrollment:
+      text: In Pennsylvania, open enrollment for 2027 on Pennie runs to January 15, 2027; sign up by December 15, 2026 for cover
+        from January 1.
+      url: https://agency.pennie.com/pennie-helps-lehigh-valley-navigate-health-insurance-2/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   PR:
     name: Puerto Rico
     agency: Departamento del Trabajo y Recursos Humanos
@@ -1868,6 +2022,15 @@ states:
       note: DLT memo of 2020-06-08 ('in effect until revoked'); nothing found revoking it (2026-12-04), but no statute or rule
         requires it (R.I. Gen. Laws 28-44-38 and 260-RICR-40-05-1 require posting only) and current DLT pages don't restate
         it.
+    open_enrollment:
+      text: In Rhode Island, open enrollment for 2027 on HealthSource RI runs to January 31, 2027; for cover from January 1, December
+        23, 2026 is the last day to choose a plan and pay.
+      url: https://healthsourceri.com/healthsource-ri-partners-mark-upcoming-open-enrollment-season-new-health-coverage-affordability-options-through-rimap/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   SC:
     name: South Carolina
     agency: SC Department of Employment and Workforce
@@ -2169,6 +2332,15 @@ states:
       confidence: high
       checked: '2026-12-04'
       note: 21 V.S.A. 1346(c)(2) (2020).
+    open_enrollment:
+      text: In Vermont, open enrollment for 2027 on Vermont Health Connect ends December 28, 2026; choose a plan by December
+        15 for cover from January 1.
+      url: https://info.healthconnect.vermont.gov/OE27-communications-toolkit
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   VA:
     name: Virginia
     agency: Virginia Employment Commission
@@ -2216,6 +2388,14 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: 'Also 16VAC5-32-20: in person, electronically, or mailed to last known address. Requirement appears effective March 2024.'
+    open_enrollment:
+      text: In Virginia, open enrollment for 2027 on Virginia's Insurance Marketplace runs to January 29, 2027.
+      url: https://www.marketplace.virginia.gov/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests). The marketplace gives no separate January 1 date.
   VI:
     name: US Virgin Islands
     agency: Virgin Islands Department of Labor
@@ -2293,6 +2473,15 @@ states:
       confidence: high
       checked: '2026-11-24'
       note: Chapter 49.45 RCW (ESSB 5525, 2025; amended by SB 6106 in 2026). Also covers cutting hours of 50+ workers by half for six months.
+    open_enrollment:
+      text: In Washington, open enrollment for 2027 on Washington Healthplanfinder runs to January 15, 2027; sign up by December
+        31, 2026 for cover from January 1.
+      url: https://www.wahealthplanfinder.org/
+      source: official
+      confidence: high
+      checked: '2026-12-04'
+      note: 2027 open enrollment, read on the marketplace site 2026-12-04 (Antigravity in a browser; dates re-read with curl
+        except MN, which blocks plain requests).
   WV:
     name: West Virginia
     agency: WorkForce West Virginia

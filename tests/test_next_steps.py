@@ -154,6 +154,10 @@ def test_state_lines_from_the_2026_12_04_research():
     for code in ("AL", "AK", "AR", "IA", "VT", "WV", "TX", "PR"):  # separation notices in a statute or rule
         assert next_steps.state_line(f, code, "separation_notice", today)[0]
     assert "since May 2026" in next_steps.state_line(f, "TN", "mini_cobra", today)[0]
+    oe = next_steps.state_line(f, "VT", "open_enrollment", today)[0]  # state marketplaces set their own 2027 dates
+    assert "December 28, 2026" in oe
+    assert "January 31, 2027" in next_steps.state_line(f, "NJ", "open_enrollment", today)[0]
+    assert next_steps.state_line(f, "TX", "open_enrollment", today)[0] is None  # HealthCare.gov state: the step's own text
     for code in ("RI", "MD", "ME", "SD"):  # agency guidance only, no statute or rule: stays hidden
         assert next_steps.state_line(f, code, "separation_notice", today)[0] is None
 
