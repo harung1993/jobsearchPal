@@ -138,7 +138,7 @@ steps:
   rank: 1
   due:
     from: L
-    days: 0
+    days: 6
   state_field: waiting_week
   title: File for unemployment the week your job ends
   body: Not before your last day. File online in the state where you worked. Severance doesn't stop you filing; let the
