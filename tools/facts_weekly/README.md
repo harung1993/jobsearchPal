@@ -33,7 +33,7 @@ Design and plan (monorepo): `docs/superpowers/specs/2026-12-04-next-step-weekly-
    `docker build -t jsp-facts-test -f tools/facts_weekly/Dockerfile.test .`.
 2. `~/.config/jsp-facts/env` (mode 600), names only here: `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`),
    `JSP_FACTS_GITHUB_TOKEN_FILE`, `JSP_FACTS_DOCMOST` (a copy of the docmost-publish skill's `docmost.py`),
-   `JSP_FACTS_DOCMOST_SPACE`, and optionally `JSP_FACTS_CLAUDE`, `JSP_FACTS_PALBUILD`, `JSP_FACTS_DEMO_DIR`,
+   `JSP_FACTS_DOCMOST_SPACE` (default platform), and optionally `JSP_FACTS_CLAUDE`, `JSP_FACTS_PALBUILD`, `JSP_FACTS_DEMO_DIR`,
    `JSP_FACTS_DEMO_CONTAINER`, `JSP_FACTS_NODE_DIR`, `JSP_FACTS_TEST=1` (dry run: draft PRs, no merge, no deploy).
 3. An SSH key for n8n, in `~/.ssh/authorized_keys` as
    `command="~/repos/jsp-facts/tools/facts_weekly/run.sh",no-port-forwarding,no-pty,no-agent-forwarding,no-X11-forwarding <key>`.

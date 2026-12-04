@@ -35,6 +35,7 @@ import yaml
 REPO, SITE_REPO = "palStack-io/jobsearchPal", "palStack-io/palstack-website"
 HERE = Path(__file__).resolve().parent
 PLACEHOLDERS = ("APPROVAL_DATE", "APPROVAL_LINK")
+DOCMOST_SPACE_DEFAULT = "platform"   # jobsearchPal has no Docmost space of its own
 TOKEN_RE = re.compile(r"\?v=(\d{8}[a-z])")
 
 
@@ -479,7 +480,7 @@ def _ship(n: str, head: str, day: str, link: str) -> int:
     docmost = True
     try:
         sh(sys.executable, env("JSP_FACTS_DOCMOST", "~/.local/share/jsp-facts/docmost.py"), "changelog",
-           env("JSP_FACTS_DOCMOST_SPACE", "jobsearchPal"), f"Planner facts {ver} (weekly check)",
+           env("JSP_FACTS_DOCMOST_SPACE", DOCMOST_SPACE_DEFAULT), f"Planner facts {ver} (weekly check)",
            f"Approved by Harun in Discord on {day}. jobsearchPal PR #{n}, website PR #{spr['number']}. "
            f"Checked: planner tests on the branch, check-next-step.mjs on https://palstack.io, live facts version {ver}. "
            f"Rollback: palbuild rollback homepage to {rollback.get('homepage')}; jobsdemo from {rollback.get('demo')}.",

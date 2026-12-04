@@ -199,3 +199,7 @@ def test_ship_always_releases_the_lock(tmp_path, monkeypatch, capsys):
     cli.v_ship("5", "abc", "2026-12-08", "https://discord.com/channels/1/2/3")
     assert json.loads(capsys.readouterr().out)["ok"] is False
     assert not (tmp_path / "shipping.lock").exists()
+
+
+def test_docmost_entries_go_to_the_platform_space():
+    assert cli.DOCMOST_SPACE_DEFAULT == "platform"   # there is no jobsearchPal space; its log lives in Platform
