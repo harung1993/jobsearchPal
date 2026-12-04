@@ -7,8 +7,8 @@
 # check of the key findings against official sources; Docmost Platform "Your next step: claims audit, for approval
 # (2026-12-03)"): approved by Harun, 2026-12-03 ("go ahead and fix this all"); the final wording was checked line
 # by line against each source by an independent reviewer the same day (.3). `source_note` names a second official
-# source for a clause the main one doesn't cover. Facts 2026-12-04.1 change state lines (work_search_states.yaml) and one
-# sentence in medicaid-work-rule (CMS hold-harmless period): from Harun's research of 2026-12-04, each item re-read on an
+# source for a clause the main one doesn't cover. Facts 2026-12-04.1 change state lines (work_search_states.yaml), one
+# sentence in medicaid-work-rule (CMS hold-harmless period) and the state dates in open-enrollment-2027: from Harun's research of 2026-12-04, each item re-read on an
 # official source the same day (Claude research agents and Antigravity); Harun's approval is recorded here before it is public. Any later change to a step's text or date is checked against its
 # source by a reviewer and approved by Harun before it is public; record it here ("approved by Harun, <date>"). Every step is a reminder, not advice:
 # the person's own letters (COBRA election notice, state notices) and plan documents decide their own case.
@@ -417,14 +417,16 @@ steps:
     date: '2027-01-15'
   until: '2027-01-15'
   title: Open enrollment for 2027 is open now
-  body: You can pick a Marketplace plan for 2027 now, even if you took COBRA. On HealthCare.gov, sign up by December 15
-    for cover from January 1, or by January 15 for February 1. State-run marketplaces set their own dates, and some end
-    sooner (Idaho's ended December 15), so check yours.
+  body: 'You can pick a Marketplace plan for 2027 now, even if you took COBRA. On HealthCare.gov, sign up by December 15
+    for cover from January 1, or by January 15 for February 1. State-run marketplaces set their own dates, so check yours:
+    Idaho''s ends December 15, while California''s runs to January 31 (sign up by December 31 for January 1).'
   source:
     name: 'HealthCare.gov: Dates and deadlines'
     url: https://www.healthcare.gov/quick-guide/dates-and-deadlines/
-  checked: '2026-12-03'
-  source_note: 'COBRA point: https://www.healthcare.gov/unemployed/cobra-coverage/'
+  checked: '2026-12-04'
+  source_note: 'COBRA point: https://www.healthcare.gov/unemployed/cobra-coverage/. State dates read on each marketplace
+    2026-12-04: yourhealthidaho.org/get-ready-for-open-enrollment/ (October 15 to December 15); coveredca.com/enrollment/open-enrollment
+    (Nov. 1 to Jan. 31, Dec. 31 for Jan. 1)'
 - id: marketplace-income
   path: *id001
   section: health
