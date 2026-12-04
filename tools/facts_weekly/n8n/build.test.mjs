@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 const { buildWorkflow, buildErrorWorkflow, VERBS } = require('./build.js');
 
 const CFG = { discord: { id: 'd1', name: 'palStack Discord bot' }, ssh: { id: 's1', name: 'jsp-facts SSH (llm)' },
-  channel: '111', guild: '222', errorWorkflowId: 'e1' };
+  channel: '111', guild: '222', errorWorkflowId: 'e1', approverUserId: '999' };
 
 test('two triggers: Monday 07:00 and every 10 minutes, New York time', () => {
   const wf = buildWorkflow(CFG);
@@ -63,4 +63,15 @@ test('test mode marks every message', () => {
 test('no secrets in the workflow', () => {
   const text = JSON.stringify(buildWorkflow(CFG));
   assert.doesNotMatch(text, /Bot [A-Za-z0-9._-]{30,}|ghp_|github_pat_|"password"|PRIVATE KEY/);
+});
+
+test('only the approver\'s own reaction counts', () => {
+  const wf = buildWorkflow({ ...CFG, approverUserId: '999' });
+  const urls = wf.nodes.filter((n) => n.type === 'n8n-nodes-base.httpRequest').map((n) => n.parameters.url).join(' ');
+  assert.ok(urls.includes('/reactions/%E2%9C%85') && urls.includes('/reactions/%E2%9D%8C'), urls);
+  const decideNode = wf.nodes.find((n) => n.name === 'Ask decide');
+  assert.ok(decideNode.parameters.jsCode.includes("'999'"));
+  assert.ok(!decideNode.parameters.jsCode.includes('r.count'));
+  assert.throws(() => buildWorkflow({ ...CFG, approverUserId: '' }), /approverUserId/);
+  for (const name of ['Who said yes', 'Who said no']) assert.equal(wf.nodes.find((n) => n.name === name).alwaysOutputData, true, name);
 });

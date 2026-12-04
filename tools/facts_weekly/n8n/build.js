@@ -33,6 +33,7 @@ function builder(prefix) {
 }
 
 function buildWorkflow(cfg) {
+  if (!cfg.approverUserId) throw new Error('config needs approverUserId (Harun\'s Discord user id)');
   const T = cfg.testMode ? '[test] ' : '';
   const { nodes, connections, add, link, chain, newRow } = builder('pf');
   const code = (name, js, y) => add(name, 'n8n-nodes-base.code', 2, { mode: 'runOnceForAllItems', jsCode: js }, { y });
@@ -130,14 +131,18 @@ function buildWorkflow(cfg) {
     'if (!p.pr && !stale) return [];',
     'return [{ json: { pr: p.pr || null, msg: p.msg || null } }];',
   ].join('\n'), 700);
-  discord('Read reactions', 'GET', `={{ $json.msg ? '${CH}/' + $json.msg : '${DISCORD}/gateway' }}`, null, 700);
+  // Who reacted, not how many: only the approver's own ✅ or ❌ counts.
+  discord('Who said yes', 'GET', `={{ $('Anything waiting?').first().json.msg ? '${CH}/' + $('Anything waiting?').first().json.msg + '/reactions/%E2%9C%85?limit=100' : '${DISCORD}/gateway' }}`, null, 700);
+  discord('Who said no', 'GET', `={{ $('Anything waiting?').first().json.msg ? '${CH}/' + $('Anything waiting?').first().json.msg + '/reactions/%E2%9D%8C?limit=100' : '${DISCORD}/gateway' }}`, null, 700);
+  // An empty reaction list is no items; keep going so 'no answer yet' still reaches decide.
+  nodes.filter((n) => ['Who said yes', 'Who said no'].includes(n.name)).forEach((n) => { n.alwaysOutputData = true; });
   ssh('PR state', "={{ 'pr ' + ($('Anything waiting?').first().json.pr || 0) }}", 700);
   ssh('What is live', 'live', 700);
   code('Ask decide', [
     "const st = $getWorkflowStaticData('global');",
-    "const m = $('Read reactions').first().json || {};",
-    'const reactions = {};',
-    "(m.reactions || []).forEach((r) => { reactions[r.emoji.name] = r.count; });",
+    `const approver = '${cfg.approverUserId}';`,
+    "const by = (node) => { const users = $(node).all().map((i) => i.json); return users.some((u) => u && u.id === approver) ? 1 : 0; };",
+    "const reactions = { '✅': by('Who said yes'), '❌': by('Who said no') };",
     "let pr = null; try { pr = JSON.parse($('PR state').first().json.stdout); } catch (e) { pr = null; }",
     `const live = { ...${parse('What is live')}, batch_base: (st.pending || {}).base };`,
     "const pending = { ...(st.pending || {}), last_run: st.last_run, missed_alerted: st.missed_alerted };",
@@ -158,7 +163,7 @@ function buildWorkflow(cfg) {
     conditions: { options: { caseSensitive: true, typeValidation: 'strict' }, combinator: 'and',
       conditions: [{ leftValue: '={{ $json.action }}', rightValue: a, operator: { type: 'string', operation: 'equals' } }] } })) },
   options: { fallbackOutput: 'none' } }, { y: 700 });
-  chain('Every 10 minutes', 'Anything waiting?', 'Read reactions', 'PR state', 'What is live', 'Ask decide', 'Decide',
+  chain('Every 10 minutes', 'Anything waiting?', 'Who said yes', 'Who said no', 'PR state', 'What is live', 'Ask decide', 'Decide',
     'Route', 'Action');
 
   // remind
