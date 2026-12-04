@@ -134,3 +134,12 @@ def test_audit_2026_12_03_state_lines():
     assert next_steps.state_line(f, "VT", "waiting_week", today)[0] == "Vermont has no unpaid waiting week."
     assert "60 days" in next_steps.state_line(f, "OH", "state_warn", today)[0]
     assert "90 days" in next_steps.state_line(f, "NE", "state_warn", today)[0]
+
+
+def test_every_has_answer_is_asked_in_the_app():
+    """A `has` value the engine knows but the questions never offer is a step nobody can reach (2026-12-03)."""
+    page = (Path(__file__).resolve().parents[1] / "autoapply/templates/situation_questions.html").read_text()
+    for h in next_steps.HAS:
+        assert f"('{h}'," in page, h
+    a = next_steps.validate_answers({"v": 1, "path": "laid_off", "has": ["spouse_plan", "federal", "veteran", "dep_care_fsa", "nope"]})
+    assert a["has"] == ["spouse_plan", "federal", "veteran", "dep_care_fsa"]
