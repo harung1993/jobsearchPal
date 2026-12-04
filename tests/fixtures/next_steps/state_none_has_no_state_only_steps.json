@@ -15,12 +15,13 @@
  },
  "expect": {
   "excludes_ids": [
-   "final-paycheck",
-   "severance-and-claim",
-   "separation-notice"
+   "final-paycheck"
   ],
   "includes_ids": [
-   "mini-cobra"
+   "mini-cobra",
+   "severance-and-claim",
+   "separation-notice"
   ]
- }
+ },
+ "note": "AL has no final-pay law (federal rules only), so that state-only step stays hidden; since 2026-12-04 it has a severance line (Ala. Admin. Code 480-4-3-.33) and a separation-notice line (480-4-2-.19), so those steps show."
 }

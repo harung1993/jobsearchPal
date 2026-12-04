@@ -7,7 +7,9 @@
 # check of the key findings against official sources; Docmost Platform "Your next step: claims audit, for approval
 # (2026-12-03)"): approved by Harun, 2026-12-03 ("go ahead and fix this all"); the final wording was checked line
 # by line against each source by an independent reviewer the same day (.3). `source_note` names a second official
-# source for a clause the main one doesn't cover. Any later change to a step's text or date is checked against its
+# source for a clause the main one doesn't cover. Facts 2026-12-04.1 change state lines (work_search_states.yaml) and one
+# sentence in medicaid-work-rule (CMS hold-harmless period): from Harun's research of 2026-12-04, each item re-read on an
+# official source the same day (Claude research agents and Antigravity); Harun's approval is recorded here before it is public. Any later change to a step's text or date is checked against its
 # source by a reviewer and approved by Harun before it is public; record it here ("approved by Harun, <date>"). Every step is a reminder, not advice:
 # the person's own letters (COBRA election notice, state notices) and plan documents decide their own case.
 #
@@ -30,8 +32,8 @@
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
 #             state entry is official, high confidence and checked within 365 days.
-version: 2026-12-03.5
-checked: '2026-12-03'
+version: 2026-12-04.1
+checked: '2026-12-04'
 steps:
 - id: file-claim
   path:
@@ -474,13 +476,15 @@ steps:
   title: Medicaid will ask about work from 2027
   body: From January 2027 (earlier in some states), adults 19 to 64 who get Medicaid through the expansion must show about
     80 hours a month of work, training, volunteering or school, unless exempt (for example parents of a child 13 or under).
-    A job-training program counts. Their renewals come every 6 months; answer every letter.
+    A job-training program counts. States may choose not to cut anyone off for this before July 2027, so read your state's
+    letters. Renewals come every 6 months; answer every letter.
   source:
     name: 'CMS: Medicaid community engagement requirement, interim final rule fact sheet'
     url: https://www.cms.gov/newsroom/fact-sheets/medicaid-community-engagement-requirement-certain-individuals-interim-final-rule-comment-period-cms
-  checked: '2026-12-03'
+  checked: '2026-12-04'
   source_note: '6-month renewals: CMS all-state call 2026-03-24 (medicaid.gov covid19allstatecall03242026.pdf); P.L. 119-21
-    s.71107'
+    s.71107. Optional hold-harmless period through June 30, 2027: CMS press release 2026-11-13 (cms.gov/newsroom/press-releases/cms-announces-hold-harmless-period-strengthen-medicaid-work-requirement-systems-improve-beneficiary),
+    SMD 26-006'
 - id: federal-cover
   path: *id001
   section: health
