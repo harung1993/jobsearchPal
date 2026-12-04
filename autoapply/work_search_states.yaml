@@ -1848,11 +1848,12 @@ states:
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.
     final_pay:
-      text: In Tennessee, a fired or laid-off worker is paid by the next regular payday or within 21 days, whichever is later. Unused vacation is paid only if the employer's policy says so.
+      text: In Tennessee, a fired or laid-off worker is paid by the next regular payday or within 21 days, whichever is later. Commission or piece-work pay can wait until the end of the next month. Unused vacation is paid only if the employer's policy says so.
       url: https://www.tn.gov/workforce/employees/labor-laws/labor-laws-redirect/wages-breaks.html
       source: official
       confidence: high
-      checked: '2026-11-24'
+      checked: '2026-12-03'
+      note: 'Commission and piece-work: T.C.A. 50-2-103 as amended by Pub. Ch. 617 (2026, HB1958), effective 2026-07-01, read on wapp.capitol.tn.gov 2026-12-03. tn.gov itself refused every read that day (403).'
     severance_effect:
       text: In Tennessee, unemployment benefits are denied for any week covered by wages in lieu of notice or by severance equal to what you'd have earned that week. You can still file in your first week out of work.
       url: https://www.tn.gov/content/dam/tn/workforce/documents/Forms/LB-0489.pdf
@@ -1923,7 +1924,7 @@ states:
     rule: At least four new full-time job contacts each Sunday-to-Saturday week (a new employer, or a newly listed
       opening).
     report: Keep a detailed record; employers may be contacted to verify.
-    url: https://jobs.utah.gov/ui/jobseeker/claimguide.html
+    url: https://jobs.utah.gov/ui/claimant.html  # was ui/jobseeker/claimguide.html, which sends the public to a sign-in page (2026-12-03)
     source: official
     checked: '2026-11-04'
     confidence: high
@@ -1971,7 +1972,7 @@ states:
     weekly_benefit: $94 to $757
     max_weeks: 23-26
     waiting_week: false
-    waiting_week_note: No waiting week; it was repealed in 2017 (21 V.S.A. 1343(a)(4)).
+    waiting_week_note: No waiting week since July 1, 2017 (2010 Act 124, Sec. 16 repealed 21 V.S.A. 1343(a)(4)).
     part_time_earnings_allowed: 50% of gross wages
     # Layoff facts for Your next step (2026-11-24), each from the state's own site; shown only when official,
     # high confidence and checked within 365 days.

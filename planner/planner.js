@@ -139,6 +139,7 @@ function applies(step, a) {
   const covKind = cov === 'none' ? 'none' : (cov === 'unknown' ? 'unknown' : 'known');
   return [
     (w.has_all || []).every((h) => a.has.includes(h)),
+    !(w.has_none || []).some((h) => a.has.includes(h)), // e.g. federal: COBRA and state pay laws don't apply
     'age_in' in w ? w.age_in.includes(a.age) : true,
     'size_in' in w ? w.size_in.includes(a.size) : true,
     'coverage' in w ? (w.coverage === 'any_cover' ? covKind !== 'none' : covKind === w.coverage) : true,

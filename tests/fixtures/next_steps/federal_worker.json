@@ -1,0 +1,3 @@
+{"today": "2026-12-03", "answers": {"v": 1, "path": "laid_off", "last_day": "2026-12-01", "state": "MA", "coverage_end": "2026-12-31", "age": "40_54", "size": "100p", "has": ["federal"], "noncompete": "unknown"},
+ "expect": {"includes_ids": ["federal-cover", "file-claim", "cobra-or-marketplace"],
+  "excludes_ids": ["cobra-letter", "cobra-backdated", "warn-notice", "final-paycheck", "separation-notice", "vacation-payout"]}}

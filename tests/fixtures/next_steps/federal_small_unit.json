@@ -1,0 +1,2 @@
+{"today": "2026-12-03", "answers": {"v": 1, "path": "laid_off", "last_day": "2026-12-01", "state": "MA", "coverage_end": "2026-12-31", "age": "40_54", "size": "u20", "has": ["federal"], "noncompete": "unknown"},
+ "expect": {"includes_ids": ["federal-cover"], "excludes_ids": ["mini-cobra"]}}

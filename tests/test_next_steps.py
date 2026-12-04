@@ -102,6 +102,7 @@ def test_when_values_are_known_words():
         assert set(w.get("age_in") or []) <= set(next_steps.AGES), s["id"]
         assert set(w.get("size_in") or []) <= set(next_steps.SIZES), s["id"]
         assert set(w.get("has_all") or []) <= set(next_steps.HAS), s["id"]
+        assert set(w.get("has_none") or []) <= set(next_steps.HAS), s["id"]
         assert set(s["path"]) <= set(next_steps.PATHS), s["id"]
         # YAML reads an unquoted yes as True (2026-12-03): the "Yes" answer never matched the non-compete step
         assert set(w.get("noncompete_in") or []) <= {"yes", "no", "unknown"}, s["id"]

@@ -16,7 +16,7 @@
 #   path      laid_off | told | change (one or more)
 #   section   today_pool | week1 | health | money90 | bills | before_you_go | ongoing
 #   rank      lower first (Today takes up to 3 today_pool steps by rank)
-#   when      all must hold: has_all [answers.has], age_in [u40 '40_54' '55_59' 60p unknown],
+#   when      all must hold: has_all [answers.has], has_none [answers.has] (none of them ticked), age_in [u40 '40_54' '55_59' 60p unknown],
 #             size_in [u20 '20_99' 100p unknown], coverage known|unknown|none|any_cover (known or unknown),
 #             last_day known|unknown,
 #             noncompete_in ['yes' 'no' unknown] (quote yes and no: YAML reads them as true/false), vest known, bonus known
@@ -30,7 +30,7 @@
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
 #             state entry is official, high confidence and checked within 365 days.
-version: 2026-12-03.3
+version: 2026-12-03.5
 checked: '2026-12-03'
 steps:
 - id: file-claim
@@ -211,6 +211,8 @@ steps:
   when:
     size_in:
     - 100p
+    has_none:
+    - federal
   title: A big layoff needs 60 days' notice
   body: Employers with 100 or more people usually have to give 60 days' notice of a closing or mass layoff. If yours didn't,
     you may be owed pay and benefits for up to 60 days.
@@ -233,6 +235,9 @@ steps:
     name: 'U.S. Department of Labor: Last paycheck'
     url: https://www.dol.gov/general/topic/wages/lastpaycheck
   checked: '2026-11-24'
+  when:
+    has_none:
+    - federal
 - id: severance-and-claim
   path:
   - laid_off
@@ -260,6 +265,9 @@ steps:
   body: It has details your claim may ask for. Your state's rule is below.
   checked: '2026-11-24'
   general: true
+  when:
+    has_none:
+    - federal
 - id: ucx
   path:
   - laid_off
@@ -306,6 +314,8 @@ steps:
     - '20_99'
     - 100p
     - unknown
+    has_none:
+    - federal
   due:
     from: L
     days: 44
@@ -329,6 +339,8 @@ steps:
     - '20_99'
     - 100p
     - unknown
+    has_none:
+    - federal
   title: COBRA is backdated to the day your cover ended
   body: Choose COBRA inside your window and pay, and it covers you from the day your old cover ended, so the plan can pay
     for care in the gap under its usual rules. That's why the first bill can include more than one month.
@@ -346,6 +358,8 @@ steps:
     coverage: any_cover
     size_in:
     - u20
+    has_none:
+    - federal
   title: Small employer? Ask about your state's version of COBRA
   body: Federal COBRA covers employers with 20 or more people. Many states have their own rules for smaller ones; ask HR
     or your state's insurance department.
@@ -669,6 +683,21 @@ steps:
     name: IRS Publication 503, Child and Dependent Care Expenses
     url: https://www.irs.gov/publications/p503
   checked: '2026-12-03'
+- id: job-search-costs
+  path:
+  - laid_off
+  - told
+  - change
+  section: money90
+  rank: 11
+  title: Job-search costs usually aren't deductible
+  body: Resume help, travel to interviews and agency fees can't be deducted on a federal return by most employees. Keep
+    receipts only if you're self-employed or in one of the few jobs the IRS still allows.
+  source:
+    name: IRS Publication 529, Miscellaneous Deductions
+    url: https://www.irs.gov/publications/p529
+  source_note: 'Job search expenses named: https://www.irs.gov/newsroom/what-if-i-am-searching-for-a-job'
+  checked: '2026-12-03'
 - id: call-lenders
   path:
   - laid_off
@@ -790,6 +819,9 @@ steps:
     name: 'U.S. Department of Labor: Vacation leave'
     url: https://www.dol.gov/general/topic/workhours/vacation_leave
   checked: '2026-12-03'
+  when:
+    has_none:
+    - federal
 - id: notice-cut-short
   path:
   - change

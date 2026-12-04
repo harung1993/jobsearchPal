@@ -166,6 +166,7 @@ def _applies(step: dict, a: dict) -> bool:
     cov_kind = "none" if cov == "none" else ("unknown" if cov == "unknown" else "known")
     checks = [
         set(w.get("has_all") or []) <= set(a["has"]),
+        not set(w.get("has_none") or []) & set(a["has"]),  # e.g. federal: COBRA and state pay laws don't apply
         a["age"] in w["age_in"] if "age_in" in w else True,
         a["size"] in w["size_in"] if "size_in" in w else True,
         (cov_kind in ("known", "unknown") if w["coverage"] == "any_cover" else cov_kind == w["coverage"]) if "coverage" in w else True,
