@@ -24,3 +24,8 @@ def test_due_before_the_gate_hides_it_then_overdue():
     assert any("final_pay" in x and "hides at 365" in x for x in due["due"])
     late = st.report(ROOT, date(2027, 12, 1))
     assert any("hidden now" in x for x in late["overdue"])
+
+
+def test_open_enrollment_lines_are_checked_too():
+    r = st.report(ROOT, date(2027, 11, 15))
+    assert any(x.startswith("VT open_enrollment") for x in r["due"])
