@@ -37,7 +37,8 @@
    "snap",
    "job-center",
    "eeoc-deadline",
-   "noncompete"
+   "noncompete",
+   "job-search-costs"
   ],
   "excludes_ids": [
    "vacation-payout",

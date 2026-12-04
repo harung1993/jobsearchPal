@@ -30,7 +30,7 @@
 #   state_only  true: the step shows only when its state line passes the gate (a state's own rule, nothing federal)
 #   state_field  a work_search_states.yaml field (or a list of them) whose line is added for the person's state, only when the
 #             state entry is official, high confidence and checked within 365 days.
-version: 2026-12-03.4
+version: 2026-12-03.5
 checked: '2026-12-03'
 steps:
 - id: file-claim
@@ -682,6 +682,21 @@ steps:
   source:
     name: IRS Publication 503, Child and Dependent Care Expenses
     url: https://www.irs.gov/publications/p503
+  checked: '2026-12-03'
+- id: job-search-costs
+  path:
+  - laid_off
+  - told
+  - change
+  section: money90
+  rank: 11
+  title: Job-search costs usually aren't deductible
+  body: Resume help, travel to interviews and agency fees can't be deducted on a federal return by most employees. Keep
+    receipts only if you're self-employed or in one of the few jobs the IRS still allows.
+  source:
+    name: IRS Publication 529, Miscellaneous Deductions
+    url: https://www.irs.gov/publications/p529
+  source_note: 'Job search expenses named: https://www.irs.gov/newsroom/what-if-i-am-searching-for-a-job'
   checked: '2026-12-03'
 - id: call-lenders
   path:
