@@ -37,12 +37,14 @@
   "state_note_ids": [
    "file-claim",
    "final-paycheck",
+   "severance-and-claim",
    "separation-notice"
   ],
   "includes_ids": [
    "cobra-backdated",
    "rollover-direct",
-   "warn-notice"
+   "warn-notice",
+   "severance-and-claim"
   ],
   "excludes_ids": [
    "age-55-rule",
