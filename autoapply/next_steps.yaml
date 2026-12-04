@@ -15,7 +15,7 @@
 #   when      all must hold: has_all [answers.has], age_in [u40 '40_54' '55_59' 60p unknown],
 #             size_in [u20 '20_99' 100p unknown], coverage known|unknown|none|any_cover (known or unknown),
 #             last_day known|unknown,
-#             noncompete_in [yes no unknown], vest known, bonus known
+#             noncompete_in ['yes' 'no' unknown] (quote yes and no: YAML reads them as true/false), vest known, bonus known
 #   due       {from: L|C|today|vest|bonus|tax_day|jan31, days: n}; L = last day, C = health cover end
 #             (end_of_month = the last day of L's month), tax_day = April 15 and jan31 = January 31 of the
 #             year after L. An anchor that isn't known puts the step in "Find out first".
@@ -579,7 +579,7 @@ steps:
   rank: 7
   when:
     noncompete_in:
-    - true
+    - 'yes'
     - unknown
   title: Read any non-compete you signed
   body: The federal ban on non-competes was struck down, so your state's law decides. Read the agreement before you tell

@@ -102,6 +102,10 @@ def test_when_values_are_known_words():
         assert set(w.get("size_in") or []) <= set(next_steps.SIZES), s["id"]
         assert set(w.get("has_all") or []) <= set(next_steps.HAS), s["id"]
         assert set(s["path"]) <= set(next_steps.PATHS), s["id"]
+        # YAML reads an unquoted yes as True (2026-12-03): the "Yes" answer never matched the non-compete step
+        assert set(w.get("noncompete_in") or []) <= {"yes", "no", "unknown"}, s["id"]
+        assert w.get("coverage", "any_cover") in ("known", "unknown", "none", "any_cover"), s["id"]
+        assert w.get("last_day", "known") in ("known", "unknown"), s["id"]
 
 
 def test_every_step_carries_its_checked_date_and_the_plan_its_compiled_date():
