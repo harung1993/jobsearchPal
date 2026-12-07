@@ -152,7 +152,7 @@ def test_card_renders_note_people_and_undo(env):
                    "url": "u", "apply_url": "u", "description": ""})
     db.update("gh:hooli:9", status="skipped", error="coach: On-site in New York")
     _outreach(db, day=date.today().isoformat())
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     assert 'id="coach"' in html
     assert "Priya Rao wrote back on Thu 12 Nov." in html
     assert "Dana Wu" in html and ">Send<" in html and "add their address" in html
@@ -165,7 +165,8 @@ def test_card_renders_note_people_and_undo(env):
 
 def test_no_card_without_row(env):
     s, db = env
-    assert 'id="coach"' not in _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
+    assert 'class="card coach-empty"' in html and 'class="yc-sec"' not in html
 
 
 def test_todo_ordered_by_followups():
@@ -197,15 +198,19 @@ def test_settings_toggle_saves(env):
 
 
 
-# ---- Task 13: Your coach page, the nav, a lighter dashboard --------------------------------------
+# ---- Task 13, then Today (2026-12-07): the coach lives on Today --------------------------------------
 
-def test_plan_redirects_to_coach(env):
+def test_old_coach_and_plan_links_land_on_today(env):
+    """Your coach and Your week moved onto Today (2026-12-07); bookmarks and the morning email still land."""
     s, db = env
-    r = _client(s, db).get("/plan?planned=1", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/coach?planned=1"
+    c = _client(s, db)
+    r = c.get("/plan?planned=1", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/?planned=1#plan"
+    r = c.get("/coach", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/#coach"
 
 
-def test_coach_page_shows_note_today_and_later(env):
+def test_today_shows_note_today_and_later(env):
     from datetime import date
     s, db = env
     _coach_row(db)
@@ -214,11 +219,11 @@ def test_coach_page_shows_note_today_and_later(env):
     db.conn.execute("update coach_day set json = ?", (json.dumps(row),))
     db.conn.commit()
     _outreach(db, day=date.today().isoformat())
-    html = _client(s, db).get("/coach").text
-    assert "<b>Your coach</b>" in html and 'aria-current="page"' in html  # the top line names the page
+    html = _client(s, db).get("/").text
+    assert "This week&#39;s shift" in html or "This week's shift" in html  # the coach's note sits in the greeting
     assert html.index("Priya Rao wrote back") < html.index(">Where to aim<") < html.index(">Getting ready<")
     assert "Thank Priya Rao after your screen." in html and "Dana Wu" in html
-    assert "Your coach</span>" in html  # the side nav label
+    assert "Your coach</span>" not in html and 'href="/coach"' not in html  # no separate page in the nav
 
 
 def test_coach_page_offers_suggested_week_when_no_plan(env):
@@ -228,20 +233,19 @@ def test_coach_page_offers_suggested_week_when_no_plan(env):
     row["week"] = {"apps": 4, "reach": 120, "prep": 60, "learn": 0, "why": "Your screens came after reaching people."}
     db.conn.execute("update coach_day set json = ?", (json.dumps(row),))
     db.conn.commit()
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     assert "Here's a week that fits your search" in html and "Your screens came after reaching people." in html
     import re
     assert re.search(r'name="apps"[^>]*value="4"', html)
     assert "Use this plan" in html
 
 
-def test_dashboard_has_no_coach_card_but_panel_line(env):
+def test_today_carries_the_coach(env):
     s, db = env
     _coach_row(db)
     html = _client(s, db).get("/").text
-    assert 'id="coach"' not in html
-    assert "Priya Rao wrote back on Thu 12 Nov." in html and 'href="/coach"' in html and "Open your coach" in html
-
+    assert 'id="coach"' in html and 'data-guide="coach"' in html
+    assert "Priya Rao wrote back on Thu 12 Nov." in html
 
 
 # ---- Task 15: direction A ------------------------------------------------------------------------
@@ -254,13 +258,13 @@ def _row_with(db, **extra):
     db.conn.commit()
 
 
-def test_page_order_is_note_week_today_later_more(env):
+def test_page_order_is_note_today_later_more(env):
     from datetime import date
     s, db = env
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
-    html = _client(s, db).get("/coach").text
-    marks = ['class="yc-next"', ">This week<", ">Where to aim<", ">People who can help<", ">Getting ready<", ">Worth checking", ">Your plan for the week"]
+    html = _client(s, db).get("/").text
+    marks = ['class="shift"', 'class="tiles"', ">Where to aim<", ">People who can help<", ">Getting ready<", ">Worth checking", ">Your plan for the week"]
     at = [html.index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
 
@@ -270,7 +274,7 @@ def test_one_filled_button_in_today(env):
     s, db = env
     _coach_row(db)
     _outreach(db, day=date.today().isoformat())
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     body = html[html.index(">Where to aim<"):html.index(">Worth checking")]
     assert body.count("yc-btn primary") == 1 and body.count("yc-btn") >= 2
 
@@ -280,7 +284,7 @@ def test_more_menu_holds_person_actions(env):
     s, db = env
     _coach_row(db)
     k = _outreach(db, day=date.today().isoformat())
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     menu = html[html.index('aria-label="More for Dana Wu"'):]
     menu = menu[:menu.index("</details>")]
     for v in ("sent", "not_now", "dismiss"):
@@ -288,73 +292,77 @@ def test_more_menu_holds_person_actions(env):
     assert f'action="/outreach/{k}"' in menu
 
 
-def test_plan_disclosure_opens_for_suggested_week(env):
+def test_plan_disclosure_stays_folded_for_suggested_week(env):
+    """On Today the week's editor stays folded (2026-12-07); its summary says a suggested week is waiting."""
     s, db = env
     _row_with(db, week={"apps": 4, "reach": 120, "prep": 0, "learn": 0, "why": "Keep the pace."})
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     tag = html[html.index('id="plan"'):]
-    assert tag[:tag.index(">")].endswith("open")
+    assert not tag[:tag.index(">")].endswith("open")
+    assert "a suggested week to look at" in html
 
 
-def test_week_numbers_count_up_on_the_page(env):
+def test_week_numbers_in_the_greeting(env):
     s, db = env
     _coach_row(db)
-    html = _client(s, db).get("/coach").text
-    week = html[html.index(">This week<"):]
-    assert week.count("data-count=") >= 3
-
+    html = _client(s, db).get("/").text
+    tiles = html[html.index('class="tiles"'):]
+    tiles = tiles[:tiles.index("</dl>")]
+    assert "sent</dt>" in tiles and "this week</dt>" in tiles
 
 
 # ---- refocus (2026-11-22): the coach is strategy; replies and follow-ups stay in the dashboard's To do ----
 
-def test_coach_page_has_no_reply_rows(env, monkeypatch):
+def test_reply_rows_stay_in_to_do(env, monkeypatch):
     from autoapply import nudges
     s, db = env
     _coach_row(db)
     monkeypatch.setattr(nudges, "compute", lambda *a, **k: [{"key": "k1", "kind": "reply", "title": "Reply to Jason Spaar",
                                                             "why": "They wrote 2 days ago.", "to": "j@x.org", "subject": "Hi",
                                                             "draft": "", "job": None, "event": None}])
-    html = _client(s, db).get("/coach").text
-    assert "Reply to Jason Spaar" not in html
+    html = _client(s, db).get("/").text
+    coach = html[html.index('id="coach"'):html.index('id="ready-h"')]
+    assert "Reply to Jason Spaar" not in coach and html.count("Reply to Jason Spaar") == 1
 
 
 def test_people_section_invites_contacts_when_empty(env):
     s, db = env
     _coach_row(db)
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     sec = html[html.index(">People who can help<"):]
     assert 'href="/dua#people"' in sec[:1500]
 
 
 def test_layout_hero_focus_then_strategy_beside_side(env):
-    """Morning brief (2026-11-30): hero (this week's shift + the week's count), Today's three numbered in the coach's
-    order with Getting ready under them, then the strategy and the week's plan in the side column, the plan last."""
+    """Today = dashboard + coach (2026-12-07): the greeting with the week's shift and numbers, then the day's work
+    (Today's three, Ready for you, Getting ready, the plan) beside strategy, the week, replies and To do; then what
+    the search is telling us beside Support for you."""
     from datetime import date
     s, db = env
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
-    html = _client(s, db).get("/coach").text
-    assert 'class="yc-card yc-hero"' in html and 'class="yc-cols"' in html and 'class="yc-aside"' in html
-    marks = ['class="yc-next"', ">This week<", ">Today's ", ">Where to aim<", ">People who can help<",
-             ">Getting ready<", ">Your strategy<", ">This week's plan<", ">Your plan for the week"]
-    at = [html.index(m) for m in marks]
+    html = _client(s, db).get("/").text
+    assert 'class="card welcome"' in html and 'class="today-cols"' in html
+    marks = ['class="shift"', ">Today's ", ">Where to aim<", ">People who can help<", 'id="ready-h"',
+             ">Getting ready<", ">Your plan for the week", ">Your strategy<", ">This week's plan<",
+             ">Replies and recruiters<", ">What your search is telling us<", ">Support for you<"]
+    at = [html.replace("&#39;", "'").index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
     focus = html[html.index(">Today's "):html.index(">Getting ready<")]
     assert '<span class="yc-ic" aria-hidden="true">1</span>' in focus and "is-first" in focus
-    assert ".yc{max-width:880px" not in html
 
 
 def test_strategy_saved_shown_and_fed_to_the_coach(env):
     from autoapply import strategy
     s, db = env
     c = _client(s, db)
-    html = c.get("/coach").text
+    html = c.get("/").text
     assert ">Your strategy<" in html and "Write yours" in html
     r = c.post("/coach/strategy", data={"aim": "Senior analytics engineer, remote", "channels": "Referrals first",
                                         "edge": "", "not_now": ""}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("#strategy")
     assert strategy.load(s)["aim"] == "Senior analytics engineer, remote"
-    html = c.get("/coach?strategy=saved").text
+    html = c.get("/?strategy=saved").text
     assert "Referrals first" in html and ">Saved<" in html and ">Edit<" in html
     text, refs = coachday.digest(db, s, NOW)
     assert "# Their strategy" in text and "Referrals first" in text and refs["has_strategy"]
@@ -384,7 +392,7 @@ def test_lower_sections_sit_in_cards(env):
     db.upsert_job({"id": "gh:hooli:9", "ats": "greenhouse", "company": "Hooli", "title": "Data Engineer", "location": "",
                    "url": "u", "apply_url": "u", "description": ""})
     db.update("gh:hooli:9", status="skipped", error="coach: On-site in New York")
-    html = _client(s, db).get("/coach").text
+    html = _client(s, db).get("/").text
     assert 'class="yc-card yc-ready"' in html and 'class="yc-card yc-fold"' in html
     assert '<details class="yc-card yc-plancard" id="plan"' in html
     assert 'class="yc-badge"' in html and ">Show<" not in html

@@ -22,11 +22,11 @@ life a little easier. Like the other pals, it runs on your own computer: no trac
 
 ![Dashboard](docs/dashboard.png)
 
-**Your coach** reads your whole search each morning and says where to aim this week: the roles worth your time and
-what each letter should lead with, people who could help (the note drafted, you send it), what's coming up, and a
-week plan you can take with one press. Replies and follow-ups stay on the dashboard's To do.
-
-![Your coach](docs/coach.png)
+**Today** is one page for the whole morning: the greeting with this week's numbers, then your coach's plan for the
+day in order (the roles worth your time and what each letter should lead with, people who could help, the note drafted
+and sent by you), what's ready to submit, your strategy and search rules, this week's plan, replies and To do. Under
+them, **What your search is telling us** (where replies come from and how long they take, counted from your own record)
+and **Support for you** (your benefits week, wins so far, people to talk to, and a pause for the coach).
 
 <details><summary>Work-search log, job sources, stats, emails, settings and the phone layout</summary>
 
@@ -37,7 +37,7 @@ week plan you can take with one press. Replies and follow-ups stay on the dashbo
 ![Stats](docs/stats-dark.png)
 ![Emails](docs/emails.png)
 ![Settings](docs/settings.png)
-<img src="docs/dashboard-phone.png" width="300" alt="Dashboard on a phone"> <img src="docs/coach-phone.png" width="300" alt="Your coach on a phone">
+<img src="docs/dashboard-phone.png" width="300" alt="Dashboard on a phone"> <img src="docs/coach-phone.png" width="300" alt="The coach on a phone (before Today merged it)">
 </details>
 
 The screenshots use fictional demo data (`scripts/demo-data.py`; regenerate them with `scripts/screenshots.py`).

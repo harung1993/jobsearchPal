@@ -408,11 +408,19 @@ def make_app(settings, db: DB) -> FastAPI:
         not_set_up = set() if st["steps"]["gmail"]["done"] else {"sync-email", "classify", "brief"}
         if st["left"]:
             not_set_up.add("daily")
+        # Today = the dashboard and the coach on one page (2026-12-07): the coach's plan, strategy and week, what the
+        # search is telling us (insights.py), and Support for you.
+        from . import dayplan, insights, safety
+        coach_ctx = _coach_ctx(request, now, s, back, wk_plan, last_wk, today_goals, coach_card, planned == "1")
+        pr = _prefs().data
+        support = {"dua": dayplan.dua_strip(db, settings, now.date()),
+                   "paused_until": pr.get("coach_paused_until") if safety.paused(pr, now.date()) else ""}
         resp = page("index.html", checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
-                    interviews=ivs[:6], greet=greet, plan=wk_plan, plan_popup=plan_popup,
+                    interviews=ivs[:6], greet=greet, plan_popup=plan_popup, **coach_ctx,
+                    insights=insights.cards(db, now.date(), floor=work_search(settings)[1]), support=support,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
                     celebrate=cel, rejection=pal.rejection_note(db, now.date()), week_left=_week_left(s, now.date()),
-                    todo=todo, coach_card=coach_card, nav="dashboard", running=run_state(), picks_default=Prefs(settings.data_dir, settings.raw).limits()["picks_per_day"],
+                    todo=todo, nav="dashboard", running=run_state(), picks_default=Prefs(settings.data_dir, settings.raw).limits()["picks_per_day"],
                     msg=msg[:300], open_log=log == "1", today=now.date().isoformat(),
                     today_goals=today_goals, just_met={m["key"] for m in met},
                     so_far=goals.summary(today_goals["week_so_far"]) if today_goals else "",
@@ -717,56 +725,43 @@ def make_app(settings, db: DB) -> FastAPI:
             db.update(job_id, status="new", error=None)
         return RedirectResponse("/#coach", status_code=303)
 
+    def _to_today(request: Request, anchor: str) -> RedirectResponse:
+        """Your coach and Your week live on Today since 2026-12-07 (one page); old links and the morning email still land."""
+        q = request.url.query
+        return RedirectResponse("/" + (f"?{q}" if q else "") + anchor, status_code=303)
+
     @app.get("/plan")
     def plan_redirect(request: Request):
-        """Your week became Your coach (2026-11-21); old links and the morning email still land."""
-        q = request.url.query
-        return RedirectResponse("/coach" + (f"?{q}" if q else ""), status_code=303)
+        return _to_today(request, "#plan")
 
     @app.get("/coach")
-    def plan_page(request: Request, planned: str = ""):
-        """Your coach: the morning coach's note and today's steps, things for later this week, then the person's own
-        plan for the week, the days, and last week's look-back. The plan stays optional and theirs: a suggested week is
-        saved only when they press Use this plan."""
-        from . import coach, coachday, goals, nudges, pal
-        now = datetime.now()
-        s = stats.compute(db, floor=work_search(settings)[1])
-        greet = pal.greeting(db, s, now, (settings.profile or {}).get("first_name", ""))
-        back = greet["state"] == "back"
-        wk_plan = coach.plan(db, s["this_week_start"])
-        last_wk = None if back else goals.last_week(db, now.date())
+    def coach_redirect(request: Request):
+        return _to_today(request, "#coach")
+
+    def _coach_ctx(request: Request, now: datetime, s: dict, back: bool, wk_plan, last_wk, today_goals,
+                   coach_card, planned: bool) -> dict:
+        """The coach's half of Today: strategy and search rules, Today's plan rows, the week's numbers and the plan
+        editor. The plan stays optional and the person's own: a suggested week is saved only on Use this plan."""
+        from . import coach, coachday, goals, strategy
         lookback = last_wk and goals.lookback(db, now.date())
-        today_goals = goals.today_view(db, now.date())
-        # A goal or day met plays its moment here, where Done is pressed (11/18); the whole week's stays for the dashboard.
-        met = [m for m in goals.new_met(db, now.date()) if m["scope"] != "week"]
-        coach_card = coachday.card(db, settings, now.date())
         suggested = None if wk_plan else coachday.suggested_totals(coach_card)
-        wk_panel = goals.panel(db, now.date(), s["this_week"], s["dua_floor"], work_search(settings)[0])
         aim_rows, people_rows = coachday.page_rows(coach_card)
-        from . import strategy
-        resp = page("plan.html", nav="coach", coach_card=coach_card, suggested=bool(suggested),
+        return dict(coach_card=coach_card, suggested=bool(suggested),
                     strategy=strategy.load(settings), strategy_fields=strategy.FIELDS,
                     week_bars=coachday.week_bars(today_goals),
                     rules=strategy.rules(settings), rule_windows=strategy.RULE_WINDOWS,
                     strategy_saved=request.query_params.get("strategy") == "saved",
-                    aim_rows=aim_rows, people_rows=people_rows, week_strip=wk_panel["strip"],
+                    aim_rows=aim_rows, people_rows=people_rows,
                     week_nums=coachday.week_numbers(db, now.date()), ws_label=work_search(settings)[0],
-                    today_label=f"{now.strftime('%A')} {now.day} {now.strftime('%B')}",
-                    suggested_why=(coach_card or {}).get("week", {}).get("why", "") if suggested else "", s=s, back=back, plan=wk_plan, plan_line=coach.plan_line(wk_plan),
-                    today_goals=today_goals, so_far=goals.summary(today_goals["week_so_far"]) if today_goals else "",
-                    just_met={m["key"] for m in met},
+                    suggested_why=(coach_card or {}).get("week", {}).get("why", "") if suggested else "",
+                    plan=wk_plan, plan_line=coach.plan_line(wk_plan),
                     plan_days=coach.DAYS,
                     plan_open=bool(suggested) or (not wk_plan and f"pal:plan-skip:{s['this_week_start'].isoformat()}" not in db.nudge_states()),
-                    lookback=lookback, planned=planned == "1",
+                    lookback=lookback, planned=planned,
                     goal_totals=goals.week_goals(wk_plan) or suggested or goals.prefill(db, s["this_week_start"]),
                     week_iso=s["this_week_start"].isoformat(),
                     g_summary=("Goals: " + goals.summary(goals.week_goals(wk_plan))) if goals.week_goals(wk_plan) else "",
-                    last_wk=last_wk, last_wk_summary=goals.summary(last_wk["did"]) if last_wk else "",
                     lookback_summary=goals.summary(lookback["did"]) if lookback else "")
-        if not request.headers.get("x-in-page"):
-            for m in met:
-                db.set_nudge(m["key"], "done")
-        return resp
 
     @app.post("/plan")
     async def plan_save(request: Request):
@@ -847,7 +842,7 @@ def make_app(settings, db: DB) -> FastAPI:
             pr.save()
         if any(k in f for k in strategy.KEYS):
             strategy.save(settings, {k: str(f.get(k) or "") for k in strategy.KEYS})
-        return RedirectResponse("/coach?strategy=saved#strategy", status_code=303)
+        return RedirectResponse("/?strategy=saved#strategy", status_code=303)
 
     @app.post("/plan/note")
     def plan_note(week: str = Form(""), text: str = Form("")):

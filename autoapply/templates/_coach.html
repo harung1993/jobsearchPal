@@ -1,7 +1,8 @@
-{# Imported by plan.html (macros focus and side). Your coach, direction A, refocused 2026-11-22 on strategy (where to aim, who can help, getting ready); replies and
+{# Imported by index.html, the Today page (macros focus, side, strategy_card, plan_card, css; one page with the dashboard since 2026-12-07). Your coach, direction A, refocused 2026-11-22 on strategy (where to aim, who can help, getting ready); replies and
    follow-ups stay in the dashboard's To do. Then then Worth checking and Skipped as quiet disclosure rows.
    One filled button on the page (the first Today row); everything else for a row lives in its More menu. #}
 {% set c = coach_card %}
+{% import "_goals.html" as g %}
 {% macro icon(kind) %}{% if kind == 'reply' %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17l-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>
 {% elif kind == 'apply' %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
 {% else %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M19 8v6M22 11h-6"/></svg>{% endif %}{% endmacro %}
@@ -33,7 +34,7 @@
    then people to reach; the first is the page's one filled button. #}
 {% macro focus(c, aim_rows, people_rows) %}
 {% set n_all = (aim_rows + people_rows)|length %}
-<section class="yc-sec" id="coach" aria-labelledby="yc-focus-h">
+<section class="yc-sec" id="coach" data-guide="coach" aria-labelledby="yc-focus-h">
  <div class="yc-sec-head"><h2 id="yc-focus-h">Today's {{ ['', 'one', 'two', 'three', 'four', 'five', 'six'][n_all] if n_all <= 6 else 'focus' }}{{ '' if n_all else 'focus' }}</h2>
   {% if n_all > 1 %}<span class="yc-n">in this order</span>{% endif %}</div>
  <h3 class="sr-only" id="yc-aim-h">Where to aim</h3>
@@ -66,3 +67,157 @@
  </div>
 </section>{% endif %}
 {% endmacro %}
+
+{# Your strategy and the search rules beside it (Today's aside since 2026-12-07; was on Your coach). #}
+{% macro strategy_card() %}{% set st = (coach_card.strategy if coach_card else {}) or {} %}{% set sug = st.suggest or {} %}
+<section class="yc-card yc-strat" id="strategy" aria-labelledby="yc-strat-h">
+ <div class="yc-strat-head"><h2 id="yc-strat-h">Your strategy</h2>
+  {% if strategy_saved %}<span class="yc-tag" role="status">Saved</span>{% endif %}
+  {% if strategy %}<a class="yc-mini" href="#strategy-edit" onclick="document.getElementById('strategy-edit').open=true">Edit</a>{% endif %}</div>
+ {% if strategy %}
+ <dl class="yc-strat-list">{% for k, label, hint in strategy_fields if strategy[k] %}<div><dt>{{ label }}</dt><dd>{{ strategy[k] }}</dd></div>{% endfor %}</dl>
+ {% elif sug %}
+ <p class="yc-strat-why">Here's a strategy from your record and notes. Change anything and it's yours. Nothing is saved until you press Use this.</p>
+ {% else %}
+ <p class="yc-strat-why">A few lines on where you're aiming and how you'll get in. The coach reads it each morning and keeps its picks, outreach and note on it.</p>
+ {% endif %}
+ <form method="post" action="/coach/strategy" class="yc-rules" aria-label="Search rules"><input type="hidden" name="rules_form" value="1">
+  <div class="yc-rule-l">Pull roles posted in the</div>
+  {% set wins = rule_windows if rules.hours in rule_windows|map(attribute=0)|list else rule_windows + [(rules.hours, 'Last ' ~ rules.hours ~ ' hours')] %}
+  <div class="yc-seg" role="radiogroup" aria-label="Posted within" style="grid-template-columns:repeat({{ wins|length }},minmax(0,1fr))">
+  {% for h, label in wins %}<label><input type="radio" name="fresh_hours" value="{{ h }}" onchange="this.form.requestSubmit()" {% if rules.hours == h %}checked{% endif %}><span>{{ label|replace('Last ', '') }}</span></label>{% endfor %}</div>
+  <label class="yc-switch"><span><b>Company's own site first</b><span class="yc-sub">Feed and alert roles wait until they're found there</span></span>
+   <input type="checkbox" role="switch" name="company_first" value="1" onchange="this.form.requestSubmit()" {% if rules.company_first %}checked{% endif %}></label>
+  <noscript><button class="yc-btn">Save rules</button></noscript>
+ </form>
+ {% if st.read or st.adjust %}<div class="yc-strat-coach">
+  {% if st.read %}<p><span class="yc-dot ok" aria-hidden="true"></span><span><b>How it's going:</b> {{ st.read }}</span></p>{% endif %}
+  {% if st.adjust %}<p><span class="yc-dot try" aria-hidden="true"></span><span><b>One thing to try:</b> {{ st.adjust }}</span></p>{% endif %}</div>{% endif %}
+ <details class="yc-edit" id="strategy-edit"{% if not strategy %} open{% endif %}><summary>{{ 'Edit your strategy' if strategy else ('Look it over' if sug else 'Write yours') }}</summary>
+  <form method="post" action="/coach/strategy" class="yc-form">
+   {% for k, label, hint in strategy_fields %}<label class="fld"><span>{{ label }}</span>
+    <textarea name="{{ k }}" rows="2" maxlength="400" placeholder="{{ hint }}">{{ strategy[k] if strategy else (sug[k] or '') }}</textarea></label>{% endfor %}
+   <div><button class="yc-btn">{{ 'Save' if strategy else ('Use this' if sug else 'Save') }}</button></div>
+  </form></details>
+</section>
+{% endmacro %}
+
+{# Your plan for the week, folded: the person's own, optional; the full editor and the look-back. #}
+{% macro plan_card() %}
+{% set plan_summary = g_summary|replace('Goals: ', '') if plan else ('a suggested week to look at' if suggested else 'none yet, and that\'s fine') %}
+<details class="yc-card yc-plancard" id="plan"{% if planned or lookback %} open{% endif %}>
+ <summary><span class="yc-plan-h">Your plan for the week</span><span class="yc-n">{{ plan_summary }}</span><svg class="yc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+ <div class="yc-plan">
+ {% if today_goals %}{{ g.today_card(today_goals, just_met, so_far) }}{% endif %}
+ <section class="plan{{ ' g-saved' if planned }}" aria-labelledby="plan-h">{% if planned %}<script>(()=>{const u=new URL(location.href);u.searchParams.delete("planned");history.replaceState(null,"",u.pathname+u.search+u.hash)})()</script>{% endif %}
+  {% if lookback %}{{ g.lookback_card(lookback, lookback_summary, plan_days, goal_totals, planned) }}
+  {% elif plan %}<div class="plan-row"><div><h3 id="plan-h">Your plan this week</h3>{% if plan_line %}<p class="plan-line">{{ plan_line }}</p>{% endif %}
+    {% if plan.goals %}<p class="plan-line ink2">{{ g_summary }}</p>{% endif %}</div>
+   <div class="plan-acts">{% if last_wk %}{{ g.lookback_open('Last week') }}{% endif %}<details class="plan-edit"><summary class="btn ghost sm">Edit</summary>{{ g.goals_form(plan, goal_totals, plan_days) }}{{ g.adjust_days(plan, week_iso, plan_days) }}</details></div></div>
+  {% elif suggested and not back %}<h3 id="plan-h">Here's a week that fits your search</h3>
+   <p class="ink2 plan-why">{% if suggested_why %}{{ suggested_why }} {% endif %}Change anything, pick your days, and it's your plan. Nothing is saved until you press Use this plan.</p>
+   {{ g.goals_form(None, goal_totals, plan_days, submit='Use this plan') }}
+  {% elif plan_open and not back %}<h3 id="plan-h">Your week, in your words</h3>
+   <p class="ink2 plan-why">Set a few totals and pick your days; we'll spread them out. Change any day. It's yours; nothing reminds you of it.</p>
+   {{ g.goals_form(None, goal_totals, plan_days) }}
+  {% else %}<div class="plan-row"><h3 id="plan-h" class="plan-quiet">No plan this week. That's fine.</h3><div class="plan-acts">{% if last_wk %}{{ g.lookback_open('Last week') }}{% endif %}<details class="plan-edit"><summary class="btn ghost sm">Write one</summary>{{ g.goals_form(None, goal_totals, plan_days, skip=False) }}</details></div></div>{% endif %}
+  {% if last_wk %}{{ g.lookback_dialog(last_wk, last_wk_summary) }}{% endif %}
+ </section>
+ </div>
+</details>
+{% endmacro %}
+
+{% macro css() %}<style>
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.yc-card{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.yc h2{margin:0;font-size:19px;font-weight:800;line-height:1.3}
+.yc-n{color:var(--ink-3)}
+/* Today's three */
+.yc-sec{display:flex;flex-direction:column;gap:12px}
+.yc-sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yc-sec-head .yc-n{font-size:14px}
+.yc-stack{display:flex;flex-direction:column;gap:12px}
+.yc-item{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:18px;align-items:start;padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.yc-item.is-first{border:2px solid var(--accent);padding:19px 21px}
+.yc-ic{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;background:var(--sun-soft);color:var(--warn);font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.yc-item.is-first .yc-ic{background:var(--accent);color:var(--on-accent)}
+.yc-txt{min-width:0;display:flex;flex-direction:column;gap:4px}
+.yc-kind{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--warn)}
+.yc-reach .yc-kind{color:var(--accent-ink)}
+.yc-title{font-size:18px;font-weight:700;line-height:1.35}
+.yc-detail{font-size:15px;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
+.yc-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.yc-chip{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--bg);color:var(--ink-2)}
+.yc-chip.good{background:var(--good-soft);color:var(--good)}
+.yc-acts{display:flex;gap:4px;align-items:center;align-self:center}
+.yc-empty{margin:0;padding:18px 22px;font-size:15px;line-height:1.5;color:var(--ink-2);background:var(--surface);border:1px dashed var(--line-2);border-radius:18px}
+.yc-foot{margin:0;padding:0 4px;font-size:13px;color:var(--ink-3)}
+/* buttons and menus */
+.yc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .15s cubic-bezier(0.23,1,0.32,1),border-color .15s cubic-bezier(0.23,1,0.32,1)}
+.yc-btn:hover{border-color:var(--ink-3)}
+.yc-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.yc-btn.primary:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.yc-mini{margin-left:auto;font-size:14px;font-weight:700;text-decoration:none}
+.yc-more{position:relative}.yc-more>summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink-2);cursor:pointer}
+.yc-more>summary::-webkit-details-marker{display:none}.yc-more>summary:hover,.yc-more[open]>summary{background:var(--accent-soft)}
+.yc-menu{position:absolute;right:0;top:48px;z-index:5;min-width:210px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(20,24,20,.12);padding:6px}
+.yc-menu form{display:flex;flex-direction:column;margin:0}
+.yc-menu button{text-align:left;padding:10px 12px;border:0;background:none;border-radius:8px;font-size:14px;color:var(--ink);cursor:pointer}.yc-menu button:hover{background:var(--accent-soft)}
+.yc-edit{font-size:14px}.yc-edit>summary{color:var(--accent-ink);cursor:pointer;font-weight:700}
+.yc-form{display:grid;gap:10px;max-width:520px;margin-top:10px}
+.yc-link{border:0;background:none;padding:0;font-size:14px;font-weight:700;color:var(--accent-ink);cursor:pointer;flex:none}
+/* Getting ready, Also */
+.yc-ready{display:flex;flex-direction:column;padding:6px 22px}
+.yc-when{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.5}
+.yc-when:first-child{border-top:0}
+.yc-tag{justify-self:start;font-size:13px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 10px}
+.yc-fold{display:flex;flex-direction:column}
+.yc-fold-row{border-top:1px solid var(--line)}.yc-fold-row:first-child{border-top:0}
+.yc-fold-row>summary,.yc-plancard>summary{display:flex;align-items:center;gap:10px;padding:16px 22px;font-size:16px;font-weight:700;cursor:pointer;list-style:none;min-height:24px}
+.yc-fold-row>summary::-webkit-details-marker,.yc-plancard>summary::-webkit-details-marker{display:none}
+.yc-badge{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.yc-chev{margin-left:auto;color:var(--ink-3);transition:transform .2s cubic-bezier(0.23,1,0.32,1)}
+details[open]>summary>.yc-chev{transform:rotate(180deg)}
+.yc-fold-row>summary:hover,.yc-plancard>summary:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.yc-fold-row:first-child>summary{border-radius:18px 18px 0 0}.yc-fold-row:last-child:not([open])>summary{border-radius:0 0 18px 18px}
+.yc-plain{margin:0;padding:0 22px 18px 40px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.yc-skips{list-style:none;padding-left:22px}.yc-skips li{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
+/* strategy aside */
+.yc-strat,.yc-weekcard{padding:24px;display:flex;flex-direction:column;gap:14px}
+.yc-strat-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.yc-strat-head h2{font-size:18px}
+.yc-strat-list{margin:0;display:grid;gap:12px}.yc-strat-list div{display:flex;flex-direction:column;gap:2px}
+.yc-strat-list dt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}.yc-strat-list dd{margin:0;font-size:15px;line-height:1.5}
+.yc-strat-why{margin:0;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.yc-strat textarea{width:100%}
+.yc-rules{display:flex;flex-direction:column;gap:12px;margin:0}
+.yc-rule-l{font-size:13px;font-weight:700;color:var(--ink-2)}
+.yc-seg{display:grid;padding:3px;border-radius:12px;background:var(--bg)}
+.yc-seg label{position:relative;display:block}
+.yc-seg input{position:absolute;opacity:0;pointer-events:none}
+.yc-seg span{display:block;text-align:center;padding:10px 4px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink-2);cursor:pointer;transition:background-color .15s cubic-bezier(0.23,1,0.32,1)}
+.yc-seg input:checked+span{background:var(--accent);color:var(--on-accent)}
+.yc-seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.yc-switch{display:flex;justify-content:space-between;align-items:center;gap:14px;cursor:pointer}
+.yc-switch>span{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.yc-sub{font-size:13px;color:var(--ink-3);font-weight:400}
+.yc-switch input{appearance:none;-webkit-appearance:none;flex:none;margin:0;width:44px;height:26px;border-radius:999px;background:var(--line-2);position:relative;cursor:pointer;transition:background-color .15s cubic-bezier(0.23,1,0.32,1)}
+.yc-switch input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s cubic-bezier(0.23,1,0.32,1)}
+.yc-switch input:checked{background:var(--accent)}.yc-switch input:checked::after{transform:translateX(18px)}
+.yc-switch input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.yc-strat-coach{display:flex;flex-direction:column;gap:10px;padding-top:14px;border-top:1px solid var(--line)}
+.yc-strat-coach p{margin:0;display:flex;gap:10px;font-size:14px;line-height:1.5;color:var(--ink-2)}.yc-strat-coach b{color:var(--ink)}
+.yc-dot{flex:none;width:8px;height:8px;border-radius:999px;margin-top:7px;background:var(--good)}.yc-dot.try{background:var(--sun)}
+.yc-bars{display:flex;flex-direction:column;gap:12px}
+.yc-bar-h{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink-2);margin-bottom:6px}.yc-bar-h b{color:var(--ink);font-variant-numeric:tabular-nums}
+.yc-bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden}.yc-bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.yc-weekcard .g-strip{margin:0;max-width:none;width:100%;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.yc-weekcard .g-col{height:40px;border-radius:8px}
+/* plan */
+.yc-plancard{border-radius:18px}.yc-plancard>summary{border-radius:18px}.yc-plancard[open]>summary{border-bottom:1px solid var(--line);border-radius:18px 18px 0 0}
+.yc-plan-h{font-weight:700}.yc-plancard .yc-n{font-weight:400;font-size:14px}
+.yc-plan{display:flex;flex-direction:column;gap:16px;padding:20px 22px 24px}.yc-plan .plan-why{max-width:66ch}.yc-plan h3{margin:0 0 6px;font-size:18px;font-weight:700}
+@media (max-width:640px){
+ .yc-item,.yc-item.is-first{grid-template-columns:34px minmax(0,1fr);gap:12px;padding:16px}.yc-item.is-first{padding:15px}
+ .yc-ic{width:34px;height:34px;font-size:15px}
+ .yc-acts{grid-column:1/-1;justify-content:stretch}.yc-acts>.yc-btn{flex:1}
+ .yc-strat,.yc-weekcard{padding:20px}}
+@media (prefers-reduced-motion:reduce){.yc-btn,.yc-chev,.yc-seg span,.yc-switch input,.yc-switch input::after{transition:none}}
+</style>{% endmacro %}

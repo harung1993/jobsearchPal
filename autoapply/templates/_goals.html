@@ -110,7 +110,7 @@
    {% if p.tallies %}<ul class="g-tally" aria-label="This week">{% for t in p.tallies %}
     <li><span class="g-tb" aria-hidden="true"><i style="width:{{ (t.frac * 100)|round|int }}%;--i:{{ loop.index0 }}"></i></span><b>{{ t.did }} of {{ t.planned }}</b> {{ t.label }}</li>{% endfor %}</ul>{% endif %}
   </div>
-  <div class="g-panel-acts">{% if last_wk %}{{ lookback_open('Last week') }}{% endif %}{% if p.coach %}<a class="btn sm" href="/coach">Open your coach</a>{% else %}<a class="btn sm ghost" href="/coach">{{ 'Your plan' if p.planned else 'Plan your week' }}</a>{% endif %}</div>
+  <div class="g-panel-acts">{% if last_wk %}{{ lookback_open('Last week') }}{% endif %}{% if p.coach %}<a class="btn sm" href="/#coach">Open your coach</a>{% else %}<a class="btn sm ghost" href="/#plan">{{ 'Your plan' if p.planned else 'Plan your week' }}</a>{% endif %}</div>
  </div>
  {% if start %}<div class="g-start"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <span><b>One place to start:</b> {{ start.text }}</span>{% if start.href %}<a class="btn sm" href="{{ start.href }}">{{ start.cta }}</a>{% endif %}</div>{% endif %}

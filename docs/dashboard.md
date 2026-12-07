@@ -7,17 +7,16 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Welcome** (`/welcome`, on a fresh install): five short steps (resume, about you, roles, your AI, email) that post
   to the same saves as the Setup page, then **Run it now**. See [Setup](setup.md).
 
-- **Dashboard:** the horizon greeting, then **Your week** (this week's day strip, one line from what you did, or the
-  coach's first line when the coach ran today with **Open your coach**, a thin
-  tally for each goal you set and for the work-search log, and one place to start, usually your board's next due
-  step), what's **ready to submit** and a **shortlist** of today's best untailored matches (Prepare, Add to board or
-  Decline, with a reason), a to-do list (replies owed, follow-ups, claim day, RESEA and other deadlines), interviews
-  with their prep packs, latest replies and recruiters. Charts live on **Stats** and the application list on
-  **Leads > Applied**. **Run now** starts another batch any time.
-- **Your coach** (`/coach`; `/plan` redirects here; it was **Your week** until 2026-11-21): the coach's morning
-  (below), then today's part of your plan with **Done** for the timed goals, the plan itself (totals, the days as
-  chips, roles, one person to get in touch with) and last week's look-back. With no plan this week, the coach's
-  suggested week opens prefilled: **Use this plan** makes it yours, and nothing is saved before that.
+- **Today** (the dashboard and Your coach on one page since 2026-12-07; `/coach` and `/plan` land here): the horizon
+  greeting with the coach's **This week's shift** and four numbers (work-search log, applications sent, interviews,
+  replies), the run status and **Run now**. Then two columns. The day's work: your check-in plan (when the coach checks
+  in), the coach's **Today's three** in order, what's **ready to submit** and a **shortlist** (Prepare, Add to board or
+  Decline, with a reason), **Getting ready**, Worth checking and Skipped, and **Your plan for the week** folded (totals,
+  days, roles, one person to reach; a suggested week waits there with **Use this plan**). Beside it: **Your strategy**
+  with the search rules, **This week's plan** (day strip, tallies, one place to start), **Replies and recruiters** and
+  **To do**. Last, **What your search is telling us** (up to four cards from your own record, no AI: insights.py) and
+  **Support for you** (how the week feels, your benefits week, wins so far, people to talk to, 988, pause the coach).
+  Charts live on **Stats** and the application list on **Leads > Applied**.
 - **Stats:** four tabs, each about one screen: **Overview** opens with one plain sentence on what stands out (counted
   from your record, no AI), then the numbers, applications per week and the funnel; **Pipeline**, **Sources** and
   **Work search** hold the rest.
@@ -113,7 +112,7 @@ like thoughts of suicide or self-harm, a fixed card (written by a person) gives 
 (call or text 988) and 911, and offers to **pause the coach** for a week. A pause stops every push and question; the
 daily run keeps finding and preparing roles. Pushes carry counts only, never your plan, names or how you felt.
 
-The phone bar is Today, Roles, People, Log and More (Your coach, Stats, Skills, Emails, Settings).
+The phone bar is Today, Roles, People, Log and More (Stats, Skills, Emails, Settings).
 
 ## Resume check (More > Resume check)
 
@@ -153,11 +152,10 @@ two ready roles a day at companies where you know no one; each company waits thr
 It searches public pages, saves each person with the page it saw them on ("found, not known yet"), never opens
 LinkedIn, never guesses an email and never writes to anyone.
 
-## The coach (Your coach page)
+## The coach (on Today)
 
-When the morning run's coach has run (Settings > Daily run > Coach), **Your coach** is your strategy page (refocused
-2026-11-22; replies and follow-ups stay in the dashboard's To do): the coach's direction for the week in one large
-line, **This week** (the day strip and three counting numbers), **Where to aim** (today's picks with what each letter
+When the morning run's coach has run (Settings > Daily run > Coach), its part of **Today** (merged 2026-12-07; it was
+the Your coach page; replies and follow-ups stay in To do): the coach's direction for the week in the greeting, **Where to aim** (today's picks with what each letter
 leads with), **People who can help** (or an invitation to add people you know), **Getting ready** (interview prep
 and things it put on a later day), then Worth checking, Skipped (undo) and Your plan for the week. People each have a
 drafted note: **Send** opens it in Gmail, or your mail app through `mailto:`; **I sent it**, **Not now** (hidden for 3

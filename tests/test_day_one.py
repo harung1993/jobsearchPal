@@ -76,9 +76,9 @@ def test_no_work_search_goal_until_one_is_set(fresh):
     assert "covers this week" not in html and "of 0" not in html
 
 
-def test_week_popup_points_to_your_coach():
+def test_week_popup_points_to_this_weeks_plan():
     src = (Path(__file__).resolve().parent.parent / "autoapply" / "templates" / "index.html").read_text()
-    assert "under Your week" not in src and "under Your coach" in src
+    assert "under Your coach" not in src and "under This week's plan" in src
 
 
 def test_example_config_starts_without_a_work_search_goal():

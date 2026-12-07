@@ -21,22 +21,13 @@
   {% if it.job_id and not it.done %}<a class="btn sm" href="/job/{{ it.job_id|urlencode }}">Open</a>{% endif %}</li>{% endfor %}</ul>
  <a href="/plan/tomorrow" style="font-size:14px">Change it</a>
 </section>{% endif %}
-{% if ck.dua %}{% set d = ck.dua %}<section class="card ck-dua" id="dua-strip" aria-label="{{ d.label }} week">
- <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="{{ d.done }} of {{ d.floor }} {{ d.label }} activities this week"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--track)" stroke-width="7"/><circle cx="28" cy="28" r="23" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="{{ (144.5 * ([d.done, d.floor]|min) / (d.floor or 1))|round(1) }} 145" transform="rotate(-90 28 28)"/><text x="28" y="33" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">{{ d.done }}/{{ d.floor }}</text></svg>
- <div><b>{{ d.label }} week: {{ d.left_line }}</b>
-  <span class="ink2">{% if d.claim_day %}Claim day {{ d.claim_day }}{% endif %}{% if d.next_step %}{{ ' · ' if d.claim_day }}{{ d.next_step.title }} {{ d.next_step.when }}{% endif %}</span>
-  {% if d.weeks_left is not none %}<span class="ink2">{{ d.weeks_left }} of {{ d.weeks_allowed }} benefit weeks left (estimate)</span>{% endif %}</div>
- <a class="btn sm" href="/dua">Log</a>
-</section>{% endif %}
-<p style="margin:0 0 16px"><a href="/coach">More from your coach</a></p>
 <style>
-.ck-ask{display:flex;flex-direction:column;gap:4px;margin:0 0 14px;text-decoration:none;color:var(--ink);border:1px solid var(--accent)}.ck-ask b{font-size:17px}
-.ck-talk{margin:0 0 14px;background:var(--violet-soft)}.ck-talk h2{margin:0 0 6px;font-size:17px}.ck-talk p{margin:0 0 6px}.ck-talk ul{margin:0;padding-left:18px;line-height:1.7}
-.ck-plan{margin:0 0 14px}.ck-head{display:flex;justify-content:space-between;align-items:baseline}.ck-head h2{margin:0 0 10px;font-size:19px}
+.ck-ask{display:flex;flex-direction:column;gap:4px;margin:0;text-decoration:none;color:var(--ink);border:1px solid var(--accent)}.ck-ask b{font-size:17px}
+.ck-talk{margin:0;background:var(--violet-soft)}.ck-talk h2{margin:0 0 6px;font-size:17px}.ck-talk p{margin:0 0 6px}.ck-talk ul{margin:0;padding-left:18px;line-height:1.7}
+.ck-plan{margin:0}.ck-head{display:flex;justify-content:space-between;align-items:baseline}.ck-head h2{margin:0 0 10px;font-size:19px}
 .ck-items{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:12px}
 .ck-items li{display:flex;gap:12px;align-items:flex-start}.ck-items li>div{flex:1;display:flex;flex-direction:column;gap:2px}.ck-items form{margin:0}
 .ck-tick{width:28px;height:28px;border-radius:14px;border:2px solid var(--line-2);background:var(--surface);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--on-accent)}
 .ck-items li.done .ck-tick{background:var(--accent);border-color:var(--accent)}.ck-items li.done .ck-t{color:var(--ink-3);text-decoration:line-through}
 .ck-sub{font-size:13px;color:var(--ink-3)}
-.ck-dua{display:flex;gap:16px;align-items:center;margin:0 0 14px}.ck-dua>div{flex:1;display:flex;flex-direction:column;gap:3px}
 </style>

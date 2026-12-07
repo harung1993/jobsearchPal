@@ -37,11 +37,11 @@ def _visible(html: str) -> str:
     return re.sub(r"<(style|script|template|dialog)\b.*?</\1>", "", html, flags=re.S)
 
 
-def test_today_shows_plan_then_dua_strip_order(s, db):
+def test_today_shows_plan_then_ready_and_benefits_in_support(s, db):
     dayplan.save(db, date.today(), [{"text": "Message Sam Rivera", "kind": "reach"}], "evening")
     html = _visible(_client(s, db).get("/").text)
-    i_plan, i_dua, i_ready = html.find('id="today-plan"'), html.find('id="dua-strip"'), html.find('id="ready-h"')
-    assert -1 < i_plan < i_dua < i_ready
+    i_plan, i_ready, i_sup = html.find('id="today-plan"'), html.find('id="ready-h"'), html.find('id="support"')
+    assert -1 < i_plan < i_ready < i_sup and ">Your benefits<" in html[i_sup:]
     assert "Message Sam Rivera" in html and "Today's plan" in html.replace("&#39;", "'")
 
 
@@ -55,10 +55,10 @@ def test_tick_route_toggles_and_redirects(s, db):
     assert c.post("/plan/today/tick", data={"i": "9", "done": "1"}, follow_redirects=False).status_code == 400
 
 
-def test_coach_page_still_reachable_and_linked_from_today(s, db):
+def test_old_coach_link_lands_on_today(s, db):
     c = _client(s, db)
-    assert c.get("/coach").status_code == 200
-    assert 'href="/coach"' in _visible(c.get("/").text)
+    assert c.get("/coach").status_code == 200 and 'id="coach"' in c.get("/coach").text
+    assert 'href="/coach"' not in _visible(c.get("/").text)
 
 
 def test_nav_says_today_and_phone_bar_has_more(s, db):
@@ -72,7 +72,7 @@ def test_nav_says_today_and_phone_bar_has_more(s, db):
 
 def test_more_page_lists_the_rest(s, db):
     html = _client(s, db).get("/more").text
-    for href in ("/coach", "/stats", "/skills", "/emails", "/setup"):
+    for href in ("/stats", "/skills", "/emails", "/setup"):
         assert f'href="{href}"' in html
 
 

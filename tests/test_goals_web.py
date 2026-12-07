@@ -136,10 +136,9 @@ def test_planner_lives_on_its_own_page_and_the_dashboard_asks_once(tmp_path, db)
     guide.save(tmp_path / "data", {"seen": {"tour:today": "2026-12-02"}})
     first = c.get("/").text
     assert '<dialog id="plan-pop"' in first and 'href="/plan"' in first
-    assert 'id="plan-h"' not in first                       # the planner itself is not on the dashboard
     assert '<dialog id="plan-pop"' not in c.get("/").text   # once: it goes
-    page = c.get("/plan").text
-    assert "Your week, in your words" in page and 'aria-current="page"' in page
+    page = c.get("/plan").text                               # Today since 2026-12-07: the planner is folded there
+    assert "Your week, in your words" in page and '<details class="yc-card yc-plancard" id="plan"' in page
 
 
 def test_met_moment_plays_on_your_week_where_done_is_pressed(tmp_path, db):
