@@ -1,6 +1,8 @@
 {# Coach checks in (2026-12-01): the Today page's top. Only rendered when the setting is on (checkin is not None). #}
 {% set ck = checkin %}
-{% if ck.paused_until %}<div class="notice" style="margin:0 0 16px"><span class="grow">Coach paused until {{ ck.paused_until }}. Your search keeps running quietly.</span>
+{# Today (2026-12-07): ck_part 'banners' gives the asks and notices above the grid; 'plan' gives today's list, which
+   sits at the top of the To do card. #}
+{% if ck_part != 'plan' %}{% if ck.paused_until %}<div class="notice" style="margin:0 0 16px"><span class="grow">Coach paused until {{ ck.paused_until }}. Your search keeps running quietly.</span>
  <form method="post" action="/coach/resume" style="margin:0"><button class="btn sm">Resume</button></form></div>{% endif %}
 {% if ck.ask == 'evening' %}<a class="card ck-ask" href="/plan/tomorrow"><b>How did today go, and what's tomorrow?</b><span class="ink2">One minute. Tomorrow's list is filled in for you.</span></a>
 {% elif ck.ask == 'morning' %}<a class="card ck-ask" href="/plan/tomorrow"><b>What's today's plan?</b><span class="ink2">It takes a minute. The list is filled in for you.</span></a>{% endif %}
@@ -11,7 +13,8 @@
   <li>Local help with money, food and bills: call <a href="tel:211">211</a></li>
   <li>In crisis: call or text <a href="tel:988">988</a>, any time</li></ul>
 </section>{% endif %}
-{% if ck.plan and ck.plan["items"] %}<section class="card ck-plan" id="today-plan" aria-labelledby="tp-h">
+{% endif %}
+{% if ck_part != 'banners' %}{% if ck.plan and ck.plan["items"] %}<section class="card ck-plan" id="today-plan" aria-labelledby="tp-h">
  <div class="ck-head"><h2 id="tp-h">Today's plan</h2>{% if ck.counts[0] %}<span class="ink2">{{ ck.counts[0] }} done</span>{% endif %}</div>
  {% if ck.rough_morning %}<p class="ink2" style="margin:0 0 8px">Yesterday was hard. Today can be small: one thing for the search, one for you.</p>{% endif %}
  <ul class="ck-items">{% for it in ck.plan["items"] %}<li class="{{ 'done' if it.done }}">
@@ -21,6 +24,7 @@
   {% if it.job_id and not it.done %}<a class="btn sm" href="/job/{{ it.job_id|urlencode }}">Open</a>{% endif %}</li>{% endfor %}</ul>
  <a href="/plan/tomorrow" style="font-size:14px">Change it</a>
 </section>{% endif %}
+{% endif %}
 <style>
 .ck-ask{display:flex;flex-direction:column;gap:4px;margin:0;text-decoration:none;color:var(--ink);border:1px solid var(--accent)}.ck-ask b{font-size:17px}
 .ck-talk{margin:0;background:var(--violet-soft)}.ck-talk h2{margin:0 0 6px;font-size:17px}.ck-talk p{margin:0 0 6px}.ck-talk ul{margin:0;padding-left:18px;line-height:1.7}

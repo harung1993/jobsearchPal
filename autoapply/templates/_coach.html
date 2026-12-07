@@ -75,13 +75,15 @@
   {% if strategy_saved %}<span class="yc-tag" role="status">Saved</span>{% endif %}
   {% if strategy %}<a class="yc-mini" href="#strategy-edit" onclick="document.getElementById('strategy-edit').open=true">Edit</a>{% endif %}</div>
  {% if strategy %}
- <dl class="yc-strat-list">{% for k, label, hint in strategy_fields if strategy[k] %}<div><dt>{{ label }}</dt><dd>{{ strategy[k] }}</dd></div>{% endfor %}</dl>
+ <dl class="yc-strat-list">{% for k, label, hint in strategy_fields if strategy[k] %}<div><dt>{{ label }}</dt> <dd>{{ strategy[k] }}</dd></div>{% endfor %}</dl>
  {% elif sug %}
  <p class="yc-strat-why">Here's a strategy from your record and notes. Change anything and it's yours. Nothing is saved until you press Use this.</p>
  {% else %}
  <p class="yc-strat-why">A few lines on where you're aiming and how you'll get in. The coach reads it each morning and keeps its picks, outreach and note on it.</p>
  {% endif %}
- <form method="post" action="/coach/strategy" class="yc-rules" aria-label="Search rules"><input type="hidden" name="rules_form" value="1">
+{% set rule_line = ('Posted in the last ' ~ rules.hours ~ ' hours' if rules.hours else 'Posted any time') ~ (' · company sites first' if rules.company_first else '') %}
+ <details class="yc-edit yc-rules-fold"><summary>Search rules: {{ rule_line }}</summary>
+  <form method="post" action="/coach/strategy" class="yc-rules" aria-label="Search rules"><input type="hidden" name="rules_form" value="1">
   <div class="yc-rule-l">Pull roles posted in the</div>
   {% set wins = rule_windows if rules.hours in rule_windows|map(attribute=0)|list else rule_windows + [(rules.hours, 'Last ' ~ rules.hours ~ ' hours')] %}
   <div class="yc-seg" role="radiogroup" aria-label="Posted within" style="grid-template-columns:repeat({{ wins|length }},minmax(0,1fr))">
@@ -90,6 +92,7 @@
    <input type="checkbox" role="switch" name="company_first" value="1" onchange="this.form.requestSubmit()" {% if rules.company_first %}checked{% endif %}></label>
   <noscript><button class="yc-btn">Save rules</button></noscript>
  </form>
+ </details>
  {% if st.read or st.adjust %}<div class="yc-strat-coach">
   {% if st.read %}<p><span class="yc-dot ok" aria-hidden="true"></span><span><b>How it's going:</b> {{ st.read }}</span></p>{% endif %}
   {% if st.adjust %}<p><span class="yc-dot try" aria-hidden="true"></span><span><b>One thing to try:</b> {{ st.adjust }}</span></p>{% endif %}</div>{% endif %}
