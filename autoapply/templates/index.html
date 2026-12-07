@@ -60,7 +60,7 @@
 <style>.welcome{overflow:hidden;margin-bottom:16px;padding:0}
 .welcome .hz.scene{--hz-h:52px}
 .welcome-top{display:grid;gap:18px 24px;align-items:start}
-@media (min-width:900px){.welcome-top{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}}
+.welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) minmax(260px,340px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
 .tile dd{margin:0;font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
@@ -126,13 +126,14 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 {% import "_coach.html" as yc with context %}{{ yc.css() }}<style>
 /* Today = dashboard + coach (2026-12-07): hero, two columns (the day's work | strategy, week, replies, to do), then
    insights | support. Dense on purpose: no empty bands, no column left short. */
-.today-cols{display:grid;gap:16px;align-items:start;margin-top:16px}
-.today-col{display:flex;flex-direction:column;gap:16px;min-width:0}
-@media (min-width:1060px){.today-cols{grid-template-columns:minmax(0,1fr) 360px}}
-.today-cols .card{margin:0}.today-col>.card.ck-ask,.today-col>.notice{margin:0}
-.today-col .ready.short{flex-wrap:wrap}.today-col .ready.short .acts{width:100%;justify-content:flex-start;padding-left:50px}
+.today-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start;margin-top:16px;container-type:inline-size}
+.today-grid.packed{grid-auto-rows:8px;row-gap:0;grid-auto-flow:row dense}
+.mod{min-width:0;display:flex;flex-direction:column;gap:16px;align-self:start}
+@container (min-width:700px){.mod.wide{grid-column:span 2}}
+.mod .card,.mod>.yc-sec{margin:0}.mod>.card.ck-ask,.mod>.notice{margin:0}
+.mod .ready.short{flex-wrap:wrap}.mod .ready.short .acts{width:100%;justify-content:flex-start;padding-left:50px}
 #todo .todo{grid-template-columns:minmax(0,1fr);gap:6px}#todo .todo .acts{justify-content:flex-start}#todo .todo .m{white-space:normal}
-.today-cols h2{margin:0;font-size:18px;font-weight:800;line-height:1.3}
+.today-grid h2{margin:0;font-size:18px;font-weight:800;line-height:1.3}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.sec-h a,.sec-acts{font-size:14px;font-weight:700}
 .sec-acts{display:flex;gap:12px;align-items:baseline}.linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--accent-ink);cursor:pointer}
 .sec-sub{margin:-4px 0 12px;font-size:14px}
@@ -140,7 +141,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .weekcard .g-tally{margin:0}.weekcard .wk-line{margin:0;font-size:14px}.weekcard .g-start{margin:10px 0 0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
 .feeds .feed li{padding:8px 0}
 #todo h2{margin-bottom:4px}
-.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .ins{display:flex;flex-direction:column;gap:4px;background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45}
 .ins b{font-size:16px;line-height:1.35}.ins a{font-weight:700;margin-top:2px}
 .ins-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
@@ -148,14 +149,18 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .sup-row{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--accent) 18%,transparent);font-size:14px;line-height:1.5}
 .sup-row:first-of-type{border-top:0;padding-top:0}.sup-row b{font-size:15px}.sup-row a{font-weight:600}.sup-row form{margin:4px 0 0}
 .sup-links{margin:0;padding-left:18px;line-height:1.7}.sup-pause{margin:6px 0 0}
-.today-bottom .rc-today{margin:0}
 </style>
-<div class="today-cols">
-<div class="today-col">
- {% if checkin %}{% include "_checkin.html" %}{% endif %}
- {% if coach_card %}{{ yc.focus(coach_card, aim_rows, people_rows) }}
+{# Today's modules (2026-12-07, after "we need this modular"): every section is a module in one grid that packs
+   itself (masonry rows below), so no column is held open for a section. Order is priority; wide modules take two
+   columns when there's room. #}
+<div class="today-grid" id="today-grid">
+{% if checkin %}{% set ck_html %}{% include "_checkin.html" %}{% endset %}{% if ck_html|trim %}<div class="mod">{{ ck_html }}</div>{% endif %}{% endif %}
+<div class="mod wide">
+{% if coach_card %}{{ yc.focus(coach_card, aim_rows, people_rows) }}
  {% else %}<section class="card coach-empty" id="coach" data-guide="coach" aria-labelledby="coach-h"><h2 id="coach-h">Today's plan</h2>
   <p class="ink2" style="margin:6px 0 0">Each morning after the daily run, your coach puts today's steps here, in order: roles to apply to and people to reach.</p></section>{% endif %}
+</div>
+<div class="mod wide">
 <section class="card hero" aria-labelledby="ready-h" data-guide="ready"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
  {% if interviews %}<div class="group-h"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
  {% for r in interviews %}<div class="ready"><div class="avatar iv" aria-hidden="true">{{ (r.job.company or '?')[:1]|upper }}</div>
@@ -197,11 +202,9 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
  {% endfor %}{% endif %}
  {% if not s.ready and not shortlist %}<div class="empty-state"><b>You're all caught up.</b><span>The next daily run looks for more. Resting counts too.</span></div>{% endif %}
 </section>
- {% if coach_card %}{{ yc.side(coach_card) }}{% endif %}
- {{ yc.plan_card() }}
 </div>
-<aside class="today-col">
- {{ yc.strategy_card() }}
+<div class="mod">{{ yc.strategy_card() }}</div>
+<div class="mod">
 <section class="card weekcard" id="week" aria-labelledby="week-h">
  <div class="sec-h"><h2 id="week-h">This week's plan</h2><span class="sec-acts">{% if last_wk %}{{ g.lookback_open('Last week', 'linkbtn') }}{% endif %}<a href="#plan" onclick="document.getElementById('plan').open=true">{{ 'Change' if plan else 'Plan it' }}</a></span></div>
  {{ g.strip(week_panel.strip) }}
@@ -210,13 +213,9 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
  {% elif not week_panel.coach %}<p class="ink2 wk-line">{{ week_panel.line }}</p>{% endif %}
  {% if start %}<div class="g-start"><span><b>One place to start:</b> {{ start.text }}</span>{% if start.href %}<a class="btn sm" href="{{ start.href }}">{{ start.cta }}</a>{% endif %}</div>{% endif %}
 </section>
-<section class="card feeds" aria-labelledby="rep-h">
- <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
- <ul class="feed">{% for e in s.events[:4] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
- {% for r in s.recruiters[:3] %}<li><span class="pill recruiter">recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
- {% if not s.events and not s.recruiters %}<li class="empty">No replies yet. Replies take time; they show up here once <a href="/setup#gmail">Gmail is connected</a>.</li>{% endif %}</ul>
-</section>
-{% if todo %}<section class="card" id="todo"><h2>To do <span class="count">{{ todo|length }}</span></h2>
+</div>
+{% if todo %}<div class="mod">
+<section class="card" id="todo"><h2>To do <span class="count">{{ todo|length }}</span></h2>
  {% macro todo_row(n) %}<div class="todo">
   {# Red only for what is urgent: an appeal, or a benefits step due within two days or overdue. Other dates are sunrise amber,
      claim day included: it comes every week and is routine, not an alarm. #}
@@ -237,23 +236,28 @@ It uses AI credit. Nothing is filled or sent."><input type="hidden" name="mode" 
 .todo .m{font-size:14px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.todo .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.todo form{display:flex;gap:2px;margin:0}
 details.more{border-top:1px solid var(--line);padding-top:10px}details.more[open] summary{margin-bottom:4px}
 pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--surface-2);border-radius:var(--r-ctl);padding:10px 12px;margin:6px 0}
-@media (max-width:640px){.todo{grid-template-columns:minmax(0,1fr)}.todo .m{white-space:normal}.todo .t{flex-wrap:wrap}.todo .acts{justify-content:flex-start}}</style>{% endif %}
-
-</aside>
+@media (max-width:640px){.todo{grid-template-columns:minmax(0,1fr)}.todo .m{white-space:normal}.todo .t{flex-wrap:wrap}.todo .acts{justify-content:flex-start}}</style>
 </div>
-<div class="today-cols today-bottom">
-<div class="today-col">
+{% endif %}
+<div class="mod">
+<section class="card feeds" aria-labelledby="rep-h">
+ <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
+ <ul class="feed">{% for e in s.events[:4] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ {% for r in s.recruiters[:3] %}<li><span class="pill recruiter">recruiter</span><span><b>{{ r.sender.split(" <")[0] }}</b>{% if r.count > 1 %} <span class="muted">· {{ r.count }}</span>{% endif %}: {{ r.subject|truncate(50) }}</span><span class="when">{{ r.last_at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
+ {% if not s.events and not s.recruiters %}<li class="empty">No replies yet. Replies take time; they show up here once <a href="/setup#gmail">Gmail is connected</a>.</li>{% endif %}</ul>
+</section>
+</div>
+{% if coach_card %}{% set side_html = yc.side(coach_card) %}{% if side_html|trim %}<div class="mod">{{ side_html }}</div>{% endif %}{% endif %}
+<div class="mod wide">
 <section class="card insights" aria-labelledby="ins-h">
  <div class="sec-h"><h2 id="ins-h">What your search is telling us</h2><a href="/stats">All stats</a></div>
  <p class="ink2 sec-sub">From your own applications and replies, on this computer.</p>
  {% if insights %}<div class="ins-grid">{% for i in insights %}<div class="ins"><span class="ins-k">{{ i.k }}</span><b>{{ i.t }}</b>{% if i.m %}<span class="ink2">{{ i.m }}</span>{% endif %}<a href="{{ i.href }}">{{ i.a }}</a></div>{% endfor %}</div>
  {% else %}<p class="ink2" style="margin:8px 0 0">Once you've sent a few applications, this shows where replies come from and how long they take.</p>{% endif %}
 </section>
-{% if resume_card %}<a class="card rc-today" href="/resume/check"><b>Your coach read your resume</b><span class="ink2">{% if resume_card.fix %}{{ resume_card.fix }} thing{{ 's' if resume_card.fix != 1 }} to fix first{% if resume_card.look %}, {{ resume_card.look }} worth a look{% endif %}.{% elif resume_card.look %}Nothing that stops software reading it; {{ resume_card.look }} worth a look.{% else %}Nothing that stops software reading it.{% endif %} No AI used.</span></a>
-<style>.rc-today{display:flex;flex-direction:column;gap:4px;margin:0;text-decoration:none;color:var(--ink)}.rc-today b{font-size:17px}</style>{% endif %}
 </div>
-<div class="today-col">
-{% if offer %}<section class="card offer offer-{{ offer.kind }}" aria-labelledby="offer-h">
+{% if offer %}<div class="mod">
+<section class="card offer offer-{{ offer.kind }}" aria-labelledby="offer-h">
  <svg class="offer-wave" width="120" height="18" viewBox="0 0 120 18" aria-hidden="true"><path d="M2 12c10-8 18-8 28 0s18 8 28 0 18-8 28 0 18 8 30 0" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>
  {% if offer.kind == 'setback' %}
   {% if offer.phase == 'early' %}<h2 id="offer-h">Before the hard days</h2>
@@ -273,7 +277,10 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
    <form method="post" action="/titles/add"><input type="hidden" name="title" value="{{ r.title }}"><input type="hidden" name="back" value="/"><button class="btn sm">Add to my search</button></form></li>{% endfor %}</ul>
   <form method="post" action="/pal/seen" class="acts"><input type="hidden" name="key" value="{{ offer.key }}"><button class="btn sm ghost" name="back" value="/">Put it away</button></form>
  {% endif %}
-</section>{% endif %}
+</section>
+</div>
+{% endif %}
+<div class="mod">
 <section class="card support" id="support" aria-labelledby="sup-h">
  <h2 id="sup-h">Support for you</h2>
  {% if support.paused_until %}<div class="sup-row"><b>Coach paused until {{ support.paused_until }}</b><span class="ink2">No pushes or questions. Your search keeps running quietly.</span>
@@ -292,7 +299,18 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
  {% if not support.paused_until %}<form method="post" action="/coach/pause" class="sup-pause"><input type="hidden" name="days" value="7"><button class="btn ghost sm">Pause the coach for a week</button></form>{% endif %}
 </section>
 </div>
+<div class="mod">{{ yc.plan_card() }}</div>
+{% if resume_card %}<div class="mod">
+<a class="card rc-today" href="/resume/check"><b>Your coach read your resume</b><span class="ink2">{% if resume_card.fix %}{{ resume_card.fix }} thing{{ 's' if resume_card.fix != 1 }} to fix first{% if resume_card.look %}, {{ resume_card.look }} worth a look{% endif %}.{% elif resume_card.look %}Nothing that stops software reading it; {{ resume_card.look }} worth a look.{% else %}Nothing that stops software reading it.{% endif %} No AI used.</span></a>
+<style>.rc-today{display:flex;flex-direction:column;gap:4px;margin:0;text-decoration:none;color:var(--ink)}.rc-today b{font-size:17px}</style>
 </div>
+{% endif %}
+</div>
+<script>/* Masonry rows: each module spans as many 8px rows as it is tall, and dense flow fills the holes. Without
+   script the grid still works, just with even rows. */
+(()=>{const g=document.getElementById("today-grid");if(!g||!window.ResizeObserver)return;g.classList.add("packed");
+const fit=m=>{m.style.gridRowEnd="span "+Math.max(1,Math.ceil((m.firstElementChild?m.scrollHeight:0)/8)+2)};
+const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));g.querySelectorAll(":scope>.mod").forEach(m=>{fit(m);ro.observe(m)})})();</script>
 
 
 <style>.plan,.offer{margin:22px 0 0}.plan h2,.offer h2{margin:0 0 6px}.plan-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
