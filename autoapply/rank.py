@@ -60,6 +60,9 @@ def level_of(title: str) -> str:
     return next((lvl for lvl, rx in _LEVEL_RX if re.search(rx, t)), "mid")
 
 
+ALERT_PREFIXES = ("linkedin:", "lead:")  # leads.promote_fresh: alert roles handed to the coach
+
+
 def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None = None,
                 my_skills: list | None = None, favor_few: bool = True, company_first: bool = False) -> list[tuple[str, float]]:
     """The score taken apart: (plain label, points) for each thing that moved it. The Leads page shows these when you
@@ -100,7 +103,9 @@ def score_parts(job: dict, search: dict, terms: set[str], now: datetime | None =
         crowd = score_part(job)
         if crowd:
             parts.append(crowd)
-    if job.get("ats") == "feed":
+    if job.get("ats") == "feed" and str(job.get("id") or "").startswith(ALERT_PREFIXES):
+        parts.append(("From a job alert: the apply step looks for it on the company's own site first", -1.0 if company_first else 0.0))
+    elif job.get("ats") == "feed":
         parts.append(("Not on the company's own site yet: your strategy puts company sites first", -3.0) if company_first
                      else ("From a job feed: needs a hop to the real posting", -0.5))
     if my_skills:  # optional AI skill matching (skills.py): the posting's must-haves you have count most
@@ -172,10 +177,17 @@ class Applied:
         return ""
 
 
-def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[dict]:
+WIDEN_TO = 168  # a week: where the window goes when nothing new was posted inside it
+
+
+def candidates(db, settings, limit: int = 12, desc_chars: int = 1200, info: dict | None = None) -> list[dict]:
     """New roles, best first, with trimmed descriptions. Saves each score on the job. Companies you applied to
     lately are skipped here, before any model sees them. Roles outside Settings' "posted within" window or over its
-    applicant cap are left out too, but stay new: widen the window and they come back."""
+    applicant cap are left out too, but stay new: widen the window and they come back.
+
+    When nothing at all is inside the window, it widens to a week for this call (12/7: a 48-hour window over company
+    boards alone left the coach with nothing on most days), and `info` gets {"hours": n, "widened_to": 168} so the
+    page and the coach can say so."""
     from .fresh import applicants_label, settings_of, why_not
     from .prefs import Prefs
     search = settings.raw.get("search") or {}
@@ -185,7 +197,7 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[di
     applied = Applied(db, int(prefs.data.get("reapply_after_days", 90) or 0))
     from . import skills
     my = skills.mine(settings) if skills.enabled(prefs) else []
-    rows = []
+    rows, outside = [], []
     for j in db.by_status("new"):
         why = applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url"))
         if why:
@@ -195,8 +207,16 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200) -> list[di
         if j.get("score") != sc:
             db.update(j["id"], score=sc)
         if why_not(j, fresh):
+            outside.append((sc, j))
             continue
         rows.append((sc, j))
+    if info is not None:
+        info.update(hours=fresh["hours"], widened_to=0)
+    if not rows and outside and fresh["hours"] and fresh["hours"] < WIDEN_TO:
+        wide = {**fresh, "hours": WIDEN_TO}
+        rows = [(sc, j) for sc, j in outside if not why_not(j, wide)]
+        if info is not None and rows:
+            info["widened_to"] = WIDEN_TO
     rows.sort(key=lambda r: r[0], reverse=True)
     out = []
     for sc, j in rows[:limit]:

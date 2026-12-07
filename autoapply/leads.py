@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import email
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from . import alerts
@@ -347,6 +347,55 @@ def same_title(a: str, b: str) -> float:
     ta = {syn.get(w, w) for w in _norm(a).split()}
     tb = {syn.get(w, w) for w in _norm(b).split()}
     return len(ta & tb) / len(ta | tb) if ta and tb else 0.0
+
+
+ALERT_ID = re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(\d+)", re.I)
+
+
+def promote_fresh(db, settings, limit: int = 10, now: datetime | None = None) -> int:
+    """Fresh alert leads that weren't found on a watched company board become candidate roles for the coach and the
+    daily ranking (12/7). Before this, the 48-hour rule only saw company boards, which rarely post that often, so the
+    coach had nothing while LinkedIn alerts brought in a dozen fresh roles a day.
+
+    Each becomes a "feed" job (the apply step finds it on the company's own site first, as for any feed role, and
+    stops when it's gone there), with an id from the alert ("linkedin:<id>") and found_at = when the alert came in.
+    Inside Settings' posted-within window (48 hours when that's off), best score first, starred first; never a role
+    already applied to. Returns how many were added."""
+    import hashlib
+    from datetime import timedelta
+    from .fresh import settings_of
+    from .prefs import Prefs
+    from .rank import Applied
+    ensure(db)
+    now = now or datetime.now()
+    pr = Prefs(settings.data_dir, settings.raw)
+    hours = settings_of(pr.data)["hours"] or 48
+    since = (now - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M")
+    applied = Applied(db, int(pr.data.get("reapply_after_days", 90) or 0))
+    rows = db.conn.execute("select * from leads where job_id is null and status in ('new', 'starred') "
+                           "and coalesce(nullif(posted_at, ''), first_seen) >= ? "
+                           "order by (status = 'starred') desc, score desc, first_seen desc", (since,)).fetchall()
+    added = 0
+    for r in rows:
+        if added >= limit:
+            break
+        if applied.why(r["company"], r["title"], r["url"]):
+            continue
+        m = ALERT_ID.search(r["url"] or "")
+        jid = f"linkedin:{m.group(1)}" if m else "lead:" + hashlib.sha1(r["key"].encode()).hexdigest()[:12]
+        db.upsert_job({"id": jid, "ats": "feed", "company": r["company"], "title": r["title"],
+                       "location": r["location"] or "", "url": r["url"] or "", "apply_url": r["apply_url"] or "",
+                       "description": r["description"] or "", "posted_at": r["posted_at"] or None,
+                       "applicants": r["applicants"]})
+        try:  # found_at is kept in UTC (sqlite's current_timestamp); first_seen is local time
+            seen = datetime.fromisoformat(str(r["first_seen"])[:19]).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+            db.conn.execute("update jobs set found_at = ? where id = ? and status = 'new'", (seen, jid))
+        except ValueError:
+            pass
+        db.conn.execute("update leads set job_id = ?, status = 'tracked' where key = ?", (jid, r["key"]))
+        added += 1
+    db.conn.commit()
+    return added
 
 
 def resolve(db, settings, limit: int = 30, fetchers: dict | None = None, now: datetime | None = None) -> dict:

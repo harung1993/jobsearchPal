@@ -184,7 +184,8 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
     now = now or datetime.now()
     today = now.date()
     s = stats.compute(db, today, floor=work_search(settings)[1])
-    cands = rank.candidates(db, settings, CANDIDATES, desc_chars=700)
+    window: dict = {}
+    cands = rank.candidates(db, settings, CANDIDATES, desc_chars=700, info=window)
     ppl = people(db, cands, now)
     todo = [n for n in nudges.compute(db, settings.data_dir, now=now, settings=settings) if n.get("key")]
     recent = recent_outreach(db, now)
@@ -215,7 +216,9 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
     head = [f"Today is {fmt_day(today)}.", "# About the person", about,
             "# Their strategy", (strat.text(mine) + (f"\n(written {mine['updated']})" if mine.get("updated") else "")
                                  if mine else "None written yet: suggest one in strategy.suggest.")
-            + "\n" + strat.rules_text(strat.rules(settings)),
+            + "\n" + strat.rules_text(strat.rules(settings))
+            + (f"\n- Nothing new was posted inside the {window['hours']}-hour window, so today's candidates go back "
+               f"{window['widened_to'] // 24} days. Say so in one line of the note." if window.get("widened_to") else ""),
             "# Record", _fence("record", record), "# Events, last 30 days", _fence("events", events[:40]),
             "# Patterns (computed; use as given)", "\n".join(f"- {line}" for line in patterns(db, now)) or "- none yet",
             "# Open threads", _fence("threads", threads),
@@ -238,6 +241,7 @@ def digest(db, settings, now: datetime | None = None) -> tuple[str, dict]:
             "nudges": {n["key"]: n for n in todo}, "recent_outreach": recent,
             "picks_per_day": Prefs(settings.data_dir, settings.raw).limits()["picks_per_day"],
             "jobs": {j["id"] for j in db.all()}, "screens": screens, "dismissed": dismissed_keys(db),
+            "window": window,
             "names": vocab(db, ppl, about, plan + " " + strat.text(mine) + " " + " ".join(ck_sections), todo, now), "has_strategy": bool(mine)}
     return text, refs
 
@@ -564,6 +568,8 @@ def run(db, settings, ask=None, log=None, now: datetime | None = None) -> tuple[
     clean["skips"] = [sk | {"company": (db.get(sk["id"]) or {}).get("company", ""), "title": (db.get(sk["id"]) or {}).get("title", "")}
                       for sk in clean["skips"]]
     clean["dropped"] = len(dropped)
+    clean["dropped_items"] = [d[:160] for d in dropped[:12]]  # shown on the page: what the checks took out, and why
+    clean["window"] = refs.get("window") or {}
     db.conn.execute("insert into coach_day (day, json, usage_id) values (?, ?, ?)", (day, json.dumps(clean), uid))
     db.conn.commit()
     return 0, (f"Coach: {len(picks)} picks, {len(clean['outreach'])} people to reach, {len(clean['skips'])} skipped"

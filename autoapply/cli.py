@@ -250,6 +250,7 @@ def main(argv=None):
             from . import leads
             out["leads"] = leads.sync(db, s, min(args.days, 14))
             out["leads"]["on_company_site"] = leads.resolve(db, s)["found"]
+            out["leads"]["to_coach"] = leads.promote_fresh(db, s)
         except Exception as e:
             out["leads"] = {"error": str(e)[:200]}
         if not args.no_review:

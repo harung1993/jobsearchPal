@@ -154,3 +154,38 @@ def test_strategy_rules_save_and_reach_the_coach(tmp_path):
     assert Prefs(s.data_dir, s.raw).data["fresh_hours"] == 24  # the same setting as Settings > Daily run
     text, _ = coachday.digest(db, s)
     assert "only roles posted in the last 24 hours; the company's own careers site first" in text
+
+
+def test_fresh_alert_leads_reach_the_coach_as_feed_roles(tmp_path):
+    from test_leads import LINKEDIN as ALERT
+    s, db, _ = make(tmp_path)
+    upd(Prefs(s.data_dir, s.raw), fresh_hours=48)
+    now = datetime.now()
+    leads.save(db, leads.parse(ALERT, now), "Linkedin", now - timedelta(hours=3), s.raw["search"], set())
+    db.conn.execute("update leads set first_seen = ? where company = 'Initech'",
+                    ((now - timedelta(days=4)).strftime("%Y-%m-%d %H:%M"),))  # an old alert stays a lead
+    assert leads.promote_fresh(db, s, now=now) == 1
+    j = db.get("linkedin:111")
+    assert (j["ats"], j["company"], j["status"]) == ("feed", "Hooli", "new")
+    assert leads.get(db, leads.key("Hooli", "Senior Analytics Engineer"))["job_id"] == "linkedin:111"
+    assert leads.promote_fresh(db, s, now=now) == 0  # once only
+    assert "linkedin:111" in [c["id"] for c in rank.candidates(db, s)]
+    parts = dict(rank.score_parts(j, s.raw["search"], set(), company_first=True))
+    assert parts["From a job alert: the apply step looks for it on the company's own site first"] == -1.0
+
+
+def test_an_empty_window_widens_to_a_week_and_says_so(tmp_path):
+    from autoapply import coachday
+    s, db, _ = make(tmp_path)
+    upd(Prefs(s.data_dir, s.raw), fresh_hours=48)
+    db.update("gh:a:1", posted_at=(datetime.now() - timedelta(days=4)).strftime("%Y-%m-%d %H:%M:%S"))
+    for jid in ("gh:b:2", "wd:c:3"):
+        db.update(jid, posted_at=(datetime.now() - timedelta(days=20)).strftime("%Y-%m-%d %H:%M:%S"))
+    info = {}
+    assert [c["id"] for c in rank.candidates(db, s, info=info)] == ["gh:a:1"]  # 4 days old: in the week, not 20
+    assert info == {"hours": 48, "widened_to": 168}
+    text, refs = coachday.digest(db, s)
+    assert "go back 7 days" in text and refs["window"]["widened_to"] == 168
+    db.update("wd:c:3", posted_at=(datetime.now() - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S"))
+    info = {}
+    assert [c["id"] for c in rank.candidates(db, s, info=info)] == ["wd:c:3"] and info["widened_to"] == 0
