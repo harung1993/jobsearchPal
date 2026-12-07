@@ -20,7 +20,6 @@
    {% if celebrate and celebrate.kind not in ('week', 'milestone') %}<p class="hello-line cel-{{ celebrate.kind }}" role="status"><b>{{ celebrate.title }}.</b> {{ celebrate.line }}</p>
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ strptime(greet.market.checked).strftime("%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
-   {% if coach_card and coach_card.note %}<div class="shift"><span class="shift-k">This week's shift</span><span class="shift-t">{{ coach_card.note[0] }}</span>{% for line in coach_card.note[1:] %}<span class="shift-m">{{ line }}</span>{% endfor %}</div>{% endif %}
   </div>
   <dl class="tiles" aria-label="This week">
    {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %} · claim {{ support.dua.claim_day[:3] }}{% endif %}</dt><dd>{{ support.dua.done }} <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
@@ -60,12 +59,12 @@
 <style>.welcome{overflow:hidden;margin-bottom:16px;padding:0}
 .welcome .hz.scene{--hz-h:52px}
 .welcome-top{display:grid;gap:18px 24px;align-items:start}
-.welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) minmax(260px,340px)}}
+.welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,118px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
-.tile dd{margin:0;font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
+.tile dd{margin:0;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
 .tile dt{font-size:13px;color:var(--ink-3)}
-.shift{display:flex;flex-direction:column;gap:3px;margin-top:4px;background:color-mix(in srgb,var(--surface) 70%,transparent);border-radius:12px;padding:10px 14px;max-width:72ch}
+.shift{display:flex;flex-direction:column;gap:3px;background:var(--sun-soft);border-radius:12px;padding:12px 14px}
 .shift-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}.shift-t{font-size:15px;font-weight:600}.shift-m{font-size:14px;color:var(--ink-2)}
 .welcome .sub .status{display:inline;margin:0}.welcome .sub .status[open]{display:block;margin-top:8px}
 .welcome-b{display:grid;gap:14px;padding:22px 26px 4px;
@@ -132,7 +131,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 @media (max-width:1180px){.today-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mod.s2,.mod.s3{grid-column:1/-1}}
 @media (max-width:760px){.today-grid{grid-template-columns:minmax(0,1fr)}.mod.s1{grid-column:1/-1}}
 .todo-today .ck-plan{border:0;padding:0;margin:0 0 14px;background:none;box-shadow:none}.todo-today+h2{padding-top:12px;border-top:1px solid var(--line)}
-.today-ck{display:flex;flex-direction:column;gap:16px;margin-top:16px}.today-ck .card{margin:0}
+.today-ck{display:flex;flex-direction:column;gap:16px;margin-top:16px}.today-ck .ck-ask{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px 18px}.today-ck .card{margin:0}
 .mod .ready.short{flex-wrap:wrap}.mod .ready.short .acts{width:100%;justify-content:flex-start;padding-left:50px}
 /* the coach's day: one card, rows with dividers instead of cards inside a card */
 .coach-card{display:flex;flex-direction:column;gap:14px}
@@ -205,7 +204,7 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
 </div>
 {% endif %}
 <div class="mod {{ "s2" if todo or ck_plan_html|trim else "s3" }}">
-{% if coach_card %}<section class="card coach-card" aria-label="Your coach">{{ yc.focus(coach_card, aim_rows, people_rows) }}{{ yc.side(coach_card) }}</section>
+{% if coach_card %}<section class="card coach-card" aria-label="Your coach">{% if coach_card and coach_card.note %}<div class="shift"><span class="shift-k">This week's shift</span><span class="shift-t">{{ coach_card.note[0] }}</span>{% for line in coach_card.note[1:] %}<span class="shift-m">{{ line }}</span>{% endfor %}</div>{% endif %}{{ yc.focus(coach_card, aim_rows, people_rows) }}{{ yc.side(coach_card) }}</section>
  {% else %}<section class="card coach-empty" id="coach" data-guide="coach" aria-labelledby="coach-h"><h2 id="coach-h">Today's plan</h2>
   <p class="ink2" style="margin:6px 0 0">Each morning after the daily run, your coach puts today's steps here, in order: roles to apply to and people to reach.</p></section>{% endif %}
 </div>

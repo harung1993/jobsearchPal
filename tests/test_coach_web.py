@@ -264,7 +264,7 @@ def test_page_order_is_note_today_later_more(env):
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
     _outreach(db, day=date.today().isoformat())
     html = _client(s, db).get("/").text
-    marks = ['class="shift"', 'class="tiles"', ">Where to aim<", ">People who can help<", ">Getting ready<", ">Worth checking", ">Your plan for the week"]
+    marks = ['class="tiles"', 'class="shift"', ">Where to aim<", ">People who can help<", ">Getting ready<", ">Worth checking", ">Your plan for the week"]
     at = [html.index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
 
