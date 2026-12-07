@@ -26,6 +26,11 @@ people you find go in `found_people`), replaced by a newer upload and cleared by
 the coach is looking at, three at most, are ever sent to your AI (name, company and, if the file has one, their
 email, so a drafted note can be addressed). jobsearchPal never logs in to LinkedIn or reads it.
 
+**Send to Pal, if you install it.** The Chrome button reads the job page you press it on (title, company, location,
+pay, the posted line and the description) and sends that to your own server, nowhere else. It has no access to a
+page until you press it (Chrome's activeTab), and it can reach only the server address you allowed. Its key can add
+leads and nothing more.
+
 ## Permissions: what you hand over
 
 Know what each piece can reach before you turn it on.

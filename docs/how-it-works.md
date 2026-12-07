@@ -94,6 +94,11 @@ anyone without an https link to the page they were seen on. It runs on the light
   title keywords, level, words shared with your resume, freshness). After each email sync the top leads are looked up on the
   company's own job board (no AI) and join the roles the daily run can tailor; star others to put them on your
   board, and press **Find it on their site** on a card to have the next run search the web for it (a star alone spends no credits). Parsing is plain Python, from the "View job" blocks these emails use.
+- **Send to Pal, from your browser.** A Chrome button (Leads > + Add job > Send from your browser) sends the job you're
+  looking at, or the jobs you tick on a search page, straight to Leads. It knows LinkedIn, Indeed and Glassdoor pages
+  (search lists too) and reads the job data most careers sites publish (Greenhouse, Lever, Ashby, Workday, Dice,
+  ZipRecruiter, Built In, Wellfound), with a heading-and-text fallback for any other page. Roles land starred, with
+  when they were posted and how many applied when the page shows it. See [Send to Pal](#send-to-pal) below.
 - **Any job you paste.** Found a role somewhere else? Open **Add a job** on the Leads page and paste the whole post
   (a LinkedIn job page copied with Cmd+A, a careers page, a job email) or a link to a Greenhouse, Lever or Ashby
   posting. It reads out the company, title, location, work setting and pay range and drops the page clutter; you
@@ -119,8 +124,27 @@ How LinkedIn roles flow through a run:
    in the inbox the sync uses.
 2. It lists the roles in them that fit your interests.
 3. For each good one it looks up the same posting on the company's own careers page (Greenhouse, Lever,
-   Ashby and so on) and prepares the application there. Roles it couldn't match to a company page yet
-   are listed in the brief as runners-up "from LinkedIn alerts (need ATS links)".
+   Ashby and so on) and prepares the application there.
+4. Fresh alert roles it couldn't match to a watched company board (up to 10 a day, inside your "posted within"
+   window) are handed to the coach as candidates anyway. If the coach picks one, the apply step finds the posting on
+   the company's own site first and stops if it's gone there. Without this, a 48-hour window over company boards
+   alone often left the coach with nothing to pick.
+
+**When nothing is fresh.** If no role at all is inside your "posted within" window, the morning's candidates go
+back 7 days for that run and the coach says so in its note, instead of picking nothing.
+
+### Send to Pal
+
+A small Chrome extension in `extension/`. Set it up from **Leads > + Add job > Send from your browser**: download
+the zip, unzip it, load it in `chrome://extensions` (Developer mode, Load unpacked), then paste the one-line
+connection code the page shows. Chrome asks once to let it reach your server's address.
+
+- It reads only the page you press it on, when you press it, in your own signed-in browser. It never browses,
+  scrolls or signs in to a job site by itself, so it stays within what LinkedIn and the other boards allow.
+- It sends to `POST /api/send` with its own key (stored as `PAL_SEND_KEY` in `data/secrets.json`). The key opens that
+  one route only: it can add or update leads, nothing else. **Make a new key** on the same page locks out the old one.
+- A role you already applied to isn't added again; the button tells you when you applied.
+- Shortcut: Alt+Shift+P opens it.
 
 ## Email sorting
 
