@@ -4,11 +4,6 @@
 {% if msg %}<p class="notice" role="status" style="display:block;margin:0 0 14px">{{ msg }}</p>{% endif %}
 {# Something changed? (2026-11-24): one quiet line, only on a sign (an agency email while not claiming, or three quiet
    weeks after applying); once per sign; Not now puts it away. #}
-{% if sit_sign %}<section class="card sit-sign" aria-label="Something changed?" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px;margin:0 0 14px">
- <p style="margin:0;flex:1 1 320px;font-size:15px;color:var(--ink-2)">{{ sit_sign.line }}</p>
- <a class="btn sm" href="/situation">Something changed?</a>
- <form method="post" action="/nudge/{{ sit_sign.key }}" style="margin:0"><input type="hidden" name="action" value="done"><button class="btn sm ghost">Not now</button></form>
-</section>{% endif %}
 {% from "_horizon.html" import scene, scene_css, horizon_css %}{{ horizon_css() }}{{ scene_css() }}
 {% import "_goals.html" as g %}{{ g.goals_css() }}
 <section class="card welcome" aria-labelledby="hello">
@@ -19,6 +14,10 @@
    <h1 id="hello">{{ greet.title }}</h1>
    {% if celebrate and celebrate.kind not in ('week', 'milestone') %}<p class="hello-line cel-{{ celebrate.kind }}" role="status"><b>{{ celebrate.title }}.</b> {{ celebrate.line }}</p>
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
+   {# Something changed? (2026-11-24): on a sign only, once per sign. Since 2026-12-07 a quiet line in the greeting,
+      not a box above it. #}
+   {% if sit_sign %}<div class="sit-sign"><span>{{ sit_sign.line }}</span> <a href="/situation">Something changed?</a>
+    <form method="post" action="/nudge/{{ sit_sign.key }}"><input type="hidden" name="action" value="done"><button class="linkbtn">Not now</button></form></div>{% endif %}
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ strptime(greet.market.checked).strftime("%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
   </div>
   <dl class="tiles" aria-label="This week">
@@ -64,6 +63,7 @@
 .tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;gap:2px}
 .tile dd{margin:0;font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span{font-size:14px;font-weight:500;color:var(--ink-3)}
 .tile dt{font-size:13px;color:var(--ink-3)}
+.sit-sign{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sit-sign a{font-weight:600}.sit-sign form{margin:0}.sit-sign .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink-3);text-decoration:underline;cursor:pointer}
 .shift{display:flex;flex-direction:column;gap:3px;background:var(--sun-soft);border-radius:12px;padding:12px 14px}
 .shift-k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--warn)}.shift-t{font-size:15px;font-weight:600}.shift-m{font-size:14px;color:var(--ink-2)}
 .welcome .sub .status{display:inline;margin:0}.welcome .sub .status[open]{display:block;margin-top:8px}

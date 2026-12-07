@@ -92,3 +92,14 @@ def test_dashboard_and_stats_render(make):
     html = c.get("/").text
     assert 'href="/situation"' in html and "Not now" in html
     assert "Your plan" in c.get("/stats").text
+
+
+def test_a_recent_reply_is_not_quiet(make):
+    """The greeting already says someone wrote back; "a quiet few weeks" under it would contradict it (2026-12-07)."""
+    s, db = make({"label": "Work search", "weekly_minimum": 0, "claiming": False})
+    _sent(db, 1, TODAY - timedelta(days=22))
+    db.add_event({"id": "<iv-1@acme.com>", "job_id": "gh:a:1", "kind": "interview",
+                  "at": f"{(TODAY - timedelta(days=2)).isoformat()} 09:00", "sender": "Acme", "subject": "Interview"})
+    for e in db.pending_events():
+        db.set_event(e["id"], reviewed=1)
+    assert next_steps.sign(settings=s, db=db, today=TODAY) is None

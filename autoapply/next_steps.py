@@ -369,7 +369,10 @@ def sign(settings, db, today: date) -> dict | None:
         except ValueError:
             return None
         key = f"sit:quiet:{last}"
-        if quiet >= QUIET_DAYS and key not in states:
+        # A reply, interview or offer in the same stretch means it isn't quiet: the greeting already has that news.
+        heard = any(e["kind"] in ("interview", "offer", "recruiter") and str(e["at"])[:10] >= (today - timedelta(days=QUIET_DAYS)).isoformat()
+                    for e in db.events())
+        if quiet >= QUIET_DAYS and not heard and key not in states:
             return {"key": key, "line": "A quiet few weeks. That happens, and rest counts too. If something changed, "
                     "like a layoff or a new job, you can tell jobsearchPal."}
     return None
