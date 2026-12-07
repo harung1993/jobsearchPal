@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Send to Pal{% endblock %}
+{% block body %}
+<a class="crumb" href="/leads">← Leads</a>
+<header class="top"><div><h1>Send to Pal from your browser</h1>
+ <div class="ink2">A Chrome button. On any job page (LinkedIn, Indeed, Glassdoor, Wellfound, Dice, ZipRecruiter, Built In, a company's
+ careers page) press it and the job lands in your Leads, starred, with when it was posted and how many applied when the page says.
+ On a LinkedIn or Indeed search page it can send every job listed.</div></div></header>
+{% if made %}<p class="notice" role="status" style="display:block">New key made. Paste the new code into the button; the old one no longer works.</p>{% endif %}
+
+<section class="card set">
+ <h2>1. Add the button to Chrome</h2>
+ <ol class="steps">
+  <li><a class="btn sm" href="/leads/send/extension.zip">Download send-to-pal.zip</a> and unzip it.</li>
+  <li>In Chrome open <code>chrome://extensions</code>, turn on <b>Developer mode</b> (top right), press <b>Load unpacked</b> and pick the <code>send-to-pal</code> folder.</li>
+  <li>Pin it: the puzzle piece in the toolbar, then the pin next to Send to Pal.</li>
+ </ol>
+</section>
+
+<section class="card set mt">
+ <h2>2. Connect it to this server</h2>
+ {% if code %}
+ <p>Press the button once, paste this code and press Connect. Chrome asks to let it reach <code>{{ base }}</code>: allow it.</p>
+ <div class="codebox"><input id="sendcode" type="text" readonly value="{{ code }}" aria-label="Connection code" onclick="this.select()">
+  <button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('sendcode').value);this.textContent='Copied'">Copy</button></div>
+ <p class="ink2">The code holds a key that only adds jobs to Leads. Anyone with it can do that, so keep it to yourself.</p>
+ <form method="post" action="/leads/send/key" class="mt"><button class="btn sm ghost">Make a new key (the old code stops working)</button></form>
+ {% else %}
+ <p>Make a key first. It lets the button add jobs to Leads, and nothing else.</p>
+ <form method="post" action="/leads/send/key"><button class="btn primary">Make a key</button></form>
+ {% endif %}
+</section>
+
+<section class="card set mt">
+ <h2>What it does and doesn't do</h2>
+ <ul>
+  <li>It reads only the page you press it on, when you press it, in your own browser. It never browses or signs in to a site by itself.</li>
+  <li>Each role you send is starred. The next run looks for it on the company's own site and offers it to your coach.</li>
+  <li>A role you already applied to isn't added again: the button tells you when you applied.</li>
+ </ul>
+</section>
+<style>.steps{margin:6px 0 0;padding-left:20px;line-height:1.9}.codebox{display:flex;gap:8px;align-items:center}
+.codebox input{flex:1;font-family:ui-monospace,monospace;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}</style>
+{% endblock %}

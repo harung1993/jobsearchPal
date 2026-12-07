@@ -221,7 +221,7 @@ def set_note(db, k: str, text: str, when: datetime | None = None):
     db.conn.commit()
 
 
-def add_pasted(db, settings, fields: dict, now: datetime | None = None) -> dict:
+def add_pasted(db, settings, fields: dict, now: datetime | None = None, source: str = "pasted", meta: str = "") -> dict:
     """Saves a pasted job post as a lead. Returns {"key", "result", "why"}: result "applied" when this exact role was
     applied to (or filled) before, and then nothing is written; "updated" when the lead exists (blank fields filled
     in, "pasted" added to its sources); "added" otherwise."""
@@ -236,7 +236,8 @@ def add_pasted(db, settings, fields: dict, now: datetime | None = None) -> dict:
     k = key(f["company"], f["title"])
     at = (now or datetime.now()).strftime("%Y-%m-%d %H:%M")
     from .fresh import age_from_text, applicants_from_text, stamp
-    head = f["description"][:600]  # a LinkedIn post starts "Boston, MA · Reposted 2 days ago · Over 100 applicants"
+    # a LinkedIn post starts "Boston, MA · Reposted 2 days ago · Over 100 applicants"; Send to Pal passes that line as meta
+    head = ((meta or "") + "\n" + f["description"][:600]).strip()
     when = age_from_text(head, now or datetime.now())
     posted_at, n_applied = (stamp(when) if when else None), applicants_from_text(head)
     row = get(db, k)
@@ -246,7 +247,7 @@ def add_pasted(db, settings, fields: dict, now: datetime | None = None) -> dict:
         if why:
             return {"key": k, "result": "applied", "why": why}
     if row:
-        srcs = sorted(set(filter(None, (row["source"] or "").split(", "))) | {"pasted"})
+        srcs = sorted(set(filter(None, (row["source"] or "").split(", "))) | {source})
         db.conn.execute("update leads set source = ?, last_seen = max(coalesce(last_seen, ''), ?), "
                         "description = coalesce(nullif(description, ''), ?), work_setting = coalesce(nullif(work_setting, ''), ?), "
                         "salary = coalesce(nullif(salary, ''), ?), location = coalesce(nullif(location, ''), ?), "
@@ -259,11 +260,18 @@ def add_pasted(db, settings, fields: dict, now: datetime | None = None) -> dict:
     s = score({"title": f["title"], "description": f["description"], "found_at": at, "posted_at": posted_at,
                "applicants": n_applied}, settings.raw.get("search") or {}, profile_terms(settings.root), now=now or datetime.now())
     db.conn.execute("insert into leads (key, title, company, location, salary, url, source, first_seen, last_seen, score, "
-                    "description, work_setting, posted_at, applicants) values (?, ?, ?, ?, ?, ?, 'pasted', ?, ?, ?, ?, ?, ?, ?)",
-                    (k, f["title"], f["company"], f["location"], f["pay"], f["url"], at, at, round(s, 2),
+                    "description, work_setting, posted_at, applicants) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (k, f["title"], f["company"], f["location"], f["pay"], f["url"], source, at, at, round(s, 2),
                      f["description"], f["work_setting"], posted_at, n_applied))
     db.conn.commit()
     return {"key": k, "result": "added", "why": ""}
+
+
+def star_new(db, k: str):
+    """A role you sent on purpose is starred, unless you already moved it along (tracked, applied, dismissed)."""
+    ensure(db)
+    db.conn.execute("update leads set status = 'starred' where key = ? and status = 'new'", (k,))
+    db.conn.commit()
 
 
 def set_description(db, k: str, text: str):

@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><b>Send to Pal</b><button id="gear" class="link" title="Connection">Connection</button></header>
+<section id="connect" hidden>
+  <p>Paste the connection code from jobsearchPal: <b>Leads &rarr; + Add job &rarr; Send from your browser</b>.</p>
+  <textarea id="code" rows="3" placeholder="pal1...."></textarea>
+  <button id="save" class="primary">Connect</button>
+  <p id="connmsg" class="msg"></p>
+</section>
+<section id="main" hidden>
+  <p id="status" class="muted">Reading this page...</p>
+  <div id="one" hidden>
+    <label>Role<input id="f-title"></label>
+    <label>Company<input id="f-company"></label>
+    <label>Location<input id="f-location"></label>
+    <p id="f-meta" class="muted small"></p>
+    <button id="send-one" class="primary">Send to Pal</button>
+  </div>
+  <div id="many" hidden>
+    <div class="row"><span id="many-n"></span><button id="all" class="link">Select all</button></div>
+    <ul id="list"></ul>
+    <button id="send-many" class="primary">Send selected</button>
+    <button id="just-open" class="link" hidden>Send only the open job instead</button>
+  </div>
+  <p id="result" class="msg"></p>
+</section>
+<script src="extract.js"></script>
+<script src="popup.js"></script>
+</body></html>

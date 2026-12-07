@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from jinja2 import Environment, FileSystemLoader
 from starlette.concurrency import run_in_threadpool
 
-from . import stats
+from . import sendtopal, stats
 from .db import DB
 from .fillers import fill, submit
 
@@ -174,6 +174,8 @@ def make_app(settings, db: DB) -> FastAPI:
             return await call_next(request)
         if path.startswith(("/bundle/", "/file/", "/finished/")) and auth.token_ok(request.query_params.get("t")):
             return await call_next(request)  # `autoapply finish` on the laptop: machine key, no cookie
+        if path == sendtopal.PATH and request.method in ("POST", "OPTIONS"):
+            return await call_next(request)  # Send to Pal: the route checks its own key (sendtopal.py)
         if path in ("/login", "/logout", "/account"):
             return await call_next(request)  # these routes check for themselves
         if palstack_cfg and path == adminpal.STATS_PATH:
@@ -1327,6 +1329,57 @@ def make_app(settings, db: DB) -> FastAPI:
         if start_run(AUTOAPPLY_LEAD=key, AUTOAPPLY_PICKS="1"):
             db.log_run("run-now", True, f"auto apply: {key}")
         return RedirectResponse("/leads?show=starred", status_code=303)
+
+    # ---------- Send to Pal (12/7): the browser button sends the job on screen ----------
+
+    def _send_cors(r: Response) -> Response:
+        r.headers["Access-Control-Allow-Origin"] = "*"  # the key, not the origin, is the lock; no cookies are read
+        r.headers["Access-Control-Allow-Headers"] = "content-type, x-pal-key"
+        r.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        return r
+
+    @app.options(sendtopal.PATH)
+    def send_preflight():
+        return _send_cors(Response(status_code=204))
+
+    @app.post(sendtopal.PATH)
+    async def send_to_pal(request: Request):
+        from .prefs import Prefs
+        if demo.ON:
+            return _send_cors(JSONResponse({"error": "the demo doesn't take jobs"}, status_code=403))
+        if not sendtopal.key_ok(Prefs(settings.data_dir, settings.raw), request.headers.get("x-pal-key")):
+            return _send_cors(JSONResponse({"error": "That key doesn't match. Copy a new connection code from Leads."}, status_code=401))
+        try:
+            body = json.loads((await request.body())[:2_000_000] or b"{}")
+        except ValueError:
+            return _send_cors(JSONResponse({"error": "not JSON"}, status_code=400))
+        jobs = body.get("jobs") if isinstance(body, dict) else None
+        if not isinstance(jobs, list) or not jobs:
+            return _send_cors(JSONResponse({"error": "no jobs in the message"}, status_code=400))
+        out = sendtopal.save(db, settings, jobs, str(body.get("site") or ""))
+        db.log_run("send-to-pal", True, f"{out['added']} added, {out['updated']} updated, {out['applied']} already applied")
+        return _send_cors(JSONResponse(out))
+
+    @app.get("/leads/send")
+    def send_setup(request: Request, made: int = 0):
+        from .prefs import Prefs
+        pr = Prefs(settings.data_dir, settings.raw)
+        k = sendtopal.key(pr)
+        base = str(request.base_url).rstrip("/")
+        return page("send_setup.html", nav="leads", code=sendtopal.code(base, k) if k else "", base=base, made=made)
+
+    @app.post("/leads/send/key")
+    def send_new_key():
+        from .prefs import Prefs
+        if demo.ON:
+            return RedirectResponse("/leads/send", status_code=303)
+        sendtopal.new_key(Prefs(settings.data_dir, settings.raw))
+        return RedirectResponse("/leads/send?made=1", status_code=303)
+
+    @app.get("/leads/send/extension.zip")
+    def send_extension():
+        return Response(sendtopal.bundle(), media_type="application/zip",
+                        headers={"Content-Disposition": 'attachment; filename="send-to-pal.zip"'})
 
     # ---------- Paste a job (11/10): any job post in, one page per job ----------
 
