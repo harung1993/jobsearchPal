@@ -123,12 +123,14 @@
  <ul class="feed" style="margin:0 0 10px">{% for p in searched %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
   <div class="muted" style="font-size:14px">found, not known yet{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>{% endif %}
  <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
- <form method="post" action="/people/found" style="display:grid;gap:8px;max-width:520px;margin-top:10px"><input type="hidden" name="job_id" value="{{ job.id }}">
-  <label class="fld"><span>Name</span><input type="text" name="name" required maxlength="120" autocomplete="off"></label>
-  <label class="fld"><span>Title <span class="muted">(optional)</span></span><input type="text" name="title" maxlength="160" autocomplete="off"></label>
-  <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input name="link" type="url" maxlength="300" placeholder="https://"></label>
-  <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input name="email" type="email" maxlength="200"></label>
-  <div><button class="btn">Add</button></div></form></details>
+ {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
+    required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}
+ <div style="display:grid;gap:8px;max-width:520px;margin-top:10px">
+  <label class="fld"><span>Name</span><input form="people-form" type="text" name="name" required maxlength="120" autocomplete="off"></label>
+  <label class="fld"><span>Title <span class="muted">(optional)</span></span><input form="people-form" type="text" name="title" maxlength="160" autocomplete="off"></label>
+  <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input form="people-form" name="link" type="url" maxlength="300" placeholder="https://"></label>
+  <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input form="people-form" name="email" type="email" maxlength="200"></label>
+  <div><button class="btn" form="people-form">Add</button></div></div></details>
  <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
 </section>{% endif %}
 <div class="grid g2 mt">
@@ -209,6 +211,7 @@
 </div>
 </div>
 </form>
+{% if job.company %}<form id="people-form" method="post" action="/people/found" hidden><input type="hidden" name="job_id" value="{{ job.id }}"></form>{% endif %}
 {% if kitmode and not running %}<form id="prep-form" method="post" action="/prepare/{{ job.id|urlencode }}" data-confirm-title="Prep only: {{ job.company }}" data-confirm-ok="Prep only"
  data-confirm="Tailors your resume and cover letter and writes your answers to the usual questions. You apply by hand, wherever you like.
 

@@ -132,3 +132,17 @@ def test_adding_someone_for_an_unknown_job_goes_home(env):
     s, db, c = env
     r = c.post("/people/found", data={"job_id": "//evil.example/x", "name": "Dana Wu"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
+
+
+def test_find_someone_sits_outside_the_jobs_own_form(env):
+    """A form inside the job page's main form is dropped by the browser, so its required Name blocked
+    "I applied by hand" (Harun, 2026-12-08). No form may open inside another, and the fields join people-form."""
+    import re
+    s, db, c = env
+    jid = _job(db)
+    html = c.get(f"/job/{jid}").text
+    depth = 0
+    for tag in re.findall(r"<form\b|</form>", html):
+        depth += 1 if tag == "<form" else -1
+        assert depth in (0, 1), "a form opens inside another form"
+    assert 'id="people-form"' in html and 'form="people-form" type="text" name="name" required' in html
