@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from datetime import date, datetime, timedelta
 
 SCHEMA = """
@@ -44,7 +45,11 @@ def ensure(db):
     have = {r[1] for r in db.conn.execute("pragma table_info(contacts)")}
     for col in ("email", "link"):  # 11/21: the coach's outreach can fill the To from an address the person found
         if col not in have:
-            db.conn.execute(f"alter table contacts add column {col} text default ''")
+            try:
+                db.conn.execute(f"alter table contacts add column {col} text default ''")
+            except sqlite3.OperationalError as e:  # another request added it a moment ago (2026-12-13)
+                if "duplicate column" not in str(e):
+                    raise
 
 
 # ---- notes the person writes ---------------------------------------------------------------------
