@@ -1,0 +1,76 @@
+# Interview practice questions (2026-12-13). Common questions people are asked, grouped the way CareerOneStop (the U.S.
+# Department of Labor's job-search site) groups them: traditional, behavioral (a time you did something) and situational
+# (what would you do). Tips follow the DOL Interview Skills guide's STAR method (Situation, Task, Action, Result).
+# Questions, not advice: reviewed in the PR, not approval-gated like coach moments. A daily run never edits this file.
+
+- id: tell-me-about-yourself
+  kind: traditional
+  text: "Tell me about yourself."
+  tip: "Two minutes: what you do now, one thing you're proud of, and why this kind of role is next."
+  source: &common {name: "CareerOneStop (U.S. Department of Labor), Common interview questions", url: "https://www.careeronestop.org/Veterans/JobSearch/Interviews/common-interview-questions.aspx", checked: 2026-12-13}
+
+- id: why-this-role
+  kind: traditional
+  text: "Why do you want this job?"
+  tip: "Name something specific about the work, then connect it to something you've done."
+  source: *common
+
+- id: strengths
+  kind: traditional
+  text: "What are your greatest strengths?"
+  tip: "Pick one or two, and back each with a short real example."
+  source: *common
+
+- id: why-leaving
+  kind: traditional
+  text: "Why are you looking for a new role?"
+  tip: "Short, true and forward-looking. No need to explain a layoff at length."
+  source: *common
+
+- id: difficult-situation
+  kind: behavioral
+  text: "Tell me about a difficult work situation and how you overcame it."
+  tip: "Set the scene in a sentence, say what you did, then what changed."
+  source: &star {name: "U.S. Department of Labor, Interview Skills participant guide (STAR)", url: "https://www.dol.gov/sites/dolgov/files/VETS/files/InterviewSkills_PG_Interactive_Feb2026.pdf", checked: 2026-12-13}
+
+- id: conflict
+  kind: behavioral
+  text: "Tell me about a time you disagreed with a coworker. What happened?"
+  tip: "Keep it calm and fair to them. The point is how you worked it out."
+  source: *star
+
+- id: mistake
+  kind: behavioral
+  text: "Tell me about a mistake you made at work and what you learned."
+  tip: "A real but small one, what you did to fix it, and what you do differently now."
+  source: *star
+
+- id: deadline
+  kind: behavioral
+  text: "Tell me about a time you had to meet a tight deadline."
+  tip: "Say how you decided what came first, and how it turned out."
+  source: *star
+
+- id: proud
+  kind: behavioral
+  text: "Tell me about a result you're proud of."
+  tip: "Say what was at stake, what you did, and the result, with a number if you have one."
+  source: *star
+
+- id: learned-fast
+  kind: behavioral
+  text: "Tell me about a time you had to learn something new quickly."
+  tip: "What you had to learn, how you went about it, and what you then did with it."
+  source: *star
+
+- id: two-urgent
+  kind: situational
+  text: "What would you do if two urgent requests landed on you at once?"
+  tip: "Walk through how you'd decide, who you'd tell, and how you'd keep both people informed."
+  source: *common
+
+- id: disagree-manager
+  kind: situational
+  text: "What would you do if you disagreed with your manager's decision?"
+  tip: "Show you'd raise it respectfully, with reasons, and commit once it's decided."
+  source: *common
