@@ -1,0 +1,9 @@
+# Coach moments and tips (2026-12-13). What the coach says first, at most once a day, and the tip for today.
+# Written and checked by a person; nothing here comes from a model. Every entry ships approved: false. Harun approves
+# the copy and the source in PR review, and only approved entries show in the app. A source's checked date must be
+# within 365 days (tests/test_moments.py). The daily run never edits this file (AGENTS.md).
+#
+# Fields: id, kind (moment | tip), trigger (a moments.TRIGGERS name, or for a tip a moments.STAGES name), priority
+# (higher wins), once (event | day | week), title, body, action {label, href, fallback {label, href}}, why,
+# source {name, url, checked}, approved. Copy may use only the {slots} in moments.SLOTS.
+[]
