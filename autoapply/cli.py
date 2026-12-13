@@ -139,7 +139,7 @@ def main(argv=None):
     sub.add_parser("review-emails")
     sub.add_parser("daily-model")
     a = sub.add_parser("daily-agent"); a.add_argument("--stage", default="apply")
-    sub.add_parser("daily-stages"); sub.add_parser("daily-picks"); sub.add_parser("todo-line"); sub.add_parser("pal-line"); sub.add_parser("moments-list")
+    sub.add_parser("daily-stages"); sub.add_parser("daily-picks"); sub.add_parser("todo-line"); sub.add_parser("pal-line"); sub.add_parser("moments-list"); sub.add_parser("stories")
     a = sub.add_parser("evening"); a.add_argument("--push", action="store_true")  # Coach checks in (2026-12-01)
     sub.add_parser("coach-paused")
     a = sub.add_parser("resume-review"); a.add_argument("--row", type=int, required=True)
@@ -377,6 +377,16 @@ def main(argv=None):
                 days.update(range(int(a_), int(b_ or a_) + 1))
         print(evening.run(db, s, push=args.push, now=datetime.now(), send=send, sync=sync,
                           topic=os.environ.get("NTFY_TOPIC", ""), daily_days=days or {1, 2, 3, 4, 5}))
+    elif args.cmd == "stories":
+        # The answers the person kept from interview practice (2026-12-13), for the prep stage to start from. Read only.
+        from . import practice
+        rows = practice.stories(db)
+        if not rows:
+            print("No stories kept yet.")
+        for r in rows:
+            print(f"## {r['question']}" + (f" ({r['skill']})" if r["skill"] else ""))
+            print(r["answer"].strip())
+            print()
     elif args.cmd == "moments-list":
         # Every coach moment and tip, for review: id, trigger, approved, source checked (coach moments, 2026-12-13).
         from . import moments

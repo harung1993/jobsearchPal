@@ -91,6 +91,7 @@
       : "Answers come from your own record. No AI is used to answer.";
   }
   function setTab(id, arg) {
+    drill = null;
     seq++;
     stopPoll();
     markTab(id);
@@ -256,6 +257,11 @@
       chatOn = !!j.on;
       markTab("chat");
       if (chatOn) {
+        const here = el("li"), hb = el("button", "askd-chip", "Practise here, with notes");
+        hb.type = "button";
+        hb.onclick = () => drillStart();
+        here.append(hb);
+        body.querySelector(".askd-chips")?.append(here);
         const wipe = el("button", "askc-link", "Clear chat");
         wipe.type = "button";
         wipe.onclick = async () => { await post("/coach/chat/clear", {}); chatLog.replaceChildren(); q.focus(); };
@@ -266,11 +272,53 @@
       }
     } catch (err) { /* questions still work */ }
   }
+  // A practice interview in the chat (2026-12-13), only with chat on: the coach asks three questions one at a time, the
+  // person types each answer, their own AI gives notes (POST /practice/feedback), and the minutes go to the plan.
+  let drill = null;
+  async function drillStart() {
+    if (!chatLog || !chatLog.isConnected) await showChat();
+    let j = {};
+    try { j = await (await fetch("/practice/session.json", { credentials: "same-origin" })).json(); } catch (err) { j = {}; }
+    const qs = j.questions || [];
+    if (!qs.length) return chatLine("note", "Practice didn't load. Try again in a moment.");
+    drill = { qs, i: 0, t0: Date.now() };
+    chatLine("coach", "Let's practise: three questions. Type your answer to each, the way you'd say it, and I'll give you notes. Nothing is recorded.");
+    drillAsk();
+  }
+  function drillAsk() {
+    const qn = drill.qs[drill.i];
+    const d = chatLine("coach", `Question ${drill.i + 1} of ${drill.qs.length}: ${qn.text}`);
+    if (qn.tip) d.append(el("p", "askc-by", qn.tip));
+    q.placeholder = "Type your answer";
+    q.focus();
+  }
+  async function drillAnswer(text) {
+    const qn = drill.qs[drill.i];
+    const wait = skeleton("Reading your answer");
+    chatLog.append(wait);
+    let r;
+    try { r = await post("/practice/feedback", { question: qn.text, answer: text }); } catch (err) { r = { j: { kind: "error" } }; }
+    wait.remove();
+    const j = r.j || {};
+    if (j.kind === "crisis") { drill = null; const d = el("div", "askc-crisis"); d.innerHTML = j.html || ""; chatLog.append(d); return; }
+    if (j.kind === "reply") chatLine("coach", j.text, j.model);
+    else chatLine("note", "I couldn't get notes on that one, but it still counts. On to the next.");
+    drill.i++;
+    if (drill.i < drill.qs.length) return drillAsk();
+    const minutes = Math.max(1, Math.min(60, Math.round((Date.now() - drill.t0) / 60000)));
+    const ids = drill.qs.map(x => x.id).join(",");
+    drill = null;
+    markTab("chat");
+    let m = 0;
+    try { const d = await post("/practice/done", { question_ids: ids, minutes }); m = (d.j || {}).minutes || 0; } catch (err) { m = 0; }
+    chatLine("coach", "Three done. That's real preparation." + (m ? ` ${m} minute${m === 1 ? "" : "s"} added to interview prep on your plan for today.` : ""));
+  }
   async function chatSend(text) {
     q.value = "";
     q.style.height = "";
     if (!chatLog || !chatLog.isConnected) await showChat();
     chatLine("person", text);
+    if (drill) return drillAnswer(text);
     const wait = skeleton("Your coach is writing");
     chatLog.append(wait);
     let r;

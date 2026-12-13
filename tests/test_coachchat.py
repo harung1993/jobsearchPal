@@ -131,3 +131,10 @@ def test_prompt_fences_data_and_stops_fake_turns(s, db):
     assert ">>> NEW MESSAGE>>>" not in second
     long = "x " * 600 + "I want to kill myself"
     assert coachchat.reply(db, s, p, long, ask=_boom)["kind"] == "crisis"
+
+
+def test_replies_come_back_as_plain_text():
+    """A real model answered with markdown (2026-12-13); Coach shows text, so it's taken out."""
+    md = "**What worked:** a clear before and after.\n\n## One thing to add\n* Say *why* it mattered.\n- And how."
+    assert coachchat.plain(md) == "What worked: a clear before and after.\n\nOne thing to add\n- Say why it mattered.\n- And how."
+    assert coachchat.plain("3 * 4 = 12, keep it") == "3 * 4 = 12, keep it"

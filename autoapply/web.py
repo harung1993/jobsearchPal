@@ -627,6 +627,14 @@ def make_app(settings, db: DB) -> FastAPI:
             qs=practice.session(db, settings, date.today(), for_job=for_job), in_drawer=True,
             chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)))
 
+    @app.get("/practice/session.json")
+    @_coach_locked
+    def practice_session_json(request: Request):
+        """Three questions for a practice interview in the Coach chat (only used with chat on; feedback is opt-in)."""
+        from . import practice
+        qs = practice.session(db, settings, date.today(), for_job=request.query_params.get("for") or None)
+        return JSONResponse({"questions": [{k: q.get(k) for k in ("id", "text", "tip", "skill", "companies")} for q in qs]})
+
     @app.post("/practice/done")
     def practice_done(question_ids: str = Form(""), minutes: int = Form(0)):
         from . import practice

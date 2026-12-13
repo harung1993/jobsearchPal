@@ -72,7 +72,9 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   and an interview invite's button becomes **Practise for it** (`/practice?for=<job>`: questions from that posting). With
   **Chat with your coach** on, a typed answer has **Get feedback**: two or three notes and one follow-up question from
   the person's own AI (practice.feedback, the chat's source chain and budget), labelled with the model, not stored;
-  crisis words get the 988 card and no model. Ask about your search in
+  crisis words get the 988 card and no model. In the Coach's **Chat** tab, with chat on, **Practise here, with notes** runs the
+  same three questions as a conversation: the coach asks, you type, your AI gives notes (labelled), and the minutes go to
+  your plan. Interview prep packs start from **My stories** (`autoapply stories`, read only). Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,
