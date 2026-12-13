@@ -50,7 +50,10 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   asking how it's going, covered, RESEA and other dated steps a few days and one day ahead) and the search itself (a
   no, hard weeks, an interview, quiet days, the first reply, week 8, 12 and 16, a plan met). Nothing shows while the
   coach is paused, and only moments Harun approved show at all. With Coach checks in on, the Wednesday and Friday
-  morning push leads with the work-search count when behind (counts only). Ask about your search in
+  morning push leads with the work-search count when behind (counts only). Under Your week, Coach also shows up to two
+  tips **From your record** (the insight cards' rules, without the headline count) and a **Tip for today**: one sourced
+  tip from coach_moments.yaml, the same all day, matched to where you are (interview, claim day, a quiet week, a long
+  search, no interviews yet, early on), each with Why I say this. Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,

@@ -37,7 +37,8 @@ def load(path: Path | None = None) -> list[dict]:
         if isinstance(src.get("checked"), str):
             src["checked"] = date.fromisoformat(src["checked"])
         e.setdefault("kind", "moment")
-        e.setdefault("once", "event")
+        e.setdefault("once", "day" if e["kind"] == "tip" else "event")
+        e.setdefault("priority", 0)
         e.setdefault("approved", False)
     return entries
 
@@ -312,3 +313,38 @@ def push_line(db, settings, today_: date) -> str:
         return ""
     ws = (signals(db, settings, today_) or {}).get("ws") or {}
     return f"Work search: {ws.get('done', 0)} of {ws.get('floor', 0)} this week."
+
+
+# ---- tip for today -----------------------------------------------------------------------------------------------
+
+def stage(sig: dict) -> list[str]:
+    """Where the person is in the search, most specific first (the order of STAGES); always ends with 'any'."""
+    ws = sig.get("ws") or {}
+    applied = sig.get("applied") or 0
+    on = {"interview_soon": bool(sig.get("interview")), "claim_day": bool(ws.get("claim_today")),
+          "quiet_week": (sig.get("quiet_days") or 0) >= 4 and applied > 0,
+          "long_search": (sig.get("search_week") or 0) >= 8,
+          "no_interviews_yet": applied >= 20 and not sig.get("interview"),
+          "early": applied < 10, "any": True}
+    return [s for s in STAGES if on[s]]
+
+
+def tip_for_today(db, settings, today_: date, *, approved_only: bool = True, entries: list | None = None,
+                  sig: dict | None = None) -> dict | None:
+    """One sourced tip, the same all day: from the most specific stage that has tips, rotating by date. None when paused
+    or when no tip is approved."""
+    if _paused(settings, today_):
+        return None
+    tips = [e for e in (load() if entries is None else entries)
+            if e.get("kind") == "tip" and (e.get("approved") or not approved_only)]
+    if not tips:
+        return None
+    sig = sig or signals(db, settings, today_)
+    for st in stage(sig):
+        pool = [t for t in tips if t["trigger"] == st]
+        if pool:
+            t = pool[today_.toordinal() % len(pool)]
+            m = render(t, sig, today_.isoformat())
+            if m:
+                return m
+    return None

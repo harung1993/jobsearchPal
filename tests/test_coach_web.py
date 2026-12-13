@@ -496,3 +496,31 @@ def test_paused_coach_shows_no_moment_but_keeps_your_week(env, monkeypatch):
     assert c.get("/coach/peek").json()["has"] is False
     week = c.get("/ask/week").text
     assert "data-moment-key" not in week and ">Your week<" in week
+
+
+def test_record_tips_skip_the_headline(env, monkeypatch):
+    """Tips from your record (2026-12-13): the insight cards in Coach, without the headline stat, two at most."""
+    from autoapply import insights
+    s, db = env
+    cards = [{"k": "Your record", "t": "12 applications sent", "m": "", "href": "/stats", "a": "Open Stats"},
+             {"k": "Where replies come from", "t": "Greenhouse answers you most", "m": "3 of 5 got an answer.",
+              "href": "/stats?tab=sources", "a": "See by platform"},
+             {"k": "Timing", "t": "Replies take about 6 days", "m": "A quiet week after that is common.",
+              "href": "/stats?tab=pipeline", "a": "See reply times"},
+             {"k": "People", "t": "People you know were behind 2 of your 3 interviews", "m": "", "href": "/dua", "a": "Open"}]
+    monkeypatch.setattr(insights, "cards", lambda *a, **k: cards)
+    week = _client(s, db).get("/ask/week").text
+    assert ">From your record<" in week and "Greenhouse answers you most" in week and "Replies take about 6 days" in week
+    assert "12 applications sent" not in week and "People you know were behind" not in week
+
+
+def test_tip_for_today_shows_with_its_source(env, monkeypatch):
+    from datetime import date as _d
+    from autoapply import moments
+    s, db = env
+    tip = {"id": "t-tip", "kind": "tip", "trigger": "any", "priority": 0, "once": "day", "approved": True,
+           "title": "Keep a short list.", "body": "Who and when.", "why": "It helps you follow up.",
+           "source": {"name": "CareerOneStop", "url": "https://www.careeronestop.org/x", "checked": _d.today()}}
+    monkeypatch.setattr(moments, "load", lambda path=None: [tip])
+    week = _client(s, db).get("/ask/week").text
+    assert ">Tip for today<" in week and "Keep a short list." in week and 'href="https://www.careeronestop.org/x"' in week
