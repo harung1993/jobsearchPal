@@ -117,3 +117,13 @@ html[data-motion="reduced"] .askd-launch,html[data-motion="reduced"] .askd-on .a
 .askd-peek{position:fixed;right:24px;bottom:78px;z-index:30;max-width:300px;padding:10px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.4;text-align:left;cursor:pointer;box-shadow:var(--shadow-lg,0 8px 24px rgba(0,0,0,.12))}
 .askd-peek[hidden]{display:none}.askd-on .askd-peek{display:none}
 @media (hover:hover) and (pointer:fine){.askd-peek:hover{border-color:var(--accent)}}
+
+/* Chat with your coach (2026-12-13) */
+.askc-head{display:flex;align-items:baseline;gap:12px;margin:0 0 12px}.askc-head h3{flex:1;margin:0;font-size:16px;font-weight:700}
+.askc-link{border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:600;color:var(--accent-ink,var(--accent));cursor:pointer}
+.askc-log{display:flex;flex-direction:column;gap:10px}
+.askc-turn{max-width:88%;padding:10px 14px;border-radius:14px;font-size:16px;line-height:1.5}.askc-turn p{margin:0}
+.askc-person{align-self:flex-end;background:var(--accent-soft)}.askc-coach{align-self:flex-start;background:var(--surface-2)}
+.askc-note{align-self:stretch;max-width:none;background:none;padding:4px 0;color:var(--ink-3);font-size:14px}
+.askc-by{margin-top:6px!important;font-size:12px;color:var(--ink-3)}
+.askc-crisis .card{max-width:none!important;box-shadow:none}

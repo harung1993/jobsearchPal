@@ -53,7 +53,11 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   morning push leads with the work-search count when behind (counts only). Under Your week, Coach also shows up to two
   tips **From your record** (the insight cards' rules, without the headline count) and a **Tip for today**: one sourced
   tip from coach_moments.yaml, the same all day, matched to where you are (interview, claim day, a quiet week, a long
-  search, no interviews yet, early on), each with Why I say this. Ask about your search in
+  search, no interviews yet, early on), each with Why I say this. **Chat with your coach** (Settings > Daily run, off by
+  default, never on the public demo): Talk it over with your coach switches the box to a chat on the person's first AI
+  source (coachchat.py), inside the monthly budget. It sees this week's numbers, the plan, the work-search week, dated
+  steps, interviews and the strategy; never check-ins, notes or emails. Each reply says which model wrote it; crisis words
+  get the fixed 988 card and no model; Clear chat empties it. Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,

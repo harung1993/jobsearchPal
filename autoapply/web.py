@@ -547,12 +547,14 @@ def make_app(settings, db: DB) -> FastAPI:
         wg = goals.week_goals(wk_plan)
         card_ = coachday.card(db, settings, today)
         panel = coachday.with_panel(goals.panel(db, today, s["this_week"], s["dua_floor"], label), card_)
-        from . import insights, moments
+        from . import coachchat, insights, moments
+        from .prefs import Prefs
         return HTMLResponse(env.get_template("_ask_week.html").render(
             week_panel=panel, plan=wk_plan, plan_summary=goals.summary(wg) if wg else "", start=_start(s, today),
             suggested=not wk_plan and bool(coachday.suggested_totals(card_)), moment=moments.today(db, settings, today),
             record_tips=[c for c in insights.cards(db, today, floor=floor) if c["k"] != "Your record"][:2],
-            tip=moments.tip_for_today(db, settings, today)))
+            tip=moments.tip_for_today(db, settings, today),
+            chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)))
 
     @app.get("/coach/peek")
     def coach_peek():
@@ -560,6 +562,30 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import moments
         m = moments.unseen(db, settings, date.today())
         return JSONResponse({"has": bool(m), "preview": m["title"] if m else ""})
+
+    @app.post("/coach/chat")
+    def coach_chat(text: str = Form("")):
+        """One chat turn with the coach, on the person's own model (coachchat.reply). Crisis words get the fixed crisis
+        card, never a model."""
+        from . import coachchat
+        from .prefs import Prefs
+        r = coachchat.reply(db, settings, Prefs(settings.data_dir, settings.raw), text)
+        if r["kind"] == "crisis":
+            r["html"] = env.get_template("_crisis.html").render(chat_crisis=True)
+        return JSONResponse(r)
+
+    @app.get("/coach/chat")
+    def coach_chat_history():
+        from . import coachchat
+        from .prefs import Prefs
+        on = coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)
+        return JSONResponse({"on": on, "turns": coachchat.history(db) if on else []})
+
+    @app.post("/coach/chat/clear")
+    def coach_chat_clear():
+        from . import coachchat
+        coachchat.clear(db)
+        return Response(status_code=204)
 
     @app.post("/coach/seen")
     def coach_seen(key: str = Form("")):
@@ -2136,6 +2162,8 @@ def make_app(settings, db: DB) -> FastAPI:
             at_ = str(f.get("evening_at") or "")
             if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at_) and "17:00" <= at_ <= "23:30":
                 d["evening_at"] = at_
+        if "chat_form" in f:  # Chat with your coach (2026-12-13): off unless the person turns it on
+            d["coach_chat"] = bool(f.get("coach_chat"))
         if "people_form" in f:  # Coach contacts (2026-12-02): the optional people search
             d["people_search"] = bool(f.get("people_search"))
         if "coach_form" in f:
