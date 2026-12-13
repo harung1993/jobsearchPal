@@ -216,3 +216,28 @@ def test_dot_then_seen_after_opening_coach(live, browser, monkeypatch):
     page.wait_for_timeout(600)
     assert not page.evaluate("document.getElementById('askd-launch').classList.contains('has-moment')")
     assert not page.errors
+
+
+def test_chat_turn_labelled(live, browser, monkeypatch):
+    """Chat with your coach (2026-12-13): on when turned on; each reply says which model wrote it; crisis gets 988."""
+    from autoapply import coachchat
+    from autoapply.prefs import Prefs
+    p = Prefs(live["s"].data_dir, live["s"].raw)
+    p.data.update(coach_chat=True, enabled=["claude"], order=["claude"])
+    p.save()
+    monkeypatch.setattr(coachchat, "_ask", lambda name, prefs, prompt: ("That's a lot. One small step: message Sam today.", 0.0))
+    page = _page(live, browser)
+    page.goto(live["url"] + "/dua")
+    page.locator("#askd-launch").click()
+    page.get_by_role("button", name="Talk it over with your coach").click()
+    page.fill("#askd textarea", "I feel stuck this week")
+    page.keyboard.press("Enter")
+    page.locator("#askd .askc-coach").wait_for()
+    text = page.locator("#askd .askc-coach").inner_text()
+    assert "message Sam today" in text and "Written by Claude subscription" in text
+    _shot(page, "coach-chat.png")
+    page.fill("#askd textarea", "I want to end my life")
+    page.keyboard.press("Enter")
+    page.locator("#askd .askc-crisis").wait_for()
+    assert "988" in page.locator("#askd .askc-crisis").inner_text()
+    assert not page.errors

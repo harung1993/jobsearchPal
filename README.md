@@ -95,8 +95,11 @@ Good to know:
 - **Sets up your AI from the app.** The Setup page downloads Claude Code and signs you in with your Claude
   subscription. Codex (ChatGPT) works too.
 - **Your files are easy to find** in `Documents/jobsearchPal`. Forms are filled in your own Chrome or Edge.
-- **Ask** (<kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>) answers from your own record, with no AI: who to follow up with, what to
-  apply to, how your claim week stands. Paste a job link and it gets the application ready.
+- **Coach** (<kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>) is a mentor that speaks first, with no AI: once a day at most, a kind
+  word and one small step when something happens (a no, a quiet stretch, an interview, your work-search week midweek), each
+  with the study or agency page behind it. It opens on your week, tips from your own record and a tip for today, and answers
+  questions from your record: who to follow up with, what to apply to, how your claim week stands. Paste a job link and it
+  gets the application ready. Optional: chat with your coach on your own AI (Claude, OpenAI, OpenRouter or Ollama).
 
 Checksums are on each [release](https://github.com/palStack-io/jobsearchPal/releases/latest). More:
 [The desktop app](docs/desktop-app.md).

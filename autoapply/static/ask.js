@@ -176,13 +176,65 @@
   q.addEventListener("input", () => {
     q.style.height = "auto";
     q.style.height = Math.min(q.scrollHeight, 140) + "px";
-    if (!q.value.trim() && !atStart && !follow()) { seq++; stopPoll(); start(); }  // a cleared box: the suggestions again
+    if (!q.value.trim() && !atStart && !follow() && !chatMode) { seq++; stopPoll(); start(); }  // a cleared box: the suggestions again
   });
   form.addEventListener("submit", e => {
     e.preventDefault();
     const text = q.value.trim();
-    if (text) ask(text);
+    if (text) (chatMode ? chatSend(text) : ask(text));
   });
+
+  // ---- chat with your coach (2026-12-13): only when turned on in Settings; every reply says which model wrote it ----
+  let chatMode = false, chatLog = null;
+  const FOOT = foot.textContent, PLACEHOLDER = q.placeholder;
+  function chatLine(role, text, model) {
+    const d = el("div", "askc-turn askc-" + role);
+    d.append(el("p", null, text));
+    if (model) d.append(el("p", "askc-by", "Written by " + model + " on your account"));
+    chatLog.append(d);
+    body.scrollTop = body.scrollHeight;
+    return d;
+  }
+  async function chatStart() {
+    seq++;
+    stopPoll();
+    chatMode = true;
+    const head = el("div", "askc-head"), back = el("button", "askc-link", "Back"), wipe = el("button", "askc-link", "Clear chat");
+    back.type = wipe.type = "button";
+    back.onclick = () => { start(); q.focus(); };
+    wipe.onclick = async () => { await post("/coach/chat/clear", {}); chatLog.replaceChildren(); q.focus(); };
+    head.append(el("h3", null, "Chat with your coach"), back, wipe);
+    chatLog = el("div", "askc-log");
+    chatLog.setAttribute("aria-live", "polite");
+    show(head, chatLog);
+    q.placeholder = "Talk it over with your coach";
+    foot.textContent = "Chat uses your own AI, inside your monthly budget. It never sees your check-ins, notes or emails.";
+    q.focus();
+    try {
+      const r = await fetch("/coach/chat", { credentials: "same-origin", headers: { accept: "application/json" } });
+      const j = await r.json();
+      (j.turns || []).forEach(t => chatLine(t.role, t.text, t.model));
+    } catch (err) { /* an empty chat is fine */ }
+  }
+  async function chatSend(text) {
+    q.value = "";
+    q.style.height = "";
+    chatLine("person", text);
+    const wait = skeleton("Your coach is writing");
+    chatLog.append(wait);
+    let r;
+    try { r = await post("/coach/chat", { text }); } catch (err) { r = { j: { kind: "error" } }; }
+    wait.remove();
+    const j = r.j || {};
+    if (j.kind === "reply") return chatLine("coach", j.text, j.model);
+    if (j.kind === "crisis") { const d = el("div", "askc-crisis"); d.innerHTML = j.html || ""; chatLog.append(d); return; }
+    chatLine("note", {
+      off: "Chat is off. Turn it on in Settings, under Daily run.",
+      no_source: "No AI source is on. Turn one on in Settings, under Daily run, and chat will use it.",
+      budget: "This month's AI budget is used up. Chat comes back next month, or raise the budget in Settings.",
+    }[j.kind] || "Your AI didn't answer. Try again in a moment.");
+  }
+  body.addEventListener("click", e => { if (e.target.closest("[data-chat-open]")) { e.preventDefault(); chatStart(); } });
 
   // ---- talking to the server ----
   async function post(path, data) {
@@ -202,6 +254,7 @@
   function problem(text) { show(el("p", "askd-v", text || "That didn't work. Try again in a moment.")); }
 
   function start() {
+    if (chatMode) { chatMode = false; q.placeholder = PLACEHOLDER; foot.textContent = FOOT; }
     const f = follow();
     if (f) { showProgress(f); atStart = true; return; }
     const chips = el("ul", "askd-chips");

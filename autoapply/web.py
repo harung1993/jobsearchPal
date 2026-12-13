@@ -547,12 +547,14 @@ def make_app(settings, db: DB) -> FastAPI:
         wg = goals.week_goals(wk_plan)
         card_ = coachday.card(db, settings, today)
         panel = coachday.with_panel(goals.panel(db, today, s["this_week"], s["dua_floor"], label), card_)
-        from . import insights, moments
+        from . import coachchat, insights, moments
+        from .prefs import Prefs
         return HTMLResponse(env.get_template("_ask_week.html").render(
             week_panel=panel, plan=wk_plan, plan_summary=goals.summary(wg) if wg else "", start=_start(s, today),
             suggested=not wk_plan and bool(coachday.suggested_totals(card_)), moment=moments.today(db, settings, today),
             record_tips=[c for c in insights.cards(db, today, floor=floor) if c["k"] != "Your record"][:2],
-            tip=moments.tip_for_today(db, settings, today)))
+            tip=moments.tip_for_today(db, settings, today),
+            chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)))
 
     @app.get("/coach/peek")
     def coach_peek():
@@ -571,6 +573,13 @@ def make_app(settings, db: DB) -> FastAPI:
         if r["kind"] == "crisis":
             r["html"] = env.get_template("_crisis.html").render(chat_crisis=True)
         return JSONResponse(r)
+
+    @app.get("/coach/chat")
+    def coach_chat_history():
+        from . import coachchat
+        from .prefs import Prefs
+        on = coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)
+        return JSONResponse({"on": on, "turns": coachchat.history(db) if on else []})
 
     @app.post("/coach/chat/clear")
     def coach_chat_clear():

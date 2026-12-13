@@ -25,6 +25,9 @@
 {% if record_tips %}<section class="askt" aria-labelledby="askt-h"><h3 id="askt-h">From your record</h3>
  <ul>{% for t in record_tips %}<li><b>{{ t.t }}</b>{% if t.m %} <span>{{ t.m }}</span>{% endif %} <a href="{{ t.href }}">{{ t.a }}</a></li>{% endfor %}</ul>
 </section>{% endif %}
+{# Chat with your coach (2026-12-13): only when the person turned it on in Settings; ask.js switches the box to chat. #}
+{% if chat_on %}<div class="askc-go"><button type="button" class="btn sm" data-chat-open>Talk it over with your coach</button>
+ <span>Uses your own AI. It never sees your check-ins or notes.</span></div>{% endif %}
 {# Tip for today (2026-12-13): one sourced tip from coach_moments.yaml, matched to where the person is. #}
 {% if tip %}<section class="askt" aria-labelledby="asktip-h"><h3 id="asktip-h">Tip for today</h3>
  <ul><li><b>{{ tip.title }}</b> <span>{{ tip.body }}</span></li></ul>
