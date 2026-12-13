@@ -16,12 +16,13 @@
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ nopad(strptime(greet.market.checked), "%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
   </div>
-  {# Every tile opens what it counts (Harun 2026-12-13): a stretched link inside the <dd>, so the <dl> stays a list of
+  {# Every tile opens what it counts (Harun 2026-12-13): the work-search tile opens this week's sheet (below), the rest
+     are links. A stretched link inside the <dd>, so the <dl> stays a list of
      terms and the count-up (count.js, the .cnt span) is untouched. Interviews: one opens its prep pack, more go to the
      list on this page, none to the replies. #}
   {% set iv_href = ('/prep/' ~ interviews[0].job.id|urlencode) if interviews|length == 1 else ('#interviews' if interviews else '/inbox?show=replies') %}
   <dl class="tiles" aria-label="This week">
-   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %}&nbsp;· claim&nbsp;{{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span><a class="tile-go" href="/dua?tab=log" aria-label="{{ support.dua.label }}: {{ support.dua.done }} of {{ support.dua.floor }} this week. Open your log"></a></dd></div>{% endif %}
+   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %}&nbsp;· claim&nbsp;{{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span><button type="button" class="tile-go" data-open="dua-week" aria-haspopup="dialog" aria-label="{{ support.dua.label }}: {{ support.dua.done }} of {{ support.dua.floor }} this week. See what this week needs"></button></dd></div>{% endif %}
    <div class="tile"><dt>application{{ '' if week_nums.sent == 1 else 's' }} sent</dt><dd data-count="{{ week_nums.sent }}" aria-label="{{ week_nums.sent }}{% if goal_totals and goal_totals.apps and plan %} of {{ goal_totals.apps }}{% endif %}"><span class="cnt">{{ week_nums.sent }}</span>{% if goal_totals and goal_totals.apps and plan %} <span>of {{ goal_totals.apps }}</span>{% endif %}<a class="tile-go" href="/roles?view=applied" aria-label="{{ week_nums.sent }} application{{ '' if week_nums.sent == 1 else 's' }} sent this week. See your applications"></a></dd></div>
    <div class="tile"><dt>interview{{ '' if interviews|length == 1 else 's' }}</dt><dd data-count="{{ interviews|length }}" aria-label="{{ interviews|length }}"><span class="cnt">{{ interviews|length }}</span><a class="tile-go" href="{{ iv_href }}" aria-label="{{ interviews|length }} interview{{ '' if interviews|length == 1 else 's' }}. {{ 'Open the prep pack' if interviews|length == 1 else ('See them' if interviews else 'See your replies') }}"></a></dd></div>
    <div class="tile"><dt>repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week</dt><dd data-count="{{ week_nums.replies }}" aria-label="{{ week_nums.replies }}"><span class="cnt">{{ week_nums.replies }}</span><a class="tile-go" href="/inbox?show=replies" aria-label="{{ week_nums.replies }} repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week. See your replies"></a></dd></div>
@@ -123,7 +124,7 @@ document.querySelectorAll('[data-open="notes"]').forEach(a=>{const d=document.ge
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
 .tile{position:relative;background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;
  transition:background-color 150ms var(--ease-out,ease),box-shadow 150ms var(--ease-out,ease),transform 120ms var(--ease-out,ease)}
-.tile-go{position:absolute;inset:0;border-radius:inherit;z-index:1}.tile-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile-go{position:absolute;inset:0;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;border-radius:12px;z-index:1;cursor:pointer;-webkit-appearance:none;appearance:none}.tile-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.tile:has(.tile-go):hover{background:var(--surface);box-shadow:0 0 0 1px var(--line-2)}}
 .tile:has(.tile-go):active{transform:scale(.98)}
 .tile dd{margin:0;font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span:not(.cnt){font-size:14px;font-weight:500;color:var(--ink-3)}
@@ -413,4 +414,44 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
 @keyframes offer-up{from{opacity:0;transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.offer{animation:none}}</style>
 
+{# The work-search week, in a sheet from the right (Harun 2026-12-13: "a way to show what's needed for that week"): how
+   many more and by when, what's logged, what counts in your state. On claim day the week being certified (the one that
+   just ended) comes first, with its proof. #}
+{% if support.dua and support.dua.floor %}{% set w = support.dua %}{% macro dw_rows(rows) %}<ul class="dw-rows">{% for r in rows %}<li><span class="dw-d">{{ nopad(r.date, "%a %b %-d") }}</span><span class="dw-w"><b>{{ co(r.company) if r.company else r.type }}</b><span>{{ r.type }}{% if r.position %} · {{ r.position|truncate(60) }}{% endif %}{% if not r.counts %} · not counted{% endif %}</span></span></li>{% endfor %}</ul>{% endmacro %}
+<dialog class="side-sheet dw" id="dua-week" aria-labelledby="dw-t">
+ <div class="sheet-head"><div><h2 id="dw-t">{{ w.label }} this week</h2><p class="sub">{{ nopad(w.start, "%a %b %-d") }} to {{ nopad(w.end, "%a %b %-d") }}{% if w.claim_day %} · you claim on {{ w.claim_day }}s{% endif %}</p></div>
+  <button type="button" class="sheet-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="sheet-body">
+ {% if w.last %}<section class="dw-claim" aria-labelledby="dw-claim-h"><h3 id="dw-claim-h">Today is your claim day</h3>
+  <p>You're claiming for last week, {{ nopad(w.last.start, "%b %-d") }} to {{ nopad(w.last.end, "%b %-d") }}: <b>{{ w.last.count }} of {{ w.floor }}</b> logged.{% if w.last.count < w.floor %} Add any you did that the log missed before you certify.{% endif %}</p>
+  {% if w.last.rows %}{{ dw_rows(w.last.rows) }}{% endif %}
+  {% if w.last.zip %}<a class="btn sm" href="{{ w.last.zip }}">Download last week's proof</a>{% endif %}</section>{% endif %}
+ <section class="dw-now" aria-labelledby="dw-now-h"><h3 id="dw-now-h">{{ 'This week so far' if w.last else 'Where this week stands' }}</h3>
+  <p class="dw-num"><b>{{ w.done }}</b> of {{ w.floor }} activities</p>
+  <div class="dw-bar{{ ' ok' if not w.left }}" aria-hidden="true"><span style="width:{{ [100, (100 * w.done / w.floor)|round]|min }}%"></span></div>
+  <p class="dw-line">{% if not w.left %}This week is covered. Anything more still counts.{% elif w.days_left == 0 %}{{ w.left }} more today covers this week; it ends tonight.{% else %}{{ w.left }} more by Saturday covers this week ({{ w.days_left }} day{{ '' if w.days_left == 1 else 's' }} left).{% endif %}</p>
+  {% if w.rows %}{{ dw_rows(w.rows) }}{% else %}<p class="ink2 dw-empty">Nothing logged yet this week. Applications you send, recruiter emails, interviews and RESEA meetings you mark done land here by themselves.</p>{% endif %}
+ </section>
+ <section class="dw-counts" aria-labelledby="dw-counts-h"><h3 id="dw-counts-h">What counts</h3>
+  {% if w.rule %}<p><b>{{ w.rule.name }}:</b> {% if w.rule.varies %}the number is set for each claimant; this log counts toward {{ w.floor }}. {% endif %}{{ w.rule.rule }}.</p>
+   {% if w.rule.report %}<p class="ink2">How it's reported: {{ w.rule.report }}.</p>{% endif %}
+  {% else %}<p class="ink2">Things most states count:</p><ul class="dw-ideas">{% for i in w.ideas[:5] %}<li>{{ i }}</li>{% endfor %}</ul>
+   <p class="ink2">Pick your state on <a href="/setup#ws_state">Setup</a> to see its own rule.</p>{% endif %}
+ </section>
+ {% if w.next_step %}<section class="dw-next"><h3>Next deadline</h3><p>{{ w.next_step.title }} · {{ w.next_step.when }}</p></section>{% endif %}
+ <div class="dw-acts"><button type="button" class="btn primary applied-open">Log an application</button><a class="btn" href="/dua?tab=people">Log a contact</a>
+  {% if w.zip %}<a class="btn ghost" href="{{ w.zip }}">Download this week's proof</a>{% endif %}<a class="btn ghost" href="/dua?tab=log">Open your log</a></div>
+ </div>
+</dialog>
+<style>
+.dw .sheet-body{display:flex;flex-direction:column;gap:22px}.dw h3{margin:0 0 8px;font-size:16px;font-weight:700}.dw p{margin:0 0 6px;font-size:14px;line-height:1.5}
+.dw-claim{background:var(--sun-soft);border-radius:12px;padding:14px 16px}.dw-claim .btn{margin-top:8px}
+.dw-num{font-size:16px;color:var(--ink-2)}.dw-num b{font-size:28px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:2px}
+.dw-bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden;margin:4px 0 8px}.dw-bar span{display:block;height:100%;border-radius:999px;background:var(--sun)}.dw-bar.ok span{background:var(--good)}
+.dw-line{color:var(--ink-2)}
+.dw-rows{list-style:none;margin:10px 0 0;padding:0}.dw-rows li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.dw-d{color:var(--ink-3);white-space:nowrap}.dw-w{display:flex;flex-direction:column;gap:2px;min-width:0}.dw-w b{font-weight:600}.dw-w span{color:var(--ink-3);overflow-wrap:anywhere}
+.dw-empty{margin-top:8px}.dw-ideas{margin:0 0 8px;padding-left:20px;font-size:14px;line-height:1.5;display:grid;gap:4px}
+.dw-acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+</style>{% endif %}
 {% endblock %}

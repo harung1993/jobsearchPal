@@ -138,3 +138,27 @@ def test_done_inside_the_sheet_keeps_it_open(live, browser):
     assert "Done for today" in page.locator("#plan #today").inner_text()
     _shot(page, "tiles-and-done.png")
     assert not page.errors
+
+
+def test_work_search_tile_opens_this_weeks_sheet(live, browser):
+    """The work-search tile (Harun 2026-12-13): what this week needs, in a sheet from the right."""
+    from datetime import date
+    live["s"].raw["work_search"] = {"label": "DUA", "weekly_minimum": 3, "state": "MA", "certify_day": "Sunday"}
+    db = live["db"]
+    db.upsert_job({"id": "gh:hooli:1", "ats": "greenhouse", "company": "Hooli", "title": "Data Engineer", "location": "",
+                   "url": "u", "apply_url": "u", "description": ""})
+    db.update("gh:hooli:1", status="submitted", submitted_at=f"{date.today().isoformat()} 10:00")
+    for w, h in ((1280, 900), (390, 844)):
+        page = _page(live, browser, width=w, height=h)
+        page.goto(live["url"] + "/")
+        if page.evaluate("(()=>{const d=document.getElementById('plan-pop');return !!(d&&d.open)})()"):
+            page.keyboard.press("Escape")
+        page.get_by_role("button", name="DUA: 1 of 3 this week. See what this week needs").click()
+        box = _sheet_settled(page, "#dua-week")
+        assert box["r"] > box["w"] - 40
+        text = page.locator("#dua-week").inner_text()
+        assert "Hooli" in text and "Massachusetts" in text and "What counts" in text
+        _shot(page, f"dua-week-{w}.png")
+        page.locator("#dua-week [data-close]").click()
+        page.wait_for_function("!document.getElementById('dua-week').open")
+        assert not page.errors

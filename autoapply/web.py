@@ -461,7 +461,7 @@ def make_app(settings, db: DB) -> FastAPI:
         from . import dayplan, insights, safety
         coach_ctx = _coach_ctx(request, now, s, back, wk_plan, last_wk, today_goals, coach_card, planned == "1")
         pr = _prefs().data
-        support = {"dua": dayplan.dua_strip(db, settings, now.date()),
+        support = {"dua": dayplan.dua_week(db, settings, now.date()),
                    "paused_until": pr.get("coach_paused_until") if safety.paused(pr, now.date()) else ""}
         # The one next move (redesign, 2026-12-09), from what this page already computed (today.py).
         from . import today as _today

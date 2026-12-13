@@ -9,8 +9,10 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 
 - **Today** (the dashboard and Your coach on one page since 2026-12-07; `/coach` and `/plan` land here): the horizon
   greeting with the coach's **This week's shift** and four numbers (work-search log, applications sent, interviews,
-  replies, counting up on the first visit of the day; each opens what it counts: the log, Leads > Applied, the
-  interview's prep pack or the list of them, and the inbox's replies), the run status and **Run now**. Since 2026-12-09 the greeting is
+  replies, counting up on the first visit of the day; each opens what it counts: the work-search tile opens a sheet
+  from the right with what this week needs (how many more by Saturday, what's logged, what counts in your state, the
+  next deadline, and on claim day the week being claimed first, with its proof), applications sent opens Leads >
+  Applied, interviews the prep pack or the list of them, and replies the inbox's replies), the run status and **Run now**. Since 2026-12-09 the greeting is
   followed by **Your next move** (`autoapply/today.py`: the interview or offer the greeting announces, else a reply
   waiting on you, a role filled in and waiting for Submit, claim day or an appeal, the coach's first step, else new
   roles; that row leaves To do so it is said once) and four tiles: Ready to submit, New roles, This week and **Notes for
