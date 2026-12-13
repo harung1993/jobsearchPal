@@ -1,6 +1,6 @@
 # Coach moments and tips (2026-12-13). What the coach says first, at most once a day, and the tip for today.
-# Written and checked by a person; nothing here comes from a model. Every entry ships approved: false. Harun approves
-# the copy and the source in PR review, and only approved entries show in the app. A source's checked date must be
+# Written and checked by a person; nothing here comes from a model. Entries ship approved: false; Harun approves the copy
+# and the source in PR review (all approved 2026-12-13), and only approved entries show in the app. A source's checked date must be
 # within 365 days (tests/test_moments.py). The daily run never edits this file (AGENTS.md).
 #
 # Fields: id, kind (moment | tip), trigger (a moments.TRIGGERS name, or for a tip a moments.STAGES name), priority
@@ -23,7 +23,7 @@
   action: {label: "See your deadlines", href: "/dua?tab=claim"}
   why: "Missing a required step for your claim, like a RESEA meeting, can affect your benefits. A day or two ahead leaves time to sort out the details."
   source: {name: "U.S. Department of Labor, RESEA", url: "https://www.dol.gov/agencies/eta/american-job-centers/RESEA", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: ws-claim-day
   kind: moment
@@ -35,7 +35,7 @@
   action: {label: "Check last week", href: "#dua-week"}
   why: "Each week you claim, you confirm you were able to work, available and looking for work. Checking the log first means you certify what you actually did."
   source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: ws-friday
   kind: moment
@@ -47,7 +47,7 @@
   action: {label: "Log one I did", href: "#log"}
   why: "Being asked how the steps went, rather than reminded of the plan, helps people follow through."
   source: {name: "Mohr, Cuijpers and Lehman (2011), supportive accountability", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3221353/", checked: 2026-12-01}
-  approved: false
+  approved: true
 
 - id: ws-midweek
   kind: moment
@@ -59,7 +59,7 @@
   action: {label: "Log one I did", href: "#log"}
   why: "Being asked how the steps went, rather than reminded of the plan, helps people follow through."
   source: {name: "Mohr, Cuijpers and Lehman (2011), supportive accountability", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3221353/", checked: 2026-12-01}
-  approved: false
+  approved: true
 
 - id: ws-week-start
   kind: moment
@@ -71,7 +71,7 @@
   action: {label: "See what this week needs", href: "#dua-week"}
   why: "Each week you claim, you confirm you looked for work. Knowing the number on day one leaves the week to do it calmly."
   source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: ws-covered
   kind: moment
@@ -82,7 +82,7 @@
   body: "That's your claim's work search done for the week. Anything more still counts toward your search."
   why: "Each week you claim, you confirm you looked for work. This week, that's taken care of."
   source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 # ---- the mentor: what happened in the search -----------------------------------------------------------------------
 # Sources are papers the research docs read in full (research/psychology-of-job-search-and-unemploymentpal.md, its
@@ -98,7 +98,7 @@
   action: {label: "See what's ready", href: "/roles"}
   why: "Searches run on repeated no's and silence, and those are the hardest parts. Taking them as the situation, not as you, is what research on long searches points to."
   source: {name: "Wanberg, Zhu, Kanfer and Zhang (2012), After the pink slip, Academy of Management Journal", url: "https://carlsonschool.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_kanfer_zhu_zhang_2012_0.pdf", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: hard-days
   kind: moment
@@ -110,7 +110,7 @@
   action: {label: "People to talk to", href: "/#support"}
   why: "Over months of searching, effort and mental health tend to dip together; it's the situation, not a personal failing."
   source: {name: "Wanberg, Zhu, Kanfer and Zhang (2012), After the pink slip, Academy of Management Journal", url: "https://carlsonschool.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_kanfer_zhu_zhang_2012_0.pdf", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: interview-invite
   kind: moment
@@ -122,7 +122,7 @@
   action: {label: "Practise for it", href: "/practice?for={job}", fallback: {label: "Open your prep", href: "/#interviews"}}
   why: "Preparing for interviews is one of the skills taught in the job-search programmes that work."
   source: {name: "Liu, Huang and Wang (2014), Psychological Bulletin", url: "https://doi.org/10.1037/a0035923", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: quiet-days
   kind: moment
@@ -134,7 +134,7 @@
   action: {label: "Message {contact}", href: "/dua?tab=people", fallback: {label: "Find one role", href: "/roles"}}
   why: "How a day feels tends to follow how much progress it felt like, and a slow day is usually followed by more effort, not less."
   source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: first-reply
   kind: moment
@@ -146,7 +146,7 @@
   action: {label: "Read it", href: "/inbox?show=all"}
   why: "Hearing back is a sign your applications are being read. Noticing real progress lifts how the days feel."
   source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: long-search
   kind: moment
@@ -158,7 +158,7 @@
   action: {label: "Plan this week", href: "/plan"}
   why: "Keeping yourself going gets harder as a search goes on; a work-day routine is a common way people cope."
   source: {name: "Wanberg, Basbug, Van Hooft and Samtani (2012), Navigating the black hole, Personnel Psychology", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_basbug_vanhooft_samtani_2012.pdf", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: plan-met
   kind: moment
@@ -169,7 +169,7 @@
   body: "You set it and you followed through. The rest of the week is yours."
   why: "Planning when and how you'll do something makes people more likely to do it, and you just did."
   source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 # ---- tips for today (kind: tip; trigger is a stage) -----------------------------------------------------------------
 # One a day, the same all day, from the most specific stage that has an approved tip (moments.tip_for_today).
@@ -182,7 +182,7 @@
   body: "After an interview, a short note to each person you met: thank them, say you're still interested, and add anything you forgot to mention. Even if it didn't go well."
   why: "The Department of Labor's job-search guide recommends a note to every interviewer within 24 hours."
   source: {name: "CareerOneStop (U.S. Department of Labor), Thank-you notes", url: "https://www.careeronestop.org/JobSearch/Interview/thank-you-notes.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-job-center
   kind: tip
@@ -191,7 +191,7 @@
   body: "American Job Centers offer free workshops, resume reviews and interview practice. Ask whether your state counts a workshop toward your work search."
   why: "Job centers are funded to help people looking for work, at no cost."
   source: {name: "CareerOneStop (U.S. Department of Labor), American Job Center Finder", url: "https://www.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-when-and-where
   kind: tip
@@ -200,7 +200,7 @@
   body: "Not just 'apply this week', but 'tomorrow at 9, at the kitchen table, one application'. A plan that says when and where is easier to keep."
   why: "Plans that name when and where make people more likely to follow through."
   source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-one-small-step
   kind: tip
@@ -209,7 +209,7 @@
   body: "One application, or one message to someone you know. A day that feels like some progress tends to feel better."
   why: "How a day feels tends to follow how much progress it felt like, so one small, visible step is worth it."
   source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-shape-the-day
   kind: tip
@@ -218,7 +218,7 @@
   body: "A start time, a stop time, and one thing that isn't the search. A job gave days their shape; it helps to give them one back."
   why: "Losing the daily structure a job gave is one of the ways time out of work wears on people."
   source: {name: "Latent deprivation model, meta-analysis (2023)", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10017486/", checked: 2026-12-01}
-  approved: false
+  approved: true
 
 - id: tip-weak-ties
   kind: tip
@@ -227,7 +227,7 @@
   body: "A former coworker you haven't talked to in a while, or someone from a class or a team. People you see now and then often hear of jobs you don't."
   why: "In a classic study, people who found jobs through contacts mostly heard about them from people they saw only occasionally."
   source: {name: "Granovetter (1973), The strength of weak ties, American Journal of Sociology", url: "https://doi.org/10.1086/225469", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-posting-words
   kind: tip
@@ -236,7 +236,7 @@
   body: "Where your experience really fits, describe it with the terms the job ad uses. Screening software looks for them, and a different word can be missed."
   why: "The Department of Labor's resume guide advises matching a posting's keywords, truthfully."
   source: {name: "CareerOneStop (U.S. Department of Labor), Applicant tracking systems", url: "https://www.careeronestop.org/JobSearch/Resumes/ResumeGuide/TopResumeStrategies/applicant-tracking-systems.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-informational
   kind: tip
@@ -245,7 +245,7 @@
   body: "An informational interview is 15 to 30 minutes with someone in a role or company you're curious about. Come with a few questions, and send a thank-you after."
   why: "The Department of Labor's guide suggests informational interviews to learn about careers and companies."
   source: {name: "CareerOneStop (U.S. Department of Labor), Informational interview", url: "https://www.careeronestop.org/JobSearch/Network/informational-interviews.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-keep-a-list
   kind: tip
@@ -254,7 +254,7 @@
   body: "Who, when, and what you talked about. It makes following up easy, and People in your work-search log does it for you."
   why: "The Department of Labor's guide recommends tracking contacts so you can follow up."
   source: {name: "CareerOneStop (U.S. Department of Labor), Informational interview", url: "https://www.careeronestop.org/JobSearch/Network/informational-interviews.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 - id: tip-associations
   kind: tip
@@ -263,7 +263,7 @@
   body: "Most fields have one, often with events, job boards and a newsletter. It's a good way to hear about jobs that aren't advertised."
   why: "The Department of Labor's guide calls professional associations one of the best ways to learn about trends and unadvertised jobs."
   source: {name: "CareerOneStop (U.S. Department of Labor), How to network", url: "https://www.careeronestop.org/JobSearch/Network/how-to-network.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true
 
 # ---- interview practice (2026-12-13) -------------------------------------------------------------------------------
 
@@ -277,4 +277,4 @@
   action: {label: "Practise now", href: "/practice"}
   why: "People who practised with interview coaching scored higher in the interview, and the Department of Labor suggests practising answers out loud."
   source: {name: "Maurer and Solamon, interview coaching (via Klehe 2008); CareerOneStop, Get ready to interview", url: "https://www.careeronestop.org/JobSearch/Interview/get-ready.aspx", checked: 2026-12-13}
-  approved: false
+  approved: true

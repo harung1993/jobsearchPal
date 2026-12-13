@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 import zipfile
 from datetime import date, datetime, timedelta
@@ -535,7 +536,21 @@ def make_app(settings, db: DB) -> FastAPI:
             return {"text": week, "href": "/leads", "cta": "Find a role"}
         return None
 
+    # Coach's requests take turns (2026-12-13): opening Coach fires /coach/peek and /ask/week together, and both read a lot
+    # over the one shared SQLite connection (and run lazy migrations), which raced: "duplicate column", "tuple index".
+    coach_lock = threading.RLock()
+
+    def _coach_locked(fn):
+        import functools
+
+        @functools.wraps(fn)
+        def wrapper(*a, **k):
+            with coach_lock:
+                return fn(*a, **k)
+        return wrapper
+
     @app.get("/ask/week", response_class=HTMLResponse)
+    @_coach_locked
     def ask_week():
         """Your week for the top of Ask (Harun 2026-12-13): it was Today's This week's plan card. The strip, the tallies
         or one line, the plan in a few words and one place to start. Read only, no AI."""
@@ -558,6 +573,7 @@ def make_app(settings, db: DB) -> FastAPI:
             sent_this_week=coachday.week_numbers(db, today)["sent"]))
 
     @app.get("/coach/peek")
+    @_coach_locked
     def coach_peek():
         """Whether the coach has something new today (the dot on the Coach button) and its first line."""
         from . import moments
@@ -601,6 +617,7 @@ def make_app(settings, db: DB) -> FastAPI:
                     n_stories=len(practice.stories(db)))
 
     @app.get("/practice/panel", response_class=HTMLResponse)
+    @_coach_locked
     def practice_panel(request: Request):
         """One practice session for the Coach drawer's Practice tab (the same panel /practice shows)."""
         from . import coachchat, practice
@@ -651,6 +668,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse("/practice/stories", status_code=303)
 
     @app.post("/coach/seen")
+    @_coach_locked
     def coach_seen(key: str = Form("")):
         """Coach opened on today's moment: it stays the day's moment and never comes back as new."""
         from . import moments
