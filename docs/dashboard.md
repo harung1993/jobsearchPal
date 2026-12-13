@@ -64,7 +64,9 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   SQL", naming the companies; learn.py's patterns, no AI). Answer **out loud** (a two-minute timer, nothing recorded) or
   **typed**; a four-box self-check that is never saved; **Keep as one of my stories** (**My stories**,
   `/practice/stories`, edit or delete). Questions rest for two weeks. A finished session adds its minutes (at most 60) to
-  the day's Interview prep goal on your plan, never to the work-search log. Ask about your search in
+  the day's Interview prep goal on your plan, never to the work-search log. The coach invites it (moments, approved:
+  false until Harun approves): **practice-weekly** after three applications in a week with no practice in seven days,
+  and an interview invite's button becomes **Practise for it** (`/practice?for=<job>`: questions from that posting). Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,

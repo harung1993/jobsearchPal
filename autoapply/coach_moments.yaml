@@ -119,7 +119,7 @@
   once: event
   title: "An interview with {company}."
   body: "That's your work paying off. Your prep pack is on the way: the next daily run writes it if it isn't ready yet."
-  action: {label: "Open your prep", href: "/#interviews"}
+  action: {label: "Practise for it", href: "/practice?for={job}", fallback: {label: "Open your prep", href: "/#interviews"}}
   why: "Preparing for interviews is one of the skills taught in the job-search programmes that work."
   source: {name: "Liu, Huang and Wang (2014), Psychological Bulletin", url: "https://doi.org/10.1037/a0035923", checked: 2026-12-13}
   approved: false
@@ -263,4 +263,18 @@
   body: "Most fields have one, often with events, job boards and a newsletter. It's a good way to hear about jobs that aren't advertised."
   why: "The Department of Labor's guide calls professional associations one of the best ways to learn about trends and unadvertised jobs."
   source: {name: "CareerOneStop (U.S. Department of Labor), How to network", url: "https://www.careeronestop.org/JobSearch/Network/how-to-network.aspx", checked: 2026-12-13}
+  approved: false
+
+# ---- interview practice (2026-12-13) -------------------------------------------------------------------------------
+
+- id: practice-weekly
+  kind: moment
+  trigger: practice_weekly
+  priority: 35
+  once: week
+  title: "You've sent {sent} applications this week."
+  body: "Ten minutes of interview practice for these roles? Three questions, out loud or typed. Nothing is recorded."
+  action: {label: "Practise now", href: "/practice"}
+  why: "People who practised with interview coaching scored higher in the interview, and the Department of Labor suggests practising answers out loud."
+  source: {name: "Maurer and Solamon, interview coaching (via Klehe 2008); CareerOneStop, Get ready to interview", url: "https://www.careeronestop.org/JobSearch/Interview/get-ready.aspx", checked: 2026-12-13}
   approved: false
