@@ -6,4 +6,80 @@
 # Fields: id, kind (moment | tip), trigger (a moments.TRIGGERS name, or for a tip a moments.STAGES name), priority
 # (higher wins), once (event | day | week), title, body, action {label, href, fallback {label, href}}, why,
 # source {name, url, checked}, approved. Copy may use only the {slots} in moments.SLOTS.
-[]
+
+# ---- the work-search week ------------------------------------------------------------------------------------------
+# Sources: DOL's claim guidance (each week you certify you are able, available and looking for work); DOL's RESEA page;
+# for the midweek and Friday asks, supportive accountability (Mohr, Cuijpers and Lehman 2011): people keep going when
+# someone asks how the steps went, and plain reminders of a plan added nothing (Abel et al., in
+# research/job-search-mental-health-and-the-coach.md).
+
+- id: resea-soon
+  kind: moment
+  trigger: resea_soon
+  priority: 90
+  once: event
+  title: "{task}: {when}."
+  body: "Coming up for your claim. Check the time, and what you need to bring."
+  action: {label: "See your deadlines", href: "/dua?tab=claim"}
+  why: "Missing a required step for your claim, like a RESEA meeting, can affect your benefits. A day or two ahead leaves time to sort out the details."
+  source: {name: "U.S. Department of Labor, RESEA", url: "https://www.dol.gov/agencies/eta/american-job-centers/RESEA", checked: 2026-12-13}
+  approved: false
+
+- id: ws-claim-day
+  kind: moment
+  trigger: ws_claim_day
+  priority: 85
+  once: day
+  title: "Today is your claim day."
+  body: "You're claiming for last week. Its log and proof are ready to look over before you certify."
+  action: {label: "Check last week", href: "#dua-week"}
+  why: "Each week you claim, you confirm you were able to work, available and looking for work. Checking the log first means you certify what you actually did."
+  source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
+  approved: false
+
+- id: ws-friday
+  kind: moment
+  trigger: ws_friday
+  priority: 70
+  once: week
+  title: "{left} more by Saturday covers this week."
+  body: "Did you do one we missed? A call, a workshop or an application on another site counts if your state counts it."
+  action: {label: "Log one I did", href: "#log"}
+  why: "People keep going when someone asks how the steps went, more than when they're reminded of the plan."
+  source: {name: "Mohr, Cuijpers and Lehman (2011), supportive accountability", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3221353/", checked: 2026-12-01}
+  approved: false
+
+- id: ws-midweek
+  kind: moment
+  trigger: ws_midweek
+  priority: 60
+  once: week
+  title: "Midweek: {done} of {floor} so far."
+  body: "How's the week going? If you did something the log missed, add it. There's still time for {left} more."
+  action: {label: "Log one I did", href: "#log"}
+  why: "People keep going when someone asks how the steps went, more than when they're reminded of the plan."
+  source: {name: "Mohr, Cuijpers and Lehman (2011), supportive accountability", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3221353/", checked: 2026-12-01}
+  approved: false
+
+- id: ws-week-start
+  kind: moment
+  trigger: ws_week_start
+  priority: 50
+  once: week
+  title: "A new week for your claim."
+  body: "{label}: {floor} work-search activities by Saturday covers it. Here's what counts."
+  action: {label: "See what this week needs", href: "#dua-week"}
+  why: "Each week you claim, you confirm you looked for work. Knowing the number on day one leaves the week to do it calmly."
+  source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
+  approved: false
+
+- id: ws-covered
+  kind: moment
+  trigger: ws_covered
+  priority: 20
+  once: week
+  title: "This week is covered."
+  body: "That's your claim's work search done for the week. Anything more still counts toward your search."
+  why: "Each week you claim, you confirm you looked for work. This week, that's taken care of."
+  source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
+  approved: false

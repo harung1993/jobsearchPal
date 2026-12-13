@@ -165,3 +165,70 @@ def test_older_event_moments_dont_pile_up(s, db, fake_triggers):
     es = [_entry("d", "daily", 10)]
     moments.seen(db, moments.today(db, s, WED, entries=es)["key"], WED)
     assert moments.today(db, s, WED + timedelta(days=1), entries=es)["key"] == f"moment:d:{(WED + timedelta(days=1)).isoformat()}"
+
+
+# ---- Task 4: the work-search week -------------------------------------------------------------------------------
+
+SUN = date(2026, 12, 13)
+
+
+def _ws_entries():
+    return [e for e in moments.load() if e["trigger"].startswith(("ws_", "resea_"))]
+
+
+def _pick(db, s, day):
+    return moments.today(db, s, day, entries=_ws_entries(), approved_only=False)
+
+
+def test_week_start_on_monday(s, db):
+    s.raw["work_search"]["certify_day"] = "Thursday"
+    m = _pick(db, s, SUN + timedelta(days=1))
+    assert m["id"] == "ws-week-start" and "3" in m["body"]
+
+
+def test_claim_day_beats_week_start(s, db):
+    assert _pick(db, s, SUN)["id"] == "ws-claim-day"
+
+
+def test_midweek_only_when_behind(s, db):
+    s.raw["work_search"]["certify_day"] = ""
+    _sent(db, "gh:a:1", SUN + timedelta(days=1))
+    m = _pick(db, s, WED)
+    assert m["id"] == "ws-midweek" and m["title"] == "Midweek: 1 of 3 so far." and m["action"]["href"] == "#log"
+    for i in (2, 3):
+        _sent(db, f"gh:a:{i}", SUN + timedelta(days=2))
+    assert _pick(db, s, WED)["id"] == "ws-covered"
+
+
+def test_friday_ask(s, db):
+    s.raw["work_search"]["certify_day"] = ""
+    m = _pick(db, s, SUN + timedelta(days=5))
+    assert m["id"] == "ws-friday" and m["title"].startswith("3 more by Saturday")
+
+
+def test_covered_shows_once(s, db):
+    s.raw["work_search"]["certify_day"] = ""
+    for i in (1, 2, 3):
+        _sent(db, f"gh:c:{i}", SUN + timedelta(days=1))
+    m = _pick(db, s, WED)
+    assert m["id"] == "ws-covered"
+    moments.seen(db, m["key"], WED)
+    assert moments.unseen(db, s, SUN + timedelta(days=5), entries=_ws_entries(), approved_only=False) is None
+
+
+def test_resea_three_days_then_the_day_before(s, db):
+    s.raw["work_search"]["certify_day"] = ""
+    due = WED + timedelta(days=3)
+    benefits.add_task(db, "Initial RESEA review", due=due.isoformat(), kind="resea")
+    first = _pick(db, s, WED)
+    assert first["title"] == "Initial RESEA review: Sat Dec 19."
+    moments.seen(db, first["key"], WED)
+    assert moments.unseen(db, s, WED + timedelta(days=1), entries=_ws_entries(), approved_only=False)["id"] != "resea-soon"
+    assert moments.unseen(db, s, due - timedelta(days=1), entries=_ws_entries(), approved_only=False)["id"] == "resea-soon"
+
+
+def test_not_claiming_or_floor_zero_has_no_work_search_moment(s, db):
+    s.raw["work_search"]["weekly_minimum"] = 0
+    assert _pick(db, s, WED) is None
+    s.raw["work_search"].update(weekly_minimum=3, claiming=False)
+    assert _pick(db, s, WED) is None

@@ -106,6 +106,11 @@ def _fill(text: str, slots: dict) -> str:
     return str(text or "").format_map(_Slots(slots))
 
 
+def _when(v) -> str | None:
+    d = _day(v)
+    return f"{d:%a %b} {d.day}" if d else None
+
+
 def _slots(sig: dict) -> dict:
     """The values copy may use. A slot with no value is left out, so copy that needs it falls back or is skipped."""
     ws = sig.get("ws") or {}
@@ -113,7 +118,7 @@ def _slots(sig: dict) -> dict:
            "state": (ws.get("rule") or {}).get("name"), "label": ws.get("label"), "contact": sig.get("contact"),
            "company": (sig.get("rejection") or sig.get("first_reply") or sig.get("interview") or {}).get("company"),
            "n": sig.get("search_week") or None, "day": ws.get("claim_day"),
-           "task": (sig.get("resea") or {}).get("title"), "when": (sig.get("resea") or {}).get("due")}
+           "task": (sig.get("resea") or {}).get("title"), "when": _when((sig.get("resea") or {}).get("due"))}
     return {k: v for k, v in out.items() if v not in (None, "")}
 
 
@@ -184,3 +189,58 @@ def seen(db, key: str, day: date) -> None:
     """The person opened Coach on this moment: it never comes back as new, and it is the day's moment."""
     db.set_nudge(key, "done")
     db.set_nudge(f"moment:day:{day.isoformat()}", key)
+
+
+# ---- the work-search week (only while claiming with a weekly number) ---------------------------------------------
+
+def _ws(sig: dict) -> dict | None:
+    ws = sig.get("ws")
+    return ws if ws and ws.get("floor") else None
+
+
+def _wk(sig: dict) -> str:
+    return sig["ws"]["start"].isoformat()
+
+
+@trigger
+def ws_week_start(sig: dict) -> str | None:
+    """Sunday to Tuesday, while the week still needs something: what the week asks for."""
+    ws = _ws(sig)
+    return _wk(sig) if ws and ws["left"] and sig["weekday"] in (6, 0, 1) else None
+
+
+@trigger
+def ws_claim_day(sig: dict) -> str | None:
+    """Claim day: the week being claimed is the one that just ended."""
+    ws = _ws(sig)
+    return sig["today"].isoformat() if ws and ws.get("claim_today") else None
+
+
+@trigger
+def ws_midweek(sig: dict) -> str | None:
+    """Wednesday or Thursday, behind: ask how it's going (process, not outcome)."""
+    ws = _ws(sig)
+    return _wk(sig) if ws and ws["left"] and sig["weekday"] in (2, 3) else None
+
+
+@trigger
+def ws_friday(sig: dict) -> str | None:
+    """Friday or Saturday, behind: did you do one we missed?"""
+    ws = _ws(sig)
+    return _wk(sig) + ":end" if ws and ws["left"] and sig["weekday"] in (4, 5) else None
+
+
+@trigger
+def ws_covered(sig: dict) -> str | None:
+    """The week's number is met: once a week, credit."""
+    ws = _ws(sig)
+    return _wk(sig) if ws and not ws["left"] else None
+
+
+@trigger
+def resea_soon(sig: dict) -> str | None:
+    """A dated step for the claim (RESEA, a seminar, a document) in the next three days: once ahead, once close."""
+    r = sig.get("resea")
+    if not r or not 0 <= r["days"] <= 3:
+        return None
+    return f"{r['due']}:{'close' if r['days'] <= 1 else 'ahead'}"
