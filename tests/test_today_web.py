@@ -181,6 +181,7 @@ def _section(html: str, cls: str) -> str:
 
 
 def test_next_move_leads_today_with_one_filled_button(s, db):
+    s.raw["work_search"]["certify_day"] = ""  # the fixture claims on Sundays: on a real Sunday claim day leads (2026-12-13)
     html = _client(s, db).get("/").text
     card = _section(html, "next-move")
     assert "Look at new roles" in card and 'href="/roles"' in card  # nothing waiting in a fresh install
