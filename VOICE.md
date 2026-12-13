@@ -195,6 +195,14 @@ Phrase bank (coach):
 | "Dana Wu leads the team at Render. A short note before you apply can help." | "Cold-email the hiring manager to stand out!" |
 | "Skipped 4 roles: on-site in New York or a different field. Undo any of them." | "Removed 4 bad jobs." |
 
+## Coach moments (`autoapply/moments.py`, `autoapply/coach_moments.yaml`, 2026-12-13)
+
+What the coach says first, at most once a day, in the Coach drawer (a dot on the button, never a pop-up). Each moment is
+written and checked by a person and names the study or agency page it rests on ("Why I say this"). Entries ship
+`approved: false`; Harun approves the copy and the source before one shows. The rules above all hold, and three more:
+ask how the week is going rather than repeat the plan (supportive accountability); a no is never pushed to the phone; a
+check-in answer can decide that a moment shows but is never shown or quoted. `autoapply moments-list` prints the library.
+
 ## Keeping it honest
 - `autoapply/market.yaml` is refreshed monthly, after the jobs report and JOLTS. A line older than 45 days hides itself.
 - Do not claim (the evidence doesn't support it): "people adapt to unemployment", "any job fixes it", "it takes N weeks",

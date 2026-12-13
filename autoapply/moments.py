@@ -6,7 +6,7 @@ applies today. The design is in the monorepo's docs/superpowers/specs/2026-12-13
 Mood answers, day notes and Think-it-through notes may only gate a moment; they are never shown or quoted."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
@@ -244,3 +244,65 @@ def resea_soon(sig: dict) -> str | None:
     if not r or not 0 <= r["days"] <= 3:
         return None
     return f"{r['due']}:{'close' if r['days'] <= 1 else 'ahead'}"
+
+
+# ---- the mentor: what happened in the search ----------------------------------------------------------------------
+
+@trigger
+def rejection(sig: dict) -> str | None:
+    """A no from today or yesterday: in the drawer only, never pushed (the research doc: batch no's, never push one)."""
+    return sig["rejection"]["id"] if sig.get("rejection") else None
+
+
+@trigger
+def hard_days(sig: dict) -> str | None:
+    """Several rough check-in answers lately (only a gate: the answers are never shown). Once a week at most."""
+    from .stats import week_start
+    return week_start(sig["today"]).isoformat() if sig.get("rough") else None
+
+
+@trigger
+def interview_invite(sig: dict) -> str | None:
+    """An interview email came in for an application: once per application."""
+    return sig["interview"]["job_id"] if sig.get("interview") else None
+
+
+@trigger
+def quiet_days(sig: dict) -> str | None:
+    """Four or more days with nothing logged, after the search has started: once per quiet stretch."""
+    n = sig.get("quiet_days") or 0
+    return (sig["today"] - timedelta(days=n)).isoformat() if n >= 4 and sig.get("applied") else None
+
+
+@trigger
+def first_reply(sig: dict) -> str | None:
+    """The very first reply of the search, from today or yesterday."""
+    return sig["first_reply"]["id"] if sig.get("first_reply") else None
+
+
+@trigger
+def long_search(sig: dict) -> str | None:
+    """Week 8, 12 and 16 of the search: once each."""
+    n = sig.get("search_week") or 0
+    return str(n) if n in (8, 12, 16) else None
+
+
+@trigger
+def plan_met(sig: dict) -> str | None:
+    """The week's plan is met: once a week."""
+    from .stats import week_start
+    return week_start(sig["today"]).isoformat() if sig.get("plan_met") else None
+
+
+def push_line(db, settings, today_: date) -> str:
+    """For the morning phone push, only for people with Coach checks in on: the work-search count when the day's moment
+    is the midweek or Friday ask. Counts only, never names or plan text (the 12-01 rule for ntfy)."""
+    from . import safety
+    from .prefs import Prefs
+    if not safety.active(Prefs(settings.data_dir, settings.raw).data, today_):
+        return ""
+    m = today(db, settings, today_)
+    if not m or m["id"] not in ("ws-midweek", "ws-friday"):
+        return ""
+    ws = (signals(db, settings, today_) or {}).get("ws") or {}
+    return f"Work search: {ws.get('done', 0)} of {ws.get('floor', 0)} this week."

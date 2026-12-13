@@ -232,3 +232,54 @@ def test_not_claiming_or_floor_zero_has_no_work_search_moment(s, db):
     assert _pick(db, s, WED) is None
     s.raw["work_search"].update(weekly_minimum=3, claiming=False)
     assert _pick(db, s, WED) is None
+
+
+# ---- Task 6: mentor moments and the midweek push line -----------------------------------------------------------
+
+def _mentor():
+    return [e for e in moments.load() if not e["trigger"].startswith(("ws_", "resea_")) and e["kind"] == "moment"]
+
+
+def _calm(s):
+    s.raw["work_search"]["claiming"] = False  # keep the work-search week out of these
+
+
+def test_mentor_triggers_fire(s, db):
+    _calm(s)
+    _sent(db, "gh:a:1", WED - timedelta(days=5), company="Initech")
+    pick = lambda day: moments.today(db, s, day, entries=_mentor(), approved_only=False)  # noqa: E731
+    assert pick(WED)["id"] == "quiet-days"
+    db.add_event({"id": "r1", "job_id": "gh:a:1", "kind": "rejected", "at": f"{WED.isoformat()} 09:00",
+                  "sender": "Initech <no@initech.com>", "subject": "Update"})
+    m = pick(WED)
+    assert m["id"] == "rejection" and "Initech" in m["title"]
+
+
+def test_long_search_week_and_first_reply(s, db):
+    _calm(s)
+    start = WED - timedelta(weeks=7)
+    _sent(db, "gh:a:1", start)
+    for i in range(2, 9):
+        _sent(db, f"gh:a:{i}", WED - timedelta(days=i % 3))
+    assert moments.signals(db, s, WED)["search_week"] == 8
+    assert moments.today(db, s, WED, entries=_mentor(), approved_only=False)["id"] == "long-search"
+    db.add_event({"id": "f1", "job_id": "gh:a:2", "kind": "recruiter", "at": f"{WED.isoformat()} 08:00",
+                  "sender": "Hooli <hr@hooli.com>", "subject": "Hello"})
+    assert moments.today(db, s, WED, entries=_mentor(), approved_only=False)["id"] == "first-reply"
+
+
+def test_push_line_counts_only_midweek(s, db, monkeypatch):
+    from autoapply.prefs import Prefs
+    p = Prefs(s.data_dir, s.raw)
+    p.data["coach_checks_in"] = True
+    p.save()
+    s.raw["work_search"]["certify_day"] = ""
+    _sent(db, "gh:a:1", SUN + timedelta(days=1), company="Initech")
+    entries = [{**e, "approved": True} for e in _ws_entries()]
+    monkeypatch.setattr(moments, "load", lambda path=None: entries)
+    line = moments.push_line(db, s, WED)
+    assert line == "Work search: 1 of 3 this week."
+    assert moments.push_line(db, s, SUN + timedelta(days=1)) == ""   # not midweek or Friday: nothing new to push
+    p.data["coach_checks_in"] = False
+    p.save()
+    assert moments.push_line(db, s, WED) == ""

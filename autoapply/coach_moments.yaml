@@ -83,3 +83,90 @@
   why: "Each week you claim, you confirm you looked for work. This week, that's taken care of."
   source: {name: "U.S. Department of Labor, claim application guidance", url: "https://www.dol.gov/agencies/eta/ui-modernization/customer-experience/improve-applications/initial-application-instructions", checked: 2026-12-13}
   approved: false
+
+# ---- the mentor: what happened in the search -----------------------------------------------------------------------
+# Sources are papers the research docs read in full (research/psychology-of-job-search-and-unemploymentpal.md, its
+# papers/ folder). Copy follows VOICE.md: say it's hard, name what they did, credit not shortfall, no research figures.
+
+- id: rejection
+  kind: moment
+  trigger: rejection
+  priority: 80
+  once: event
+  title: "A no from {company}."
+  body: "That stings. Most applications end this way, even good ones, and it says more about the odds than about you. When you're ready, there's one thing in your control: the next one."
+  action: {label: "See what's ready", href: "/roles"}
+  why: "Searches run on repeated no's and silence; managing the hard feelings is what keeps people going, and it gets harder as a search goes on."
+  source: {name: "Wanberg, Zhu, Kanfer and Zhang (2012), After the pink slip, Academy of Management Journal", url: "https://carlsonschool.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_kanfer_zhu_zhang_2012_0.pdf", checked: 2026-12-13}
+  approved: false
+
+- id: hard-days
+  kind: moment
+  trigger: hard_days
+  priority: 75
+  once: week
+  title: "Some weeks are heavier than others."
+  body: "A long search wears on most people. It isn't a sign something's wrong with you, and you don't have to carry it alone."
+  action: {label: "People to talk to", href: "/#support"}
+  why: "Distress tends to grow the longer a search runs, and it's the situation, not a personal failing."
+  source: {name: "Wanberg, Zhu, Kanfer and Zhang (2012), After the pink slip, Academy of Management Journal", url: "https://carlsonschool.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_kanfer_zhu_zhang_2012_0.pdf", checked: 2026-12-13}
+  approved: false
+
+- id: interview-invite
+  kind: moment
+  trigger: interview_invite
+  priority: 65
+  once: event
+  title: "An interview with {company}."
+  body: "That's your work paying off. Your prep pack has the role, your stories and questions to ask."
+  action: {label: "Open your prep", href: "/#interviews"}
+  why: "Interview preparation is one of the skills in the job-search programmes that work best, alongside confidence and support."
+  source: {name: "Liu, Huang and Wang (2014), Psychological Bulletin", url: "https://doi.org/10.1037/a0035923", checked: 2026-12-13}
+  approved: false
+
+- id: quiet-days
+  kind: moment
+  trigger: quiet_days
+  priority: 55
+  once: event
+  title: "A few quiet days happen."
+  body: "Searches have slow stretches; it isn't a verdict on you. One small thing today counts as progress."
+  action: {label: "Message {contact}", href: "/dua?tab=people", fallback: {label: "Find one role", href: "/roles"}}
+  why: "On days people feel they made some progress, their effort holds steadier on the days after. One small step is progress."
+  source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
+  approved: false
+
+- id: first-reply
+  kind: moment
+  trigger: first_reply
+  priority: 45
+  once: event
+  title: "Your first reply came in, from {company}."
+  body: "Whatever it says, it means your applications are being read. That's worth noticing."
+  action: {label: "Read it", href: "/inbox?show=all"}
+  why: "Noticing real progress keeps effort steadier through a search."
+  source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
+  approved: false
+
+- id: long-search
+  kind: moment
+  trigger: long_search
+  priority: 40
+  once: event
+  title: "Week {n} of your search."
+  body: "That's a long stretch, and you're still at it. A steady routine and a short plan for the week help many people keep going."
+  action: {label: "Plan this week", href: "/plan"}
+  why: "Keeping yourself going gets harder as a search goes on; a work-day routine is a common way people cope."
+  source: {name: "Wanberg, Basbug, Van Hooft and Samtani (2012), Navigating the black hole, Personnel Psychology", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_basbug_vanhooft_samtani_2012.pdf", checked: 2026-12-13}
+  approved: false
+
+- id: plan-met
+  kind: moment
+  trigger: plan_met
+  priority: 30
+  once: week
+  title: "You did what you planned this week."
+  body: "You set it and you followed through. The rest of the week is yours."
+  why: "Planning when and how you'll do something makes people much more likely to do it, and you just did."
+  source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
+  approved: false
