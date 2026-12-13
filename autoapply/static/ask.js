@@ -44,7 +44,7 @@
   box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-labelledby", "askd-h");
   box.inert = true;
-  const head = el("div", "askd-head"), h = el("h2", null, "Ask"), x = el("button", "askd-x");
+  const head = el("div", "askd-head"), h = el("h2", null, "Your coach"), x = el("button", "askd-x");
   h.id = "askd-h";
   x.type = "button";
   x.setAttribute("aria-label", "Close Ask");
@@ -53,10 +53,10 @@
   const form = el("form", "askd-form"), q = el("textarea"), send = el("button", "askd-send");
   q.id = "askd-q";
   q.rows = 1;
-  q.placeholder = "Ask, or paste a job link";
-  q.setAttribute("aria-label", "Ask a question or paste a job link");
+  q.placeholder = "Ask your coach, or paste a job link";
+  q.setAttribute("aria-label", "Ask your coach a question or paste a job link");
   send.type = "submit";
-  send.setAttribute("aria-label", "Ask");
+  send.setAttribute("aria-label", "Send");
   send.append(stroke(svg(ICON_SEND)));
   form.append(q, send);
   const body = el("div", "askd-body");
