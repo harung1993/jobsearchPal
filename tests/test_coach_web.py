@@ -512,3 +512,15 @@ def test_record_tips_skip_the_headline(env, monkeypatch):
     week = _client(s, db).get("/ask/week").text
     assert ">From your record<" in week and "Greenhouse answers you most" in week and "Replies take about 6 days" in week
     assert "12 applications sent" not in week and "People you know were behind" not in week
+
+
+def test_tip_for_today_shows_with_its_source(env, monkeypatch):
+    from datetime import date as _d
+    from autoapply import moments
+    s, db = env
+    tip = {"id": "t-tip", "kind": "tip", "trigger": "any", "priority": 0, "once": "day", "approved": True,
+           "title": "Keep a short list.", "body": "Who and when.", "why": "It helps you follow up.",
+           "source": {"name": "CareerOneStop", "url": "https://www.careeronestop.org/x", "checked": _d.today()}}
+    monkeypatch.setattr(moments, "load", lambda path=None: [tip])
+    week = _client(s, db).get("/ask/week").text
+    assert ">Tip for today<" in week and "Keep a short list." in week and 'href="https://www.careeronestop.org/x"' in week

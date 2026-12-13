@@ -170,3 +170,97 @@
   why: "Planning when and how you'll do something makes people more likely to do it, and you just did."
   source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
   approved: false
+
+# ---- tips for today (kind: tip; trigger is a stage) -----------------------------------------------------------------
+# One a day, the same all day, from the most specific stage that has an approved tip (moments.tip_for_today).
+# CareerOneStop is the U.S. Department of Labor's job-search site.
+
+- id: tip-thank-you-note
+  kind: tip
+  trigger: interview_soon
+  title: "Send a thank-you note within a day."
+  body: "After an interview, a short note to each person you met: thank them, say you're still interested, and add anything you forgot to mention. Even if it didn't go well."
+  why: "The Department of Labor's job-search guide recommends a note to every interviewer within 24 hours."
+  source: {name: "CareerOneStop (U.S. Department of Labor), Thank-you notes", url: "https://www.careeronestop.org/JobSearch/Interview/thank-you-notes.aspx", checked: 2026-12-13}
+  approved: false
+
+- id: tip-job-center
+  kind: tip
+  trigger: claim_day
+  title: "Your local job center is free."
+  body: "American Job Centers offer free workshops, resume reviews and interview practice. Ask whether your state counts a workshop toward your work search."
+  why: "Job centers are funded to help people looking for work, at no cost."
+  source: {name: "CareerOneStop (U.S. Department of Labor), American Job Center Finder", url: "https://www.careeronestop.org/LocalHelp/AmericanJobCenters/american-job-centers.aspx", checked: 2026-12-13}
+  approved: false
+
+- id: tip-when-and-where
+  kind: tip
+  trigger: quiet_week
+  title: "Give the next step a time."
+  body: "Not just 'apply this week', but 'tomorrow at 9, at the kitchen table, one application'. A plan that says when and where is much easier to keep."
+  why: "Plans that name when and where make people much more likely to follow through."
+  source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
+  approved: false
+
+- id: tip-one-small-step
+  kind: tip
+  trigger: quiet_week
+  title: "One small step counts."
+  body: "One application, or one message to someone you know. Days with a little progress make the next days easier."
+  why: "On days people feel they made some progress, their effort holds steadier on the days after."
+  source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
+  approved: false
+
+- id: tip-shape-the-day
+  kind: tip
+  trigger: long_search
+  title: "Give the days a shape."
+  body: "A start time, a stop time, and one thing that isn't the search. A job gave days their shape; it helps to give them one back."
+  why: "Losing the daily structure a job gave is one of the ways time out of work wears on people."
+  source: {name: "Latent deprivation model, meta-analysis (2023)", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10017486/", checked: 2026-12-01}
+  approved: false
+
+- id: tip-weak-ties
+  kind: tip
+  trigger: no_interviews_yet
+  title: "Think of someone you know a little."
+  body: "A former coworker you haven't talked to in a while, or someone from a class or a team. People you see now and then often hear of jobs you don't."
+  why: "In a classic study, people who found jobs through contacts mostly heard about them from people they saw only occasionally."
+  source: {name: "Granovetter (1973), The strength of weak ties, American Journal of Sociology", url: "https://doi.org/10.1086/225469", checked: 2026-12-13}
+  approved: false
+
+- id: tip-posting-words
+  kind: tip
+  trigger: no_interviews_yet
+  title: "Use the posting's own words."
+  body: "Where your experience really fits, describe it with the terms the job ad uses. Screening software looks for them, and a different word can be missed."
+  why: "The Department of Labor's resume guide advises matching a posting's keywords, truthfully."
+  source: {name: "CareerOneStop (U.S. Department of Labor), Applicant tracking systems", url: "https://www.careeronestop.org/JobSearch/Resumes/ResumeGuide/TopResumeStrategies/applicant-tracking-systems.aspx", checked: 2026-12-13}
+  approved: false
+
+- id: tip-informational
+  kind: tip
+  trigger: early
+  title: "Ask to learn, not for a job."
+  body: "An informational interview is 15 to 30 minutes with someone in a role or company you're curious about. Come with a few questions, and send a thank-you after."
+  why: "The Department of Labor's guide suggests informational interviews to learn about careers and companies."
+  source: {name: "CareerOneStop (U.S. Department of Labor), Informational interview", url: "https://www.careeronestop.org/JobSearch/Network/informational-interviews.aspx", checked: 2026-12-13}
+  approved: false
+
+- id: tip-keep-a-list
+  kind: tip
+  trigger: any
+  title: "Keep a short list of who you talked to."
+  body: "Who, when, and what you talked about. It makes following up easy, and People in your work-search log does it for you."
+  why: "The Department of Labor's guide recommends tracking contacts so you can follow up."
+  source: {name: "CareerOneStop (U.S. Department of Labor), Informational interview", url: "https://www.careeronestop.org/JobSearch/Network/informational-interviews.aspx", checked: 2026-12-13}
+  approved: false
+
+- id: tip-associations
+  kind: tip
+  trigger: any
+  title: "Look up a professional association."
+  body: "Most fields have one, often with events, job boards and a newsletter. It's a good way to hear about jobs that aren't advertised."
+  why: "The Department of Labor's guide calls professional associations one of the best ways to learn about trends and unadvertised jobs."
+  source: {name: "CareerOneStop (U.S. Department of Labor), How to network", url: "https://www.careeronestop.org/JobSearch/Network/how-to-network.aspx", checked: 2026-12-13}
+  approved: false

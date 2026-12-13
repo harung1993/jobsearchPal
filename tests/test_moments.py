@@ -298,3 +298,33 @@ def test_each_moment_names_its_own_company(s, db):
     iv = [e for e in moments.load() if e["id"] == "interview-invite"][0]
     assert moments.render(iv, sig, "x")["title"] == "An interview with Hooli."
     assert sig["first_reply"] is None or sig["first_reply"]["company"] == "Hooli"   # a no is never a 'first reply'
+# ---- Task 8: tip for today ---------------------------------------------------------------------------------------
+
+def _tip(id_, stage):
+    return {"id": id_, "kind": "tip", "trigger": stage, "priority": 0, "once": "day", "approved": True,
+            "title": f"{id_} tip", "body": "Body.", "why": "Why.",
+            "source": {"name": "S", "url": "https://example.org", "checked": date.today()}}
+
+
+def test_stage_order():
+    base = {"interview": None, "ws": None, "quiet_days": 0, "search_week": 1, "applied": 2, "today": WED}
+    assert moments.stage(base) == ["early", "any"]
+    assert moments.stage({**base, "interview": {"job_id": "x", "company": "Hooli"}})[0] == "interview_soon"
+    assert moments.stage({**base, "applied": 30, "search_week": 9}) == ["long_search", "no_interviews_yet", "any"]
+    assert moments.stage({**base, "quiet_days": 5})[0] == "quiet_week"
+
+
+def test_same_tip_all_day_and_rotates_tomorrow(s, db):
+    tips = [_tip("a", "any"), _tip("b", "any"), _tip("c", "early")]
+    t1 = moments.tip_for_today(db, s, WED, entries=tips)
+    assert t1 == moments.tip_for_today(db, s, WED, entries=tips)
+    assert t1["id"] == "c"                                       # no record yet: 'early' is the most specific match
+    _sent(db, "gh:a:1", WED)
+    for i in range(2, 31):
+        _sent(db, f"gh:a:{i}", WED - timedelta(weeks=10))
+    ids = {moments.tip_for_today(db, s, WED + timedelta(days=d), entries=tips)["id"] for d in range(4)}
+    assert ids == {"a", "b"}                                     # 'any' tips rotate by day
+
+
+def test_no_approved_tips_no_block(s, db):
+    assert moments.tip_for_today(db, s, WED, entries=[{**_tip("a", "any"), "approved": False}]) is None

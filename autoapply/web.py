@@ -551,7 +551,8 @@ def make_app(settings, db: DB) -> FastAPI:
         return HTMLResponse(env.get_template("_ask_week.html").render(
             week_panel=panel, plan=wk_plan, plan_summary=goals.summary(wg) if wg else "", start=_start(s, today),
             suggested=not wk_plan and bool(coachday.suggested_totals(card_)), moment=moments.today(db, settings, today),
-            record_tips=[c for c in insights.cards(db, today, floor=floor) if c["k"] != "Your record"][:2]))
+            record_tips=[c for c in insights.cards(db, today, floor=floor) if c["k"] != "Your record"][:2],
+            tip=moments.tip_for_today(db, settings, today)))
 
     @app.get("/coach/peek")
     def coach_peek():
