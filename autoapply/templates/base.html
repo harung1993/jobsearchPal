@@ -338,8 +338,34 @@ Applied on a different day? Use Applied elsewhere in the menu to pick the date.<
  <h2 id="ask-t"></h2><div id="ask-b" class="ask-b"></div>
  <div class="ask-acts"><button class="btn" value="no" id="ask-no">Cancel</button><button class="btn primary" value="yes" id="ask-ok">OK</button></div>
 </form></dialog>
+{# Side sheet (2026-12-13): dialog.side-sheet slides in from the right on the Ask drawer's curve (the week planner, the
+   work-search week); full width on a phone; reduced motion fades only; no forwards fills (the end state sits on
+   .closing). Script below: [data-open] opens a dialog, data-swap first closes the one it sits in so two never stack;
+   sheetClose slides a sheet out before it closes (X, backdrop, Escape); a form marked data-stay inside an open sheet
+   (Done, Adjust a day) brings it back after sendInPage's reload (sessionStorage jsp-sheet, no slide). Jinja comments
+   only here: base.html is in every page, and the Leads page has a size budget (test_leads_page_stays_light). #}
 <style>.ask{border:1px solid var(--line-2);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:20px 22px;
  width:min(520px,calc(100vw - 32px));box-shadow:var(--shadow-lg,0 12px 32px rgba(0,0,0,.2))}.ask::backdrop{background:rgba(20,16,8,.45)}
+dialog.side-sheet{position:fixed;inset:12px 12px 12px auto;margin:0;height:auto;max-height:none;max-width:none;width:min(520px,calc(100vw - 24px));padding:0;
+ display:none;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);
+ box-shadow:var(--shadow-lg,0 24px 60px rgba(0,0,0,.2));overflow:hidden;overscroll-behavior:contain}
+dialog.side-sheet[open]{display:flex;animation:sheet-in 420ms cubic-bezier(.32,.72,0,1)}
+dialog.side-sheet.instant[open]{animation:none}dialog.side-sheet.instant::backdrop{animation:none}
+dialog.side-sheet.closing{transform:translateX(calc(100% + 24px));animation:sheet-out 240ms var(--ease-out)}
+dialog.side-sheet::backdrop{background:rgba(10,12,14,.32);animation:sheet-fade 320ms var(--ease-out)}
+dialog.side-sheet.closing::backdrop{opacity:0;animation:sheet-fade-out 240ms var(--ease-out)}
+@keyframes sheet-in{from{transform:translateX(calc(100% + 24px))}}@keyframes sheet-out{from{transform:none}}
+@keyframes sheet-fade{from{opacity:0}}@keyframes sheet-fade-out{from{opacity:1}}
+.sheet-head{display:flex;align-items:flex-start;gap:12px;padding:20px 16px 12px 24px;border-bottom:1px solid var(--line)}
+.sheet-head>div{flex:1;min-width:0}.sheet-head h2{margin:0;font-size:22px;font-weight:700;line-height:1.3}.sheet-head .sub{margin:2px 0 0;font-size:14px;color:var(--ink-2)}
+.sheet-x{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--ink-2);cursor:pointer}
+.sheet-x:hover{background:var(--surface-2)}.sheet-x svg{width:18px;height:18px}
+.sheet-body{flex:1;overflow:auto;padding:20px 24px 28px;overscroll-behavior:contain}
+@media (max-width:640px){dialog.side-sheet{inset:0;width:100vw;border-radius:0;border:0}}
+@media (prefers-reduced-motion:reduce){html:not([data-motion="full"]) dialog.side-sheet[open]{animation-name:sheet-fade;animation-duration:200ms}
+ html:not([data-motion="full"]) dialog.side-sheet.closing{transform:none;opacity:0;animation-name:sheet-fade-out;animation-duration:200ms}}
+html[data-motion="reduced"] dialog.side-sheet[open]{animation-name:sheet-fade;animation-duration:200ms}
+html[data-motion="reduced"] dialog.side-sheet.closing{transform:none;opacity:0;animation-name:sheet-fade-out;animation-duration:200ms}
 .ask.err h2{color:var(--bad)}.ask .code{color:var(--ink-3);font-size:13px;margin:0}
 /* Log an application (form kit, 2026-11-18): one group for who and what, when as three choices, the rest on request. */
 .la{width:min(540px,calc(100vw - 32px));padding:0;overflow:hidden}
@@ -434,6 +460,7 @@ async function sendInPage(f,by){
   if(dest.origin!==location.origin){location.assign("/");return}  // the server only ever redirects within this site
   // Back to the page you were on: come back to the same spot, not the top (restored by the script at the end of this page).
   if(dest.pathname===location.pathname){try{sessionStorage.setItem("jsp-scroll",JSON.stringify({p:dest.pathname,y:scrollY}))}catch(_){}
+   const sh=f.hasAttribute("data-stay")&&f.closest("dialog.side-sheet[open]");if(sh)try{sessionStorage.setItem("jsp-sheet",sh.id)}catch(_){}
    location.assign(dest.pathname+dest.search);return}
   // Another page: fetch drops the #section from a redirect; put back the one the form's back= asked for
   const b=f.querySelector("input[name=back]"),m=b&&/#([\w-]+)$/.exec(b.value),h=m?"#"+encodeURIComponent(m[1]):"";
@@ -483,11 +510,21 @@ document.querySelectorAll("form.la-kit").forEach(f=>{const iso=x=>new Date(x-new
   if(f.url.value){d.querySelector('[data-opt="url"]').hidden=false;d.querySelector('[data-reveal="url"]').setAttribute("aria-expanded","true")}
   setWhen("today");d.showModal();(f.company.value?f.title:f.company).focus()})})();
 // Put-away panels: any [data-open="<dialog id>"] opens that dialog; [data-close] or a click on the backdrop closes it.
+const sheetClose=d=>{if(!d.open||d.classList.contains("closing"))return;
+ if(!d.classList.contains("side-sheet")||!d.getAnimations){d.close();return}
+ d.classList.add("closing");const done=()=>{d.classList.remove("closing");d.close()};
+ const a=d.getAnimations();a.length?Promise.all(a.map(x=>x.finished)).then(done,done):done()};
+window.sheetClose=sheetClose;
+(()=>{let id;try{id=sessionStorage.getItem("jsp-sheet");sessionStorage.removeItem("jsp-sheet")}catch(_){}
+ const d=id&&document.getElementById(id);if(!d||!d.showModal||d.open)return;
+ d.classList.add("instant");d.showModal();requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.remove("instant")))})();
+document.addEventListener("cancel",e=>{if(e.target.matches&&e.target.matches("dialog.side-sheet")){e.preventDefault();sheetClose(e.target)}},true);
 document.addEventListener("click",e=>{const o=e.target.closest("[data-open]");
- if(o){const d=document.getElementById(o.dataset.open);if(d&&d.showModal){e.preventDefault();d.showModal()}return}
- const c=e.target.closest("dialog [data-close]");if(c){c.closest("dialog").close();return}
- if(e.target.matches&&e.target.matches("dialog.g-lookback[open]")){const r=e.target.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}});
+ if(o){const d=document.getElementById(o.dataset.open);if(d&&d.showModal){e.preventDefault();
+  const from=o.hasAttribute("data-swap")&&o.closest("dialog[open]");if(from)from.close();if(!d.open)d.showModal()}return}
+ const c=e.target.closest("dialog [data-close]");if(c){sheetClose(c.closest("dialog"));return}
+ if(e.target.matches&&e.target.matches("dialog.g-lookback[open],dialog.side-sheet[open]")){const r=e.target.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheetClose(e.target)}});
 // After an action that reports back (?done=...), say so in the dialog, then tidy the address bar.
 (()=>{const u=new URL(location.href),m=u.searchParams.get("done");if(!m||!ask)return;
  u.searchParams.delete("done");history.replaceState(null,"",u.pathname+u.search+u.hash);

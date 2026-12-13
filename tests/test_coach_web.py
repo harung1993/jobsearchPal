@@ -293,13 +293,26 @@ def test_more_menu_holds_person_actions(env):
 
 
 def test_plan_disclosure_stays_folded_for_suggested_week(env):
-    """On Today the week's editor stays folded (2026-12-07); its summary says a suggested week is waiting."""
+    """On Today the week's editor stays put away (a sheet since 2026-12-13); its line says a suggested week is waiting."""
     s, db = env
     _row_with(db, week={"apps": 4, "reach": 120, "prep": 0, "learn": 0, "why": "Keep the pace."})
     html = _client(s, db).get("/").text
     tag = html[html.index('id="plan"'):]
     assert not tag[:tag.index(">")].endswith("open")
     assert "a suggested week to look at" in html
+
+
+def test_planner_opens_in_a_sheet(env):
+    """Plan it, Change and the weekly question open the planner in a side sheet (Harun 2026-12-13), never a page jump;
+    the sheet holds the form once, so its ids stay unique."""
+    s, db = env
+    _row_with(db, week={"apps": 4, "reach": 120, "prep": 0, "learn": 0, "why": "Keep the pace."})
+    html = _client(s, db).get("/").text
+    sheet = html[html.index('id="plan"'):]
+    sheet = sheet[:sheet.index("</dialog>")]
+    assert 'action="/plan"' in sheet and "Use this plan" in sheet
+    assert html.count('id="plan-h"') == 1
+    assert 'data-open="plan"' in html and "document.getElementById('plan').open=true" not in html
 
 
 def test_week_numbers_in_the_greeting(env):
@@ -409,7 +422,7 @@ def test_lower_sections_sit_in_cards(env):
     db.update("gh:hooli:9", status="skipped", error="coach: On-site in New York")
     html = _client(s, db).get("/").text
     assert 'class="yc-card yc-ready"' in html and 'class="yc-card yc-fold"' in html
-    assert '<details class="yc-card yc-plancard" id="plan"' in html
+    assert '<dialog class="side-sheet yc-plansheet" id="plan"' in html
     assert 'class="yc-badge"' in html and ">Show<" not in html
 
 
