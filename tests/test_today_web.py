@@ -121,6 +121,45 @@ def test_dua_strip_values(s, db):
     assert d["weeks_allowed"] == 26 and 0 < d["weeks_left"] <= 26
 
 
+def _sent(db, jid, day):
+    db.upsert_job({"id": jid, "ats": "greenhouse", "company": "Hooli", "title": "Data Engineer", "location": "",
+                   "url": "u", "apply_url": "u", "description": ""})
+    db.update(jid, status="submitted", submitted_at=f"{day.isoformat()} 10:00")
+
+
+def test_dua_week_says_what_this_week_needs(s, db):
+    """The sheet behind the work-search tile (2026-12-13): how many more by Saturday, what's logged, what counts."""
+    wed = date(2026, 12, 16)
+    _sent(db, "gh:hooli:1", date(2026, 12, 14))
+    w = dayplan.dua_week(db, s, wed)
+    assert (w["done"], w["left"], w["days_left"]) == (1, 2, 3)
+    assert w["start"] == date(2026, 12, 13) and w["end"] == date(2026, 12, 19)
+    assert [r["company"] for r in w["rows"]] == ["Hooli"] and w["zip"] == "/dua/2026-12-13.zip"
+    assert not w["claim_today"] and w["last"] is None
+    assert w["rule"] is None and w["ideas"]  # no state picked: the usual list
+    s.raw["work_search"]["state"] = "MA"
+    w = dayplan.dua_week(db, s, wed)
+    assert w["rule"]["name"] == "Massachusetts" and w["rule"]["minimum"] == 3 and not w["rule"]["rule"].endswith(".")
+
+
+def test_dua_week_on_claim_day_leads_with_the_week_being_claimed(s, db):
+    """Claim day (Sunday here) certifies the week that just ended, so it comes first, with its proof."""
+    _sent(db, "gh:hooli:2", date(2026, 12, 10))
+    w = dayplan.dua_week(db, s, date(2026, 12, 13))
+    assert w["claim_today"] and w["done"] == 0
+    assert w["last"]["start"] == date(2026, 12, 6) and w["last"]["count"] == 1
+    assert w["last"]["zip"] == "/dua/2026-12-06.zip" and w["zip"] == ""
+
+
+def test_dua_tile_opens_the_week_sheet(s, db):
+    html = _client(s, db).get("/").text
+    tiles = html[html.index('class="tiles"'):html.index("</dl>")]
+    assert 'data-open="dua-week"' in tiles
+    sheet = html[html.index('id="dua-week"'):]
+    sheet = sheet[:sheet.index("</dialog>")]
+    assert "DUA this week" in sheet and "What counts" in sheet and "more by Saturday" in sheet or "more today" in sheet
+
+
 def test_phone_bar_highlights_progress_for_people_and_avatar_shows_setup_left(s, db):
     """People (in the work-search log) belongs to Progress; unfinished setup shows as a dot on the account avatar."""
     c = _client(s, db)

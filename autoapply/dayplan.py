@@ -347,6 +347,41 @@ def dua_strip(db, settings, today: date) -> dict | None:
             "weeks_left": run["left"] if run else None, "weeks_allowed": run["allowed"] if run else None}
 
 
+
+def dua_week(db, settings, today: date) -> dict | None:
+    """What this work-search week needs, for the sheet the Today tile opens (Harun 2026-12-13): how many more and by
+    when, what was logged, what counts in the person's state, and on claim day the week being certified (the one that
+    just ended, Sunday to Saturday), first. None when not claiming."""
+    from . import benefits, stats
+    from .web import my_state
+    strip = dua_strip(db, settings, today)
+    if not strip:
+        return None
+
+    def rows_of(w):
+        return [{"date": r["date"], "type": r["type"], "company": r["company"], "position": r["position"],
+                 "counts": bool(r["counts"])} for r in (w or {}).get("rows", [])]
+
+    weeks = stats.dua_weeks(db, today)
+    start = stats.week_start(today)
+    cur = next((w for w in weeks if w["start"] == start), None)
+    claim_today = bool(strip["claim_day"]) and benefits.DAYS[today.weekday()] == strip["claim_day"]
+    last = None
+    if claim_today:
+        ls = start - timedelta(days=7)
+        lw = next((w for w in weeks if w["start"] == ls), None)
+        last = {"start": ls, "end": ls + timedelta(days=6), "count": lw["count"] if lw else 0, "rows": rows_of(lw),
+                "zip": f"/dua/{ls.isoformat()}.zip" if lw else ""}
+    rule = my_state(settings)
+    return {**strip, "start": start, "end": start + timedelta(days=6), "rows": rows_of(cur),
+            "left": max(0, strip["floor"] - strip["done"]), "days_left": (start + timedelta(days=6) - today).days,
+            "zip": f"/dua/{start.isoformat()}.zip" if cur else "", "claim_today": claim_today, "last": last,
+            "rule": {"name": rule["name"], "minimum": rule.get("weekly_minimum"), "varies": bool(rule.get("varies")),
+                     "rule": (rule.get("rule") or "").rstrip(". "), "report": (rule.get("report") or "").rstrip(". ")}
+            if rule else None,
+            "ideas": list(rule.get("counts") or []) if rule and rule.get("counts") else list(benefits.SUGGESTIONS)}
+
+
 def talk_due(db, today: date, prefs_data: dict) -> bool:
     """Show the Talk to someone card: 3 rough answers among the last 5, not shown in the last 14 days, the coach on.
     Calling it when due records it as shown (once per 14 days; "Not now" is the same)."""
