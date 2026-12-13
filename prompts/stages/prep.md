@@ -8,8 +8,10 @@ Use the interview emails to tell the stage (recruiter screen, hiring manager, te
   or Indeed interview pages readable without signing in, Reddit, Blind, levels.fyi, the company's blog). Link
   every source. If little is public, say so; never make questions up and call them reported.
 - **Likely questions for this role**: from the posting's requirements (label these "from the posting").
-- **Your stories**: 5-6 behavioral questions, each with a short STAR answer from real experience in materials/
-  and CLAUDE.local.md, with real numbers.
+- **Your stories**: 5-6 behavioral questions, each with a short STAR answer. Start from the person's own kept stories
+  (`autoapply stories` prints the answers they kept in interview practice): use their words and facts, tighten lightly,
+  and say which ones came from their stories. Fill the rest from real experience in materials/ and CLAUDE.local.md,
+  with real numbers. Never invent a story, and never change or delete theirs.
 - **About them**: what they do, recent news with links and dates, the team.
 - **Questions to ask** (5-8) and **Pay** (the ask from notes.md, and the posted range).
 

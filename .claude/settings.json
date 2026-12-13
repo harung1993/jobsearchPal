@@ -13,6 +13,7 @@
       "Bash(autoapply scan:*)",
       "Bash(autoapply fill:*)",
       "Bash(autoapply resume-outline)",
+      "Bash(autoapply stories)",
       "Bash(autoapply build-docs:*)",
       "Bash(autoapply candidates:*)",
       "Bash(autoapply people add-found:*)",

@@ -165,3 +165,21 @@ def test_feedback_route_and_button_only_with_chat(db, s, monkeypatch):
     assert r["text"] == "Nice. Add a number."
     r = c.post("/practice/feedback", data={"question": "Q?", "answer": "I want to end my life"}).json()
     assert r["kind"] == "crisis" and "988" in r["html"]
+
+
+def test_stories_command_prints_kept_answers_for_prep(db, s, tmp_path, capsys):
+    """Prep packs start from the person's kept stories (2026-12-13): `autoapply stories` prints them, read only, and
+    the prep stage is allowed to run it."""
+    import json
+    from pathlib import Path
+    from autoapply import cli
+    practice.add_story(db, "Tell me about a time you used SQL.", "I cut the report from 40 minutes to 3.", "SQL")
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(f"data_dir: {tmp_path / 'data'}\n")
+    cli.main(["--config", str(cfg), "stories"])
+    out = capsys.readouterr().out
+    assert "## Tell me about a time you used SQL. (SQL)" in out and "40 minutes to 3" in out
+    root = Path(__file__).resolve().parent.parent
+    allow = json.loads((root / ".claude" / "settings.json").read_text())["permissions"]["allow"]
+    assert "Bash(autoapply stories)" in allow
+    assert "autoapply stories" in (root / "prompts" / "stages" / "prep.md").read_text()
