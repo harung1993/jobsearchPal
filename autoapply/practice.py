@@ -23,3 +23,100 @@ def bank() -> list[dict]:
         if isinstance(c, str):
             q["source"] = {**q["source"], "checked": date.fromisoformat(c)}
     return out
+
+
+SCHEMA = """
+create table if not exists practice_log (   -- one row per finished session; the person's (AGENTS.md)
+  id integer primary key autoincrement, at text default (datetime('now', 'localtime')), day text, question_ids text,
+  minutes integer
+);
+create table if not exists stories (        -- answers the person kept as their stories; theirs (AGENTS.md)
+  id integer primary key autoincrement, at text default (datetime('now', 'localtime')), question text, answer text,
+  skill text, updated text
+);
+"""
+
+ROLE_TIP = "Pick one real situation: what was going on, what you did, and what changed, with a number if you have one."
+EXPLAIN_TIP = "Plain words, one everyday comparison, and one place you've used it."
+RECENT_DAYS = 14
+SESSION_MAX_MIN = 60
+
+
+def ensure(db) -> None:
+    db.conn.executescript(SCHEMA)
+
+
+def role_questions(db, for_job: str | None = None, limit_jobs: int = 10) -> list[dict]:
+    """Questions from the skills in the postings applied to (most frequent skill first), or one posting with for_job.
+    Plain patterns from learn.py, no AI: a question only names a skill the posting's own text mentions."""
+    from . import learn
+    if for_job:
+        j = db.get(for_job)
+        jobs = [j] if j and j.get("description") else []
+    else:
+        jobs = sorted(db.by_status("submitted"), key=lambda j: str(j.get("submitted_at") or ""), reverse=True)[:limit_jobs]
+    hits = learn.found_in_jobs(db, jobs) if jobs else {}
+    by: dict[str, list[str]] = {}
+    for j in jobs:
+        for sk in sorted(hits.get(j["id"]) or ()):
+            co = j.get("company") or ""
+            if co and co not in by.setdefault(sk, []):
+                by[sk].append(co)
+            by.setdefault(sk, [])
+    order = sorted(by, key=lambda k: (-len(by[k]), k))
+    out = []
+    for sk in order:
+        out.append({"id": f"role:{sk}:tell", "kind": "role", "text": f"Tell me about a time you used {sk}.",
+                    "tip": ROLE_TIP, "skill": sk, "companies": by[sk]})
+    for sk in order:
+        out.append({"id": f"role:{sk}:explain", "kind": "role",
+                    "text": f"How would you explain {sk} to someone outside your field?", "tip": EXPLAIN_TIP,
+                    "skill": sk, "companies": by[sk]})
+    return out
+
+
+def recent_ids(db, today: date, days: int = RECENT_DAYS) -> set[str]:
+    ensure(db)
+    since = date.fromordinal(today.toordinal() - days).isoformat()
+    rows = db.conn.execute("select question_ids from practice_log where day >= ?", (since,)).fetchall()
+    return {q for (ids,) in rows for q in str(ids or "").split(",") if q}
+
+
+def session(db, settings, today: date, for_job: str | None = None, n: int = 3) -> list[dict]:
+    """Three questions: one from the bank, then up to two from the roles (different skills first), padded from the bank.
+    Nothing practised in the last two weeks unless the pool runs out."""
+    recent = recent_ids(db, today)
+    pool = bank()
+    fresh_bank = [q for q in pool if q["id"] not in recent] or pool
+    start = today.toordinal() % len(fresh_bank)
+    bank_order = fresh_bank[start:] + fresh_bank[:start]
+    roles = [q for q in role_questions(db, for_job) if q["id"] not in recent]
+    picked_roles, skills = [], set()
+    for q in roles:                     # different skills first: tell, then explain
+        if q["skill"] not in skills and len(picked_roles) < n - 1:
+            picked_roles.append(q)
+            skills.add(q["skill"])
+    for q in roles:
+        if q not in picked_roles and len(picked_roles) < n - 1:
+            picked_roles.append(q)
+    out = [bank_order[0]] + picked_roles
+    for q in bank_order[1:]:
+        if len(out) >= n:
+            break
+        out.append(q)
+    return out[:n]
+
+
+def log(db, day: date, question_ids: list[str], minutes: int) -> int:
+    """A finished session: the questions (so they rest for two weeks) and its minutes, added to the day's interview-prep
+    goal on the plan (never to the work-search log). Returns the minutes credited."""
+    from . import goals
+    ensure(db)
+    m = max(0, min(int(minutes or 0), SESSION_MAX_MIN))
+    db.conn.execute("insert into practice_log (day, question_ids, minutes) values (?, ?, ?)",
+                    (day.isoformat(), ",".join(i for i in question_ids if i)[:2000], m))
+    db.conn.commit()
+    if m:
+        done = (goals._done(db, day) or {}).get("prep") or 0
+        goals.mark_done(db, day, "prep", done + m)
+    return m
