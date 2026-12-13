@@ -16,11 +16,15 @@
    {% else %}<p class="hello-line">{{ greet.line }}</p>{% endif %}
    {% if greet.market %}<p class="market">{{ greet.market.text }} {% set src = greet.market.source ~ ", checked " ~ nopad(strptime(greet.market.checked), "%b %-d, %Y") %}{% if greet.market.url %}<a href="{{ greet.market.url }}" target="_blank" rel="noopener" title="{{ src }}">Source</a>{% else %}<span title="{{ src }}">({{ src }})</span>{% endif %}</p>{% endif %}
   </div>
+  {# Every tile opens what it counts (Harun 2026-12-13): a stretched link inside the <dd>, so the <dl> stays a list of
+     terms and the count-up (count.js, the .cnt span) is untouched. Interviews: one opens its prep pack, more go to the
+     list on this page, none to the replies. #}
+  {% set iv_href = ('/prep/' ~ interviews[0].job.id|urlencode) if interviews|length == 1 else ('#interviews' if interviews else '/inbox?show=replies') %}
   <dl class="tiles" aria-label="This week">
-   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %}&nbsp;· claim&nbsp;{{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span></dd></div>{% endif %}
-   <div class="tile"><dt>application{{ '' if week_nums.sent == 1 else 's' }} sent</dt><dd data-count="{{ week_nums.sent }}" aria-label="{{ week_nums.sent }}{% if goal_totals and goal_totals.apps and plan %} of {{ goal_totals.apps }}{% endif %}"><span class="cnt">{{ week_nums.sent }}</span>{% if goal_totals and goal_totals.apps and plan %} <span>of {{ goal_totals.apps }}</span>{% endif %}</dd></div>
-   <div class="tile"><dt>interview{{ '' if interviews|length == 1 else 's' }}</dt><dd data-count="{{ interviews|length }}" aria-label="{{ interviews|length }}"><span class="cnt">{{ interviews|length }}</span></dd></div>
-   <div class="tile"><dt>repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week</dt><dd data-count="{{ week_nums.replies }}" aria-label="{{ week_nums.replies }}"><span class="cnt">{{ week_nums.replies }}</span></dd></div>
+   {% if support.dua and support.dua.floor %}<div class="tile"><dt>{{ support.dua.label }}{% if support.dua.claim_day %}&nbsp;· claim&nbsp;{{ support.dua.claim_day[:3] }}{% endif %}</dt><dd data-count="{{ support.dua.done }}" aria-label="{{ support.dua.done }} of {{ support.dua.floor }}"><span class="cnt">{{ support.dua.done }}</span> <span>of {{ support.dua.floor }}</span><a class="tile-go" href="/dua?tab=log" aria-label="{{ support.dua.label }}: {{ support.dua.done }} of {{ support.dua.floor }} this week. Open your log"></a></dd></div>{% endif %}
+   <div class="tile"><dt>application{{ '' if week_nums.sent == 1 else 's' }} sent</dt><dd data-count="{{ week_nums.sent }}" aria-label="{{ week_nums.sent }}{% if goal_totals and goal_totals.apps and plan %} of {{ goal_totals.apps }}{% endif %}"><span class="cnt">{{ week_nums.sent }}</span>{% if goal_totals and goal_totals.apps and plan %} <span>of {{ goal_totals.apps }}</span>{% endif %}<a class="tile-go" href="/roles?view=applied" aria-label="{{ week_nums.sent }} application{{ '' if week_nums.sent == 1 else 's' }} sent this week. See your applications"></a></dd></div>
+   <div class="tile"><dt>interview{{ '' if interviews|length == 1 else 's' }}</dt><dd data-count="{{ interviews|length }}" aria-label="{{ interviews|length }}"><span class="cnt">{{ interviews|length }}</span><a class="tile-go" href="{{ iv_href }}" aria-label="{{ interviews|length }} interview{{ '' if interviews|length == 1 else 's' }}. {{ 'Open the prep pack' if interviews|length == 1 else ('See them' if interviews else 'See your replies') }}"></a></dd></div>
+   <div class="tile"><dt>repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week</dt><dd data-count="{{ week_nums.replies }}" aria-label="{{ week_nums.replies }}"><span class="cnt">{{ week_nums.replies }}</span><a class="tile-go" href="/inbox?show=replies" aria-label="{{ week_nums.replies }} repl{{ 'y' if week_nums.replies == 1 else 'ies' }} this week. See your replies"></a></dd></div>
   </dl>
  </div>
   <div class="welcome-row">
@@ -117,7 +121,11 @@ document.querySelectorAll('[data-open="notes"]').forEach(a=>{const d=document.ge
 .welcome-top{display:grid;gap:18px 24px;align-items:start}
 .welcome-b{container-type:inline-size}@container (min-width:760px){.welcome-top{grid-template-columns:minmax(0,1fr) auto;align-items:center}.welcome-top .tiles{grid-template-columns:repeat(4,128px)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
-.tile{background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
+.tile{position:relative;background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;
+ transition:background-color 150ms var(--ease-out,ease),box-shadow 150ms var(--ease-out,ease),transform 120ms var(--ease-out,ease)}
+.tile-go{position:absolute;inset:0;border-radius:inherit;z-index:1}.tile-go:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.tile:has(.tile-go):hover{background:var(--surface);box-shadow:0 0 0 1px var(--line-2)}}
+.tile:has(.tile-go):active{transform:scale(.98)}
 .tile dd{margin:0;font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.tile dd span:not(.cnt){font-size:14px;font-weight:500;color:var(--ink-3)}
 .tile dt{font-size:13px;color:var(--ink-3);text-wrap:balance}
 .sit-sign{font-size:14px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.sit-sign a{font-weight:600}.sit-sign form{margin:0}.sit-sign .linkbtn{border:0;background:none;padding:0;font:inherit;color:var(--ink-3);text-decoration:underline;cursor:pointer}
@@ -237,7 +245,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 {# Ready for you's lists (2026-12-10): on their own card when the coach hasn't run, or under Today's three as
    "Also ready" when it has, leaving out the roles Today's three already holds, so no role shows twice. #}
 {% macro ready_body(skip) %}
- {% if interviews %}<div class="group-h"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
+ {% if interviews %}<div class="group-h" id="interviews"><b>Interviews</b><span>Good news first. Prep packs are written by the daily run.</span></div>{% endif %}
  {% for r in interviews %}<div class="ready"><div class="avatar iv" aria-hidden="true">{{ (r.job.company or '?')[:1]|upper }}</div>
   <div class="body"><div class="t">{{ co(r.job.company) }} · {{ r.job.title }} <span class="pill interview">Interview</span></div>
    <div class="m">{{ r.emails[0].subject|truncate(80) }} · {{ r.latest[5:10]|replace('-', '/') }}</div></div>
