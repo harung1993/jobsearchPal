@@ -1,6 +1,6 @@
 ; Inno Setup script for the jobsearchPal desktop app on Windows (Phase 4.2). A per-user install: no admin rights, no
 ; UAC prompt. Build with packaging/build-windows.ps1, which passes the version and makes the icon:
-;   iscc /DAppVersion=1.2.1 packaging\jobsearchPal.iss
+;   iscc /DAppVersion=1.3.0 packaging\jobsearchPal.iss
 ; Signing (once Microsoft Trusted Signing or a certificate exists): build-windows.ps1 signs the programs before this
 ; packs them, and the setup program after.
 ;
