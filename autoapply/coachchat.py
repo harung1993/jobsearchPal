@@ -121,12 +121,22 @@ def label(name: str, prefs) -> str:
     return PROVIDERS[name]["name"] + (f" ({m})" if m else "")
 
 
+def pick(db, prefs) -> tuple[str | None, str]:
+    """The source a chat call uses: the first in the person's chain inside the monthly budget (Jev can't chat).
+    (None, "budget") when only paid sources are on and the budget is spent; (None, "no_source") when none is on."""
+    from .prefs import PAID
+    chain = [p for p in prefs.chain(db.spend_this_month()) if p != "jev"]
+    if chain:
+        return chain[0], ""
+    over = [p for p in prefs.data.get("order") or [] if p in (prefs.data.get("enabled") or []) and p in PAID and p != "jev"]
+    return None, "budget" if over else "no_source"
+
+
 def reply(db, settings, prefs, text: str, ask=None, today: date | None = None) -> dict:
     """{"kind": reply | crisis | off | no_source | budget | error, "text", "model"}. Crisis words never reach a model
     and aren't stored; nothing is called when chat is off, on the demo, with no source or over the budget."""
     import time
     from . import safety
-    from .prefs import PAID
     raw = " ".join(str(text or "").split())
     out = {"kind": "off", "text": "", "model": ""}
     if not enabled(prefs.data) or not raw:
@@ -134,11 +144,9 @@ def reply(db, settings, prefs, text: str, ask=None, today: date | None = None) -
     if safety.screen(raw):  # the whole message, before it's shortened
         return {**out, "kind": "crisis"}
     text = raw[:CAP_IN]
-    chain = [p for p in prefs.chain(db.spend_this_month()) if p != "jev"]
-    if not chain:
-        over = [p for p in prefs.data.get("order") or [] if p in (prefs.data.get("enabled") or []) and p in PAID and p != "jev"]
-        return {**out, "kind": "budget" if over else "no_source"}
-    name = chain[0]
+    name, why_not = pick(db, prefs)
+    if not name:
+        return {**out, "kind": why_not}
     full = prompt(context(db, settings, today or date.today()), history(db), text)
     t0 = time.monotonic()
     try:
