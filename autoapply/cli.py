@@ -139,7 +139,7 @@ def main(argv=None):
     sub.add_parser("review-emails")
     sub.add_parser("daily-model")
     a = sub.add_parser("daily-agent"); a.add_argument("--stage", default="apply")
-    sub.add_parser("daily-stages"); sub.add_parser("daily-picks"); sub.add_parser("todo-line"); sub.add_parser("pal-line")
+    sub.add_parser("daily-stages"); sub.add_parser("daily-picks"); sub.add_parser("todo-line"); sub.add_parser("pal-line"); sub.add_parser("moments-list")
     a = sub.add_parser("evening"); a.add_argument("--push", action="store_true")  # Coach checks in (2026-12-01)
     sub.add_parser("coach-paused")
     a = sub.add_parser("resume-review"); a.add_argument("--row", type=int, required=True)
@@ -377,6 +377,13 @@ def main(argv=None):
                 days.update(range(int(a_), int(b_ or a_) + 1))
         print(evening.run(db, s, push=args.push, now=datetime.now(), send=send, sync=sync,
                           topic=os.environ.get("NTFY_TOPIC", ""), daily_days=days or {1, 2, 3, 4, 5}))
+    elif args.cmd == "moments-list":
+        # Every coach moment and tip, for review: id, trigger, approved, source checked (coach moments, 2026-12-13).
+        from . import moments
+        for e in moments.load():
+            src = e.get("source") or {}
+            print(f"{'yes' if e['approved'] else 'no ':3}  {e['kind']:6}  {e['id']:20}  {e['trigger']:18}  "
+                  f"checked {src.get('checked') or '-'}  {e['title']}")
     elif args.cmd == "pal-line":
         # The pal's one line for the top of the phone push (pal.push_line): good news first, never a promise.
         from . import pal, stats
@@ -385,6 +392,9 @@ def main(argv=None):
         from .prefs import Prefs
         if safety.active(Prefs(s.data_dir, s.raw).data, date.today()) and not (dayplan.get(db, date.today()) or {}).get("items"):
             print(evening.push_morning_ask())  # no plan for today yet: ask first (the coach checks in)
+        from . import moments
+        if (ws_line := moments.push_line(db, s, date.today())):
+            print(ws_line)  # midweek or Friday, behind on the work-search week: counts only (coach moments, 2026-12-13)
         print(pal.push_line(db, stats.compute(db, floor=work_search(s)[1]), datetime.now()))
     elif args.cmd == "daily-picks":
         from .prefs import Prefs

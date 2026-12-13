@@ -457,3 +457,42 @@ def test_your_week_lives_in_ask_not_on_today(env):
     assert '<dialog class="side-sheet yc-plansheet" id="plan"' in html
     week = c.get("/ask/week").text
     assert ">Your week<" in week and 'class="g-strip"' in week and 'data-plan-open' in week and 'href="/plan"' in week
+
+
+# ---- Coach speaks first (moments, 2026-12-13) --------------------------------------------------------------------
+
+def _one_moment(monkeypatch):
+    from datetime import date as _d
+    from autoapply import moments
+    entry = {"id": "t-hello", "kind": "moment", "trigger": "t_always", "priority": 50, "once": "day", "approved": True,
+             "title": "A thought for today.", "body": "One small thing counts.", "why": "Because.",
+             "action": {"label": "Find one role", "href": "/roles"},
+             "source": {"name": "A study", "url": "https://example.org/s", "checked": _d.today()}}
+    monkeypatch.setattr(moments, "load", lambda path=None: [entry])
+    monkeypatch.setitem(moments.TRIGGERS, "t_always", lambda sig: sig["today"].isoformat())
+
+
+def test_coach_peek_and_seen(env, monkeypatch):
+    s, db = env
+    _one_moment(monkeypatch)
+    c = _client(s, db)
+    assert c.get("/coach/peek").json() == {"has": True, "preview": "A thought for today."}
+    week = c.get("/ask/week").text
+    assert 'data-moment-key="moment:t-hello:' in week and "Why I say this" in week and 'href="https://example.org/s"' in week
+    key = week.split('data-moment-key="')[1].split('"')[0]
+    assert c.post("/coach/seen", data={"key": key}).status_code == 204
+    assert c.get("/coach/peek").json()["has"] is False
+    assert "A thought for today." in c.get("/ask/week").text  # it stays the day's moment
+
+
+def test_paused_coach_shows_no_moment_but_keeps_your_week(env, monkeypatch):
+    from datetime import date as _d, timedelta as _td
+    s, db = env
+    _one_moment(monkeypatch)
+    p = Prefs(s.data_dir, s.raw)
+    p.data["coach_paused_until"] = (_d.today() + _td(days=3)).isoformat()
+    p.save()
+    c = _client(s, db)
+    assert c.get("/coach/peek").json()["has"] is False
+    week = c.get("/ask/week").text
+    assert "data-moment-key" not in week and ">Your week<" in week

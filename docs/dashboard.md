@@ -43,7 +43,14 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Coach** (named Ask until 2026-12-13; the button at the bottom right of every page, or Cmd/Ctrl K; since
   2026-12-10): the drawer is titled Your coach and opens on **Your week**
   (since 2026-12-13, Ask is the coach too: the week's strip and tallies, your plan, one place to start, and Plan it,
-  from `/ask/week`), then the questions. Ask about your search in
+  from `/ask/week`), then the questions. Since 2026-12-13 the coach also speaks first: at most once a day a **moment**
+  (moments.py, coach_moments.yaml) sits at the top of the drawer, with a dot on the Coach button and, on a wide screen,
+  its first line above it. A moment is one warm line, one small step and **Why I say this** (its source and when it was
+  checked). They cover the work-search week (start of week, claim day, midweek and Friday only when behind, worded as
+  asking how it's going, covered, RESEA and other dated steps a few days and one day ahead) and the search itself (a
+  no, hard weeks, an interview, quiet days, the first reply, week 8, 12 and 16, a plan met). Nothing shows while the
+  coach is paused, and only moments Harun approved show at all. With Coach checks in on, the Wednesday and Friday
+  morning push leads with the work-search count when behind (counts only). Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,
