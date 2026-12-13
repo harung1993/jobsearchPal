@@ -310,3 +310,28 @@ def test_coach_tabs_today_practice_chat(live, browser):
         page.locator("#askd .askd-chip >> text=Let's practise").click()
         page.locator("#askd [data-practice]").wait_for()
         assert not page.errors
+
+
+def test_practice_interview_in_the_chat(live, browser, monkeypatch):
+    """With chat on (2026-12-13), the Chat tab runs a practice interview turn by turn: a question, the person's typed
+    answer, notes from their own AI labelled with the model; after three, the minutes go to the plan."""
+    from autoapply import coachchat
+    from autoapply.prefs import Prefs
+    p = Prefs(live["s"].data_dir, live["s"].raw)
+    p.data.update(coach_chat=True, enabled=["claude"], order=["claude"])
+    p.save()
+    monkeypatch.setattr(coachchat, "_ask", lambda name, prefs, prompt: ("Good scene. Add the result, with a number.", 0.0))
+    page = _page(live, browser)
+    page.goto(live["url"] + "/dua")
+    page.locator("#askd-launch").click()
+    page.get_by_role("tab", name="Chat").click()
+    page.locator("#askd .askd-chip >> text=Practise here, with notes").click()
+    for n in (1, 2, 3):
+        page.locator(f"#askd .askc-coach >> text=Question {n} of 3").wait_for()
+        page.fill("#askd textarea", f"Answer {n}: I did the thing and it went well.")
+        page.keyboard.press("Enter")
+        page.wait_for_function(f"document.querySelectorAll('#askd .askc-coach .askc-by').length >= {n * 2 - (0 if n else 0)}")
+    page.locator("#askd .askc-coach >> text=Three done").wait_for()
+    assert page.locator("#askd .askc-coach >> text=Written by Claude subscription").count() == 3
+    _shot(page, "coach-chat-practice.png")
+    assert not page.errors
