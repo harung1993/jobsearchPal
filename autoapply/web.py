@@ -561,6 +561,23 @@ def make_app(settings, db: DB) -> FastAPI:
         m = moments.unseen(db, settings, date.today())
         return JSONResponse({"has": bool(m), "preview": m["title"] if m else ""})
 
+    @app.post("/coach/chat")
+    def coach_chat(text: str = Form("")):
+        """One chat turn with the coach, on the person's own model (coachchat.reply). Crisis words get the fixed crisis
+        card, never a model."""
+        from . import coachchat
+        from .prefs import Prefs
+        r = coachchat.reply(db, settings, Prefs(settings.data_dir, settings.raw), text)
+        if r["kind"] == "crisis":
+            r["html"] = env.get_template("_crisis.html").render(chat_crisis=True)
+        return JSONResponse(r)
+
+    @app.post("/coach/chat/clear")
+    def coach_chat_clear():
+        from . import coachchat
+        coachchat.clear(db)
+        return Response(status_code=204)
+
     @app.post("/coach/seen")
     def coach_seen(key: str = Form("")):
         """Coach opened on today's moment: it stays the day's moment and never comes back as new."""

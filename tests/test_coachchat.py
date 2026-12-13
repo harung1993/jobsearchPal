@@ -47,3 +47,68 @@ def test_setting_saves_and_settings_shows_the_switch(s, db):
     assert 'name="coach_chat"' in html and "never your check-ins" in html
     c.post("/settings", data={"chat_form": "1", "coach_chat": "1"})
     assert Prefs(s.data_dir, s.raw).data["coach_chat"] is True
+
+
+# ---- Task 10: one chat turn, safely ------------------------------------------------------------------------------
+
+def _on(s, **kw):
+    p = Prefs(s.data_dir, s.raw)
+    p.data.update({"coach_chat": True, **kw})
+    p.save()
+    return Prefs(s.data_dir, s.raw)
+
+
+def _boom(*a, **k):
+    raise AssertionError("no model may be called here")
+
+
+def test_crisis_never_calls_a_model(s, db):
+    p = _on(s, enabled=["claude"], order=["claude"])
+    r = coachchat.reply(db, s, p, "I want to kill myself", ask=_boom)
+    assert r["kind"] == "crisis" and r["text"] == ""
+    assert coachchat.history(db) == []                      # crisis words are not stored either
+
+
+def test_off_by_default_and_in_demo(s, db, monkeypatch):
+    from autoapply import demo
+    assert coachchat.reply(db, s, Prefs(s.data_dir, s.raw), "hi", ask=_boom)["kind"] == "off"
+    p = _on(s, enabled=["claude"], order=["claude"])
+    monkeypatch.setattr(demo, "ON", True)
+    assert coachchat.reply(db, s, p, "hi", ask=_boom)["kind"] == "off"
+
+
+def test_no_source_and_over_budget(s, db):
+    p = _on(s, enabled=[], order=["claude", "openrouter"])
+    assert coachchat.reply(db, s, p, "hi", ask=_boom)["kind"] == "no_source"
+    p = _on(s, enabled=["openrouter"], order=["openrouter"], monthly_api_budget=1)
+    db.log_usage("classify", "x", 0, 0, 5.0, 10, None)
+    assert coachchat.reply(db, s, p, "hi", ask=_boom)["kind"] == "budget"
+
+
+def test_reply_is_labelled_logged_and_kept(s, db):
+    p = _on(s, enabled=["claude"], order=["claude"])
+    seen = {}
+
+    def fake(name, prefs, prompt):
+        seen["prompt"] = prompt
+        return "One small step: message Sam today.", 0.0
+    r = coachchat.reply(db, s, p, "I feel stuck", ask=fake)
+    assert r == {"kind": "reply", "text": "One small step: message Sam today.", "model": "Claude subscription (haiku)"}
+    assert "I feel stuck" in seen["prompt"] and "Unemployment work search" in seen["prompt"]
+    assert [t["role"] for t in coachchat.history(db)] == ["person", "coach"]
+    assert db.conn.execute("select count(*) from usage where source = 'coach-chat'").fetchone()[0] == 1
+    coachchat.clear(db)
+    assert coachchat.history(db) == []
+
+
+def test_chat_routes(s, db, monkeypatch):
+    from web_client import client
+    c = client(s, db)
+    assert c.post("/coach/chat", data={"text": "hi"}).json()["kind"] == "off"
+    _on(s, enabled=["claude"], order=["claude"])
+    r = c.post("/coach/chat", data={"text": "I want to end my life"}).json()
+    assert r["kind"] == "crisis" and "988" in r["html"] and "saved here" not in r["html"]
+    monkeypatch.setattr(coachchat, "_ask", lambda name, prefs, prompt: ("Try one message today.", 0.0))
+    r = c.post("/coach/chat", data={"text": "what now?"}).json()
+    assert r["text"] == "Try one message today." and r["model"].startswith("Claude subscription")
+    assert c.post("/coach/chat/clear").status_code == 204 and coachchat.history(db) == []
