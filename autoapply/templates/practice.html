@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Interview practice{% endblock %}
+{% block body %}
+{# Interview practice (2026-12-13, practice.py). Three questions, one at a time: say it out loud (a timer, nothing
+   recorded) or type it; a self-check that is never saved; keep an answer as one of My stories. No AI on this page;
+   Get feedback (opt-in, with chat) comes in a later step. #}
+<div class="ph"><div><h1>Interview practice</h1>
+ <div class="sub">{% if job %}For your interview with {{ job.company }}: questions from that posting.{% else %}Ten minutes, three questions: one people are often asked, and two from the roles you've applied to.{% endif %}
+  Nothing is recorded.{% if n_stories %} <a href="/practice/stories">My stories ({{ n_stories }})</a>{% endif %}</div></div></div>
+
+<section class="card pr" id="practice" data-ids="{{ qs|map(attribute='id')|join(',') }}" aria-live="polite">
+{% for q in qs %}
+ <div class="pr-step" data-step="{{ loop.index0 }}" data-question="{{ q.text }}" data-skill="{{ q.skill or '' }}"{% if not loop.first %} hidden{% endif %}>
+  <p class="pr-k">Question {{ loop.index }} of {{ qs|length }}{% if q.companies %} · from your applications to {{ q.companies[:3]|join(' and ') }}{% endif %}</p>
+  <h2 class="pr-q">{{ q.text }}</h2>
+  <p class="pr-tip">{{ q.tip }}</p>
+  <div class="pr-modes" role="group" aria-label="How to answer">
+   <button type="button" class="btn primary" data-mode="say">Say it out loud</button>
+   <button type="button" class="btn" data-mode="type">Type it</button>
+  </div>
+  <div class="pr-say" hidden>
+   <p class="pr-time" aria-live="off"><span data-clock>2:00</span></p>
+   <div class="pr-row"><button type="button" class="btn" data-timer>Start</button><span class="ink2">Aim for about two minutes. Nothing is recorded.</span></div>
+  </div>
+  <div class="pr-type" hidden>
+   <label class="fld"><span>Your answer</span><textarea rows="7" maxlength="4000" data-answer placeholder="Write it the way you'd say it."></textarea></label>
+  </div>
+  <fieldset class="pr-check" hidden><legend>How did it go? Just for you; it isn't saved.</legend>
+   <label><input type="checkbox"> I set the scene</label><label><input type="checkbox"> I said what I did</label>
+   <label><input type="checkbox"> I said the result</label><label><input type="checkbox"> I had a number or a detail</label>
+  </fieldset>
+  <div class="pr-keep" hidden>
+   <label class="fld" data-note-wrap hidden><span>A few words to remember this story by</span><input type="text" maxlength="300" data-note placeholder="e.g. the March pipeline outage, cut errors by half"></label>
+   <button type="button" class="btn ghost sm" data-keep>Keep as one of my stories</button><span class="ink2 pr-kept" data-kept hidden>Kept in My stories.</span>
+  </div>
+  <div class="pr-next" hidden><button type="button" class="btn primary" data-next>{{ 'Next question' if not loop.last else 'Finish' }}</button></div>
+ </div>
+{% endfor %}
+ <div class="pr-done" hidden>
+  <h2 class="pr-q">Three done. That's real preparation.</h2>
+  <p class="ink2" data-minutes></p>
+  <div class="pr-row"><a class="btn primary" href="/">Back to Today</a><a class="btn" href="/practice">Three more</a><a class="btn ghost" href="/practice/stories">My stories</a></div>
+ </div>
+</section>
+<style>
+.pr{max-width:720px;display:flex;flex-direction:column;gap:12px}
+.pr-step,.pr-done{display:flex;flex-direction:column;gap:12px}.pr-step[hidden],.pr-done[hidden],.pr [hidden]{display:none}
+.pr-k{margin:0;font-size:13px;color:var(--ink-3)}.pr-q{margin:0;font-size:22px;line-height:1.3;font-weight:700}
+.pr-tip{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.pr-modes .btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-ink,var(--accent))}
+.pr-modes,.pr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pr-time{margin:0;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.pr-check{border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.pr-check legend{font-size:13px;color:var(--ink-3);padding:0 4px}.pr-check label{display:flex;gap:6px;align-items:center}
+.pr-keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pr-keep .fld{flex:1 1 100%}.pr-kept{font-size:14px}
+</style>
+<script>(()=>{const box=document.getElementById("practice");if(!box)return;
+ const steps=[...box.querySelectorAll(".pr-step")],done=box.querySelector(".pr-done"),t0=Date.now();let i=0,tick=0;
+ const fd=o=>{const f=new FormData();for(const k in o)f.append(k,o[k]);return f};
+ const show=(s,on)=>s.forEach(n=>n.hidden=!on);
+ steps.forEach(st=>{
+  const say=st.querySelector(".pr-say"),typ=st.querySelector(".pr-type"),after=[...st.querySelectorAll(".pr-check,.pr-keep,.pr-next")];
+  st.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{const isSay=b.dataset.mode==="say";
+   say.hidden=!isSay;typ.hidden=isSay;st.querySelector("[data-note-wrap]").hidden=!isSay;show(after,true);
+   st.querySelectorAll("[data-mode]").forEach(x=>{x.classList.remove("primary");x.setAttribute("aria-pressed",String(x===b))});
+   if(!isSay)st.querySelector("[data-answer]").focus()});
+  const clock=st.querySelector("[data-clock]"),tb=st.querySelector("[data-timer]");let left=120,running=false;
+  const draw=()=>{const m=Math.floor(Math.abs(left)/60),s=String(Math.abs(left)%60).padStart(2,"0");clock.textContent=(left<0?"+":"")+m+":"+s};
+  tb.onclick=()=>{running=!running;tb.textContent=running?"Stop":"Start again";clearInterval(tick);
+   if(running){left=120;draw();tick=setInterval(()=>{left--;draw()},1000)}};
+  st.querySelector("[data-keep]").onclick=async e=>{const typed=st.querySelector("[data-answer]").value.trim(),note=st.querySelector("[data-note]").value.trim();
+   const answer=typ.hidden?note:typed;if(!answer){(typ.hidden?st.querySelector("[data-note]"):st.querySelector("[data-answer]")).focus();return}
+   const r=await fetch("/practice/story",{method:"POST",body:fd({question:st.dataset.question,answer,skill:st.dataset.skill}),credentials:"same-origin"});
+   if(r.ok){e.target.hidden=true;st.querySelector("[data-kept]").hidden=false}};
+  st.querySelector("[data-next]").onclick=async()=>{clearInterval(tick);st.hidden=true;i++;
+   if(i<steps.length){steps[i].hidden=false;steps[i].querySelector(".pr-q").focus?.();return}
+   const minutes=Math.max(1,Math.min(60,Math.round((Date.now()-t0)/60000)));
+   try{const r=await fetch("/practice/done",{method:"POST",body:fd({question_ids:box.dataset.ids,minutes}),credentials:"same-origin"});
+    const j=await r.json();done.querySelector("[data-minutes]").textContent=j.minutes?`${j.minutes} minute${j.minutes===1?"":"s"} added to interview prep on your plan for today.`:""}catch(_){}
+   done.hidden=false};
+ })})();</script>
+{% endblock %}

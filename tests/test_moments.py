@@ -328,3 +328,29 @@ def test_same_tip_all_day_and_rotates_tomorrow(s, db):
 
 def test_no_approved_tips_no_block(s, db):
     assert moments.tip_for_today(db, s, WED, entries=[{**_tip("a", "any"), "approved": False}]) is None
+
+
+# ---- Interview practice invites (2026-12-13) ---------------------------------------------------------------------
+
+def test_practice_weekly_fires_after_three_applications_and_not_after_practice(s, db):
+    from autoapply import practice
+    s.raw["work_search"]["claiming"] = False
+    entries = [e for e in moments.load() if e["id"] == "practice-weekly"]
+    for i in (1, 2):
+        _sent(db, f"gh:p:{i}", SUN + timedelta(days=1))
+    assert moments.today(db, s, WED, entries=entries, approved_only=False) is None
+    _sent(db, "gh:p:3", SUN + timedelta(days=2))
+    m = moments.today(db, s, WED, entries=entries, approved_only=False)
+    assert m["id"] == "practice-weekly" and "3 applications" in m["title"] and m["action"]["href"] == "/practice"
+    practice.log(db, WED - timedelta(days=2), ["x"], 10)
+    assert moments.today(db, s, WED, entries=entries, approved_only=False) is None
+
+
+def test_interview_invite_links_to_practice_for_that_job(s, db):
+    s.raw["work_search"]["claiming"] = False
+    _sent(db, "gh:h:1", WED - timedelta(days=9), company="Hooli")
+    db.add_event({"id": "i1", "job_id": "gh:h:1", "kind": "interview", "at": f"{WED.isoformat()} 09:00",
+                  "sender": "Hooli <hr@h.com>", "subject": "Interview"})
+    iv = [e for e in moments.load() if e["id"] == "interview-invite"]
+    m = moments.today(db, s, WED, entries=iv, approved_only=False)
+    assert m["action"] == {"label": "Practise for it", "href": "/practice?for=gh%3Ah%3A1"}

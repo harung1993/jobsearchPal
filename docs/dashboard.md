@@ -57,7 +57,16 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   default, never on the public demo): Talk it over with your coach switches the box to a chat on the person's first AI
   source (coachchat.py), inside the monthly budget. It sees this week's numbers, the plan, the work-search week, dated
   steps, interviews and the strategy; never check-ins, notes or emails. Each reply says which model wrote it; crisis words
-  get the fixed 988 card and no model; Clear chat empties it. Ask about your search in
+  get the fixed 988 card and no model; Clear chat empties it.
+- **Interview practice** (`/practice`, practice.py; since 2026-12-13; **Practise for interviews** in Coach): ten minutes,
+  three questions, one at a time. One is a common question (practice_questions.yaml, from CareerOneStop and the DOL
+  Interview Skills guide) and two come from the skills in the postings you applied to ("Tell me about a time you used
+  SQL", naming the companies; learn.py's patterns, no AI). Answer **out loud** (a two-minute timer, nothing recorded) or
+  **typed**; a four-box self-check that is never saved; **Keep as one of my stories** (**My stories**,
+  `/practice/stories`, edit or delete). Questions rest for two weeks. A finished session adds its minutes (at most 60) to
+  the day's Interview prep goal on your plan, never to the work-search log. The coach invites it (moments, approved:
+  false until Harun approves): **practice-weekly** after three applications in a week with no practice in seven days,
+  and an interview invite's button becomes **Practise for it** (`/practice?for=<job>`: questions from that posting). Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}My stories{% endblock %}
+{% block body %}
+{# My stories (2026-12-13, practice.py): answers kept from interview practice. The person's own; a daily run never edits them. #}
+<div class="ph"><div><h1>My stories</h1>
+ <div class="sub">Answers you kept from practice, to reuse in interviews. They stay on this computer.</div></div>
+ <div class="ph-acts"><a class="btn primary" href="/practice">Practise</a></div></div>
+{% for st in stories %}<section class="card st-card">
+ <p class="st-q">{{ st.question }}{% if st.skill %} <span class="pill">{{ st.skill }}</span>{% endif %}</p>
+ <form method="post" action="/practice/story/{{ st.id }}"><label class="fld"><span class="sr-only">Your answer</span><textarea name="answer" rows="5" maxlength="4000">{{ st.answer }}</textarea></label>
+  <div class="st-acts"><button class="btn sm">Save</button><button class="btn ghost sm" formaction="/practice/story/{{ st.id }}/delete" data-confirm="Delete this story?">Delete</button></div></form>
+</section>{% else %}<p class="empty">No stories yet. In practice, press Keep as one of my stories after an answer you liked.</p>{% endfor %}
+<style>.st-card{max-width:720px;margin:0 0 12px}.st-q{margin:0 0 8px;font-weight:600}.st-acts{display:flex;gap:8px;margin-top:8px}</style>
+{% endblock %}

@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
+from urllib.parse import quote
 
 import yaml
 
@@ -18,7 +19,7 @@ LIBRARY = Path(__file__).with_name("coach_moments.yaml")
 STAGES = ("interview_soon", "claim_day", "quiet_week", "long_search", "no_interviews_yet", "early", "any")
 
 #: The only names copy may use in braces; each is filled from the record (fill()).
-SLOTS = {"floor", "done", "left", "state", "contact", "company", "n", "day", "task", "when", "label"}
+SLOTS = {"floor", "done", "left", "state", "contact", "company", "n", "day", "task", "when", "label", "sent", "job"}
 
 #: name -> function(signals) returning the event's key suffix when the moment applies today, else None.
 TRIGGERS: dict[str, Callable[[dict], str | None]] = {}
@@ -91,7 +92,16 @@ def signals(db, settings, today: date) -> dict:
         "resea": {"title": nxt["title"], "due": str(nxt["due"])[:10], "days": (_day(nxt["due"]) - today).days} if nxt else None,
         "rough": dayplan.rough_recent(db, today) >= 3,
         "contact": (people[0]["name"] or "").split()[0] if people and people[0]["name"] else "",
+        "sent_this_week": sum(1 for d in sent_days if d >= week),
+        "last_practice": _last_practice(db),
     }
+
+
+def _last_practice(db) -> date | None:
+    from . import practice
+    practice.ensure(db)
+    row = db.conn.execute("select max(day) from practice_log").fetchone()
+    return _day(row[0]) if row and row[0] else None
 
 
 # ---- one moment a day --------------------------------------------------------------------------------------------
@@ -125,7 +135,9 @@ def _slots(sig: dict, trig: str = "") -> dict:
            "state": (ws.get("rule") or {}).get("name"), "label": ws.get("label"), "contact": sig.get("contact"),
            "company": (sig.get(COMPANY_FROM[trig]) or {}).get("company") if trig in COMPANY_FROM else None,
            "n": sig.get("search_week") or None, "day": ws.get("claim_day"),
-           "task": (sig.get("resea") or {}).get("title"), "when": _when((sig.get("resea") or {}).get("due"))}
+           "task": (sig.get("resea") or {}).get("title"), "when": _when((sig.get("resea") or {}).get("due")),
+           "sent": sig.get("sent_this_week") or None,
+           "job": quote((sig.get("interview") or {}).get("job_id") or "", safe="") if trig == "interview_invite" else None}
     return {k: v for k, v in out.items() if v not in (None, "")}
 
 
@@ -348,3 +360,14 @@ def tip_for_today(db, settings, today_: date, *, approved_only: bool = True, ent
             if m:
                 return m
     return None
+
+
+
+@trigger
+def practice_weekly(sig: dict) -> str | None:
+    """Three or more applications this week and no practice in the last 7 days: once a week (interview practice)."""
+    from .stats import week_start
+    last = sig.get("last_practice")
+    if (sig.get("sent_this_week") or 0) < 3 or (last and (sig["today"] - last).days < 7):
+        return None
+    return week_start(sig["today"]).isoformat()

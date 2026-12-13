@@ -34,7 +34,7 @@ autoapply = "autoapply.cli:main"
 include = ["autoapply*"]
 
 [tool.setuptools.package-data]
-autoapply = ["ask/kinds/*.json", "palstack_admin_kit/VERSION", "palstack_guide_kit/VERSION", "palstack_guide_kit/LICENSE", "palstack_guide_kit/SHA256SUMS", "static/*.js", "static/*.css", "static/vendor/*/*/*", "static/guide-art/*", "fillers/scan.js", "templates/*.html", "work_search_states.yaml", "next_steps.yaml", "market.yaml", "coach_moments.yaml", "static/fonts/*", "static/menubar/*", "fonts/*", "static/novnc/*", "static/novnc/*/*", "static/novnc/*/*/*", "static/novnc/*/*/*/*", "static/novnc/*/*/*/*/*"]
+autoapply = ["ask/kinds/*.json", "palstack_admin_kit/VERSION", "palstack_guide_kit/VERSION", "palstack_guide_kit/LICENSE", "palstack_guide_kit/SHA256SUMS", "static/*.js", "static/*.css", "static/vendor/*/*/*", "static/guide-art/*", "fillers/scan.js", "templates/*.html", "work_search_states.yaml", "next_steps.yaml", "market.yaml", "coach_moments.yaml", "practice_questions.yaml", "static/fonts/*", "static/menubar/*", "fonts/*", "static/novnc/*", "static/novnc/*/*", "static/novnc/*/*/*", "static/novnc/*/*/*/*", "static/novnc/*/*/*/*/*"]
 
 [build-system]
 requires = ["setuptools>=68"]
