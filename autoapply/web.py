@@ -2136,6 +2136,8 @@ def make_app(settings, db: DB) -> FastAPI:
             at_ = str(f.get("evening_at") or "")
             if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at_) and "17:00" <= at_ <= "23:30":
                 d["evening_at"] = at_
+        if "chat_form" in f:  # Chat with your coach (2026-12-13): off unless the person turns it on
+            d["coach_chat"] = bool(f.get("coach_chat"))
         if "people_form" in f:  # Coach contacts (2026-12-02): the optional people search
             d["people_search"] = bool(f.get("people_search"))
         if "coach_form" in f:

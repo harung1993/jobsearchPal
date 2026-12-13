@@ -172,6 +172,14 @@
     <button class="btn" formaction="/coach/resume" formmethod="post">Resume</button></p>
    {% else %}<button class="btn" formaction="/coach/pause" formmethod="post" name="days" value="7">Pause for a week</button>{% endif %}</div></div>
 
+ <div class="srow" id="coach-chat"><div class="sl"><b>Chat with your coach</b><p>Talk things through with your coach in the Coach
+   panel, on your own AI (the sources below, in their order, inside your monthly budget). Off unless you turn it on. It sees this
+   week's numbers, your plan, your work-search week, your next dated steps, interviews and your strategy; never your check-ins,
+   notes or emails. Each reply says which model wrote it. If you write something that sounds like a crisis, no AI answers: you
+   get people to call, any time.</p></div>
+  <div class="sc"><input type="hidden" name="chat_form" value="1"><label class="toggle"><input type="checkbox" name="coach_chat" value="1" {% if p.coach_chat %}checked{% endif %}{% if demo %} disabled{% endif %}> <span>Chat with my coach</span></label>
+   {% if demo %}<p class="muted" style="margin:6px 0 0">Not on the public demo.</p>{% endif %}</div></div>
+
  <div class="srow" id="people-search"><div class="sl"><b>Look for people at your roles</b><p>For up to two ready roles a day at companies
    where you know no one, the daily run searches public pages for the hiring manager or someone on the team, and lists them on
    the job page with where it found them. Off unless you turn it on. It never opens LinkedIn, never guesses an email and
