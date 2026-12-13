@@ -29,7 +29,7 @@ def live(tmp_path):
     db = DB(tmp_path / "data" / "autoapply.db")
     s = Settings(root=tmp_path, profile={"first_name": "Alex"}, raw={"data_dir": str(tmp_path / "data")})
     auth.save(s.data_dir, "me@example.org", "correct horse battery")
-    guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02"}})  # the tour first, then the weekly question
+    guide.save(s.data_dir, {"seen": {"tour:today": "2026-12-02", "tour:worksearch": "2026-12-02"}})  # no tour over the sheets
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(make_app(s, db), host="127.0.0.1", port=port, log_level="warning"))
     t = threading.Thread(target=server.run, daemon=True)
@@ -72,6 +72,20 @@ def _sheet_settled(page, sel="#plan"):
     return page.eval_on_selector(sel, "d=>{const r=d.getBoundingClientRect();return {l:r.left,r:r.right,w:innerWidth}}")
 
 
+def _ask_settled(page):
+    """Open Ask and wait for Your week to arrive and the drawer to stop moving (a loaded machine is slow to settle)."""
+    page.locator("#askd-launch").click()
+    page.locator("#askd .askw-plan").wait_for()
+    page.wait_for_function("!document.getElementById('askd').getAnimations({subtree:true}).length")
+    return page.locator("#askd .askw-plan")
+
+
+def _plan_from_ask(page):
+    """Your week lives in Ask (2026-12-13): open the drawer, wait for the week, press its plan link."""
+    _ask_settled(page).click()
+    return _sheet_settled(page)
+
+
 def test_weekly_question_leads_into_the_sheet(live, browser):
     page = _page(live, browser)
     page.goto(live["url"] + "/")
@@ -94,15 +108,17 @@ def test_plan_it_and_a_plan_link_open_it_and_save_puts_it_away(live, browser):
     _sheet_settled(page)
     page.mouse.click(40, 450)                              # the backdrop puts it away
     page.wait_for_function("!document.getElementById('plan').open")
-    page.get_by_role("button", name="Plan it").click()
-    _sheet_settled(page)
+    _plan_from_ask(page)
+    assert not page.evaluate("document.documentElement.classList.contains('askd-on')")  # the drawer handed over
     page.fill("#plan input[name=apps]", "10")
     with page.expect_navigation(url=lambda u: "/plan" not in u and "planned" not in u):
         page.locator("#plan .plan-form button.primary").click()
     assert "/plan" not in page.url and "planned" not in page.url
     page.wait_for_timeout(300)
     assert not page.eval_on_selector("#plan", "d=>d.open")
-    assert "10" in page.locator(".yc-plan-open").inner_text()   # the week card's line shows the plan just saved
+    page.locator("#askd .askw-sum").wait_for()                 # Ask opens on Your week, with the plan just saved
+    assert "10" in page.locator("#askd .askw").inner_text()
+    _shot(page, "ask-your-week.png")
     assert not page.errors
 
 
@@ -123,14 +139,14 @@ def test_done_inside_the_sheet_keeps_it_open(live, browser):
     page.goto(live["url"] + "/")
     if page.evaluate("(()=>{const d=document.getElementById('plan-pop');return !!(d&&d.open)})()"):
         page.keyboard.press("Escape")
-    page.get_by_role("button", name="Plan it").click()
-    _sheet_settled(page)
+    _plan_from_ask(page)
     page.fill("#plan input[name=learn_h]", "7")
     for d in days:
         page.locator(f"#plan input[name=days][value={d}]").check()
     with page.expect_navigation():
         page.locator("#plan .plan-form button.primary").click()
-    page.locator(".yc-plan-open").click()
+    page.locator("#askd .askw-plan").wait_for()
+    page.locator("#askd .askw-plan").click()
     _sheet_settled(page)
     with page.expect_navigation():
         page.locator("#plan #today button", has_text="Done").first.click()
@@ -162,3 +178,15 @@ def test_work_search_tile_opens_this_weeks_sheet(live, browser):
         page.locator("#dua-week [data-close]").click()
         page.wait_for_function("!document.getElementById('dua-week').open")
         assert not page.errors
+
+
+def test_ask_elsewhere_takes_you_to_the_planner_on_today(live, browser):
+    """Away from Today there's no sheet on the page: Plan it in Ask goes to /plan, which lands on Today with it open."""
+    page = _page(live, browser)
+    page.goto(live["url"] + "/dua")
+    link = _ask_settled(page)
+    assert "Your week" in page.locator("#askd").inner_text()
+    with page.expect_navigation():
+        link.click()
+    _sheet_settled(page)
+    assert not page.errors

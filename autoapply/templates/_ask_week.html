@@ -1,0 +1,23 @@
+{# Your week, at the top of Ask (Harun 2026-12-13: "so Ask isn't just questions, it's also our coach"). It was the This
+   week's plan card on Today. ask.js fetches it from /ask/week each time the drawer opens on its suggestions. The plan
+   opens in its sheet on Today (data-plan-open), and from any other page the link goes to /plan, which lands there. #}
+{% import "_goals.html" as g %}{{ g.goals_css() }}
+<section class="askw" aria-labelledby="askw-h">
+ <div class="askw-h"><h3 id="askw-h">Your week</h3><a class="askw-plan" href="/plan" data-plan-open>{{ 'Change your plan' if plan else 'Plan it' }}</a></div>
+ {{ g.strip(week_panel.strip) }}
+ {% if week_panel.tallies %}<ul class="g-tally" aria-label="This week">{% for t in week_panel.tallies %}
+  <li><span class="g-tb" aria-hidden="true"><i style="width:{{ (t.frac * 100)|round|int }}%;--i:{{ loop.index0 }}"></i></span><b>{{ t.did }} of {{ t.planned }}</b> {{ t.label }}</li>{% endfor %}</ul>
+ {% endif %}
+ {% if week_panel.line %}<p class="askw-line">{{ week_panel.line }}</p>{% endif %}
+ {% if plan_summary %}<p class="askw-sum"><b>Your plan:</b> {{ plan_summary }}</p>
+ {% elif suggested %}<p class="askw-sum"><b>Your coach suggested a week.</b> <a href="/plan" data-plan-open>Have a look</a>; nothing is saved until you say so.</p>{% endif %}
+ {% if start %}<div class="g-start"><span><b>One place to start:</b> {{ start.text }}</span>{% if start.href %}<a class="btn sm" href="{{ start.href }}">{{ start.cta }}</a>{% endif %}</div>{% endif %}
+</section>
+<style>
+.askw{display:flex;flex-direction:column;gap:10px;margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.askw-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.askw h3{margin:0;font-size:16px;font-weight:700}
+.askw-plan{font-size:14px;font-weight:600}
+.askw .g-strip{margin:0;max-width:none;width:100%;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.askw .g-tally{margin:0}.askw-line,.askw-sum{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}.askw-sum b{color:var(--ink);font-weight:600}
+.askw .g-start{margin:0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+</style>

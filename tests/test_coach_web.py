@@ -296,10 +296,11 @@ def test_plan_disclosure_stays_folded_for_suggested_week(env):
     """On Today the week's editor stays put away (a sheet since 2026-12-13); its line says a suggested week is waiting."""
     s, db = env
     _row_with(db, week={"apps": 4, "reach": 120, "prep": 0, "learn": 0, "why": "Keep the pace."})
-    html = _client(s, db).get("/").text
+    c = _client(s, db)
+    html = c.get("/").text
     tag = html[html.index('id="plan"'):]
     assert not tag[:tag.index(">")].endswith("open")
-    assert "a suggested week to look at" in html
+    assert "Your coach suggested a week." in c.get("/ask/week").text  # the week lives in Ask since 2026-12-13
 
 
 def test_planner_opens_in_a_sheet(env):
@@ -362,7 +363,7 @@ def test_people_section_invites_contacts_when_empty(env):
 def test_layout_hero_focus_then_strategy_beside_side(env):
     """Today = dashboard + coach (2026-12-07): the greeting with the week's shift and numbers, then even rows of
     cards: To do beside the coach's day (one card, with Ready for you's roles under Today's three as "Also ready" since
-    2026-12-10), then replies, the week and strategy in one row, insights and Support for you full width."""
+    2026-12-10), then replies and strategy, insights and Support for you full width. The week is in Ask (2026-12-13)."""
     from datetime import date
     s, db = env
     _row_with(db, later=[{"day": "Sat", "text": "Check in with Render."}])
@@ -372,8 +373,8 @@ def test_layout_hero_focus_then_strategy_beside_side(env):
     assert 'class="card coach-card"' in html and "gridRowEnd" not in html
     assert 'aria-labelledby="ready-h" data-guide="ready"' not in html  # no separate Ready for you card beside the coach
     marks = ['class="shift"', ">Today's ", ">Where to aim<", ">People who can help<", ">Getting ready<",
-             ">Replies and recruiters<", ">What your search is telling us<", ">This week's plan<",
-             ">Your plan for the week", ">Your strategy<", ">Support for you<"]
+             ">Replies and recruiters<", ">What your search is telling us<",
+             ">Your strategy<", ">Support for you<"]  # This week's plan moved into Ask (2026-12-13)
     at = [html.replace("&#39;", "'").index(m) for m in marks]
     assert at == sorted(at), dict(zip(marks, at))
     focus = html[html.index(">Today's "):html.index(">Getting ready<")]
@@ -443,3 +444,16 @@ def test_coach_steps_on_the_next_move_card_can_be_closed(env):
     card = re.search(r'<section class="card next-move.*?</section>', c.get("/").text, re.S).group(0)
     assert "Reach out to Dana Wu" in card and f'action="/outreach/{key}"' in card
     assert 'value="sent"' in card and 'value="not_now"' in card and card.count("btn primary") == 1
+
+
+def test_your_week_lives_in_ask_not_on_today(env):
+    """Harun 2026-12-13: Ask isn't just questions, it's also the coach. Today drops This week's plan; /ask/week gives
+    the strip, the plan in a few words and the way into the planner, which stays on Today as a sheet."""
+    s, db = env
+    _coach_row(db)
+    c = _client(s, db)
+    html = c.get("/").text
+    assert ">This week's plan<" not in html and 'class="yc-plan-open"' not in html
+    assert '<dialog class="side-sheet yc-plansheet" id="plan"' in html
+    week = c.get("/ask/week").text
+    assert ">Your week<" in week and 'class="g-strip"' in week and 'data-plan-open' in week and 'href="/plan"' in week

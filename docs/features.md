@@ -22,7 +22,8 @@ What jobsearchPal does, in full, and its limits today. The [README](../README.md
   for four AI reviewers on your own subscription (a recruiter, a hiring manager, a bullet editor, your career story);
   you see the token cost first, and lines you accept are used in every tailored resume. No score, and your file is
   never edited.
-- **Ask** (the Ask button, or Cmd K / Ctrl K, on every page). Questions about your own search answered from your own
+- **Ask** (the Ask button, or Cmd K / Ctrl K, on every page). It opens on **Your week**: the days, your plan and one
+  place to start, with Plan it. Questions about your own search answered from your own
   record, with no AI: who to follow up with, what to apply to, how your claim week stands, who you know at a company.
   Paste a job link instead and it reads the role, shows the plan, and gets the application ready.
 - **Shown around, the first time.** A short tour on the first visit to each main page (the rest of the page dims and

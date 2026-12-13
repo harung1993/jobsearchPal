@@ -181,7 +181,7 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 
 {% if plan_popup %}<dialog id="plan-pop" class="ask plan-pop" aria-labelledby="plan-pop-h">
  <h2 id="plan-pop-h">Want to plan your week?</h2>
- <p class="ink2">A few totals and the days you'll search; we spread them out. It's yours, and nothing reminds you of it. It opens beside this page, and stays on Today under This week's plan.</p>
+ <p class="ink2">A few totals and the days you'll search; we spread them out. It's yours, and nothing reminds you of it. You'll find it in Ask, under Your week.</p>
  <div class="plan-pop-acts"><button type="button" class="btn primary" data-open="plan" data-swap aria-haspopup="dialog">Plan my week</button><form method="dialog"><button class="btn ghost">Not now</button></form></div>
 </dialog>
 <script>(()=>{const d=document.getElementById("plan-pop");if(d&&d.showModal)d.showModal()})()</script>{% endif %}
@@ -323,7 +323,9 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
  {% if not s.ready and not shortlist %}<div class="empty-state"><b>You're all caught up.</b><span>The next daily run looks for more. Resting counts too.</span></div>{% endif %}
 </section>
 </div>{% endif %}
-<div class="mod s1">
+{# Without the week card (in Ask since 2026-12-13) the rows stay whole: with the coach on, Replies takes two columns
+   beside Your strategy; Support for you is always full width. #}
+<div class="mod {{ 's2' if coach_card else 's1' }}">
 <section class="card feeds" aria-labelledby="rep-h">
  <div class="sec-h"><h2 id="rep-h">Replies and recruiters</h2><a href="/emails?show={{ 'waiting' if s.pending else 'all' }}">{% if s.pending %}{{ s.pending|length }} not sorted{% else %}All emails{% endif %}</a></div>
  <ul class="feed replies">{% for e in s.events[:3] %}<li><span class="pill {{ e.kind|pillcls }}">{{ e.kind|label|sentence }}</span><span>{{ e.subject|truncate(60) }}</span><span class="when">{{ e.at[5:10]|replace('-', '/') }}</span></li>{% endfor %}
@@ -340,17 +342,8 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
  {% if resume_card %}<a class="ins-foot" href="/resume/check"><b>Your coach read your resume:</b> <span class="ink2">{% if resume_card.fix %}{{ resume_card.fix }} thing{{ 's' if resume_card.fix != 1 }} to fix first{% if resume_card.look %}, {{ resume_card.look }} worth a look{% endif %}.{% elif resume_card.look %}Nothing that stops software reading it; {{ resume_card.look }} worth a look.{% else %}Nothing that stops software reading it.{% endif %} No AI used.</span></a>{% endif %}
 </section>
 </div>
-<div class="mod s1">
-<section class="card weekcard" id="week" aria-labelledby="week-h">
- <div class="sec-h"><h2 id="week-h">This week's plan</h2><span class="sec-acts">{% if last_wk %}{{ g.lookback_open('Last week', 'linkbtn') }}{% endif %}<button type="button" class="linkbtn" data-open="plan" aria-haspopup="dialog">{{ 'Change' if plan else 'Plan it' }}</button></span></div>
- {{ g.strip(week_panel.strip) }}
- {% if week_panel.tallies %}<ul class="g-tally" aria-label="This week">{% for t in week_panel.tallies %}
-  <li><span class="g-tb" aria-hidden="true"><i style="width:{{ (t.frac * 100)|round|int }}%;--i:{{ loop.index0 }}"></i></span><b>{{ t.did }} of {{ t.planned }}</b> {{ t.label }}</li>{% endfor %}</ul>
- {% elif not week_panel.coach %}<p class="ink2 wk-line">{{ week_panel.line }}</p>{% endif %}
- {% if start %}<div class="g-start"><span><b>One place to start:</b> {{ start.text }}</span>{% if start.href %}<a class="btn sm" href="{{ start.href }}">{{ start.cta }}</a>{% endif %}</div>{% endif %}
- {{ yc.plan_card() }}
-</section>
-</div>
+{# This week's plan moved into Ask (Harun 2026-12-13): Today keeps only the planner's sheet, which Ask opens. #}
+{{ yc.plan_card(opener=False) }}
 {% if offer %}<div class="mod s3">
 <section class="card offer offer-{{ offer.kind }}" aria-labelledby="offer-h">
  <svg class="offer-wave" width="120" height="18" viewBox="0 0 120 18" aria-hidden="true"><path d="M2 12c10-8 18-8 28 0s18 8 28 0 18-8 28 0 18 8 30 0" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></svg>
@@ -376,7 +369,7 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
 </div>
 {% endif %}
 <div class="mod s1">{{ yc.strategy_card() }}</div>
-<div class="mod {{ 's3' if coach_card else 's2' }}">
+<div class="mod s3">
 <section class="card support" id="support" aria-labelledby="sup-h">
  <h2 id="sup-h">Support for you</h2>
  <div class="sup-grid">
