@@ -40,7 +40,8 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Unemployment and RESEA emails** (Work search page): letters from your state's agency or career center (a .gov or
   state address, your state's agency domain, or names like MassHire, WorkSource, CareerSource, American Job Center),
   kept as proof, with any appointment or due date found. A RESEA date becomes a RESEA step automatically.
-- **Ask** (the button at the bottom right of every page, or Cmd/Ctrl K; since 2026-12-10): it opens on **Your week**
+- **Coach** (named Ask until 2026-12-13; the button at the bottom right of every page, or Cmd/Ctrl K; since
+  2026-12-10): the drawer is titled Your coach and opens on **Your week**
   (since 2026-12-13, Ask is the coach too: the week's strip and tallies, your plan, one place to start, and Plan it,
   from `/ask/week`), then the questions. Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
