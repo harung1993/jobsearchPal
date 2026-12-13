@@ -62,10 +62,42 @@
   const body = el("div", "askd-body");
   body.setAttribute("aria-live", "polite");
   const foot = el("p", "askd-foot", "Answers come from your own record. No AI is used to answer.");
-  box.append(head, form, body, foot);
+  // Three tabs (Harun picked layout A, 2026-12-13): Today (the moment, your week, tips, practice), Practice (a session
+  // right here) and Chat (questions from your record, and your own AI when it's on). The box sits at the bottom.
+  const tabs = el("div", "askd-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Coach");
+  const TABS = [["today", "Today"], ["practice", "Practice"], ["chat", "Chat"]];
+  const tabBtn = {};
+  TABS.forEach(([id, label]) => {
+    const b = el("button", "askd-tab", label);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.dataset.tab = id;
+    b.addEventListener("click", () => setTab(id));
+    tabBtn[id] = b;
+    tabs.append(b);
+  });
+  box.append(head, tabs, body, form, foot);
   document.body.append(scrim, box);
 
-  let isOpen = false, closeTimer = 0, pollTimer = 0, seq = 0, atStart = false;
+  let isOpen = false, closeTimer = 0, pollTimer = 0, seq = 0, atStart = false, tab = "today", chatOn = false;
+  function markTab(id) {
+    tab = id;
+    TABS.forEach(([t]) => tabBtn[t].setAttribute("aria-selected", String(t === id)));
+    const chatting = id === "chat" && chatOn;
+    q.placeholder = chatting ? "Talk it over with your coach" : "Ask your coach, or paste a job link";
+    foot.textContent = chatting ? "Chat uses your own AI, inside your monthly budget. It never sees your check-ins, notes or emails."
+      : "Answers come from your own record. No AI is used to answer.";
+  }
+  function setTab(id, arg) {
+    seq++;
+    stopPoll();
+    markTab(id);
+    if (id === "practice") showPractice(arg || "");
+    else if (id === "chat") showChat();
+    else start();
+  }
 
   function open(instant) {
     clearTimeout(closeTimer);
@@ -78,7 +110,7 @@
     box.classList.add("open");
     launch.setAttribute("aria-expanded", "true");
     peek.hidden = true;
-    if (!body.firstChild || follow()) start();
+    if (!body.firstChild || follow()) { markTab("today"); start(); }
     q.focus({ preventScroll: true });
   }
   function close(instant) {
@@ -159,7 +191,7 @@
     if (!isOpen) return;
     if (e.key === "Escape") {  // with an empty box, Escape goes back to the suggestions first, then closes
       e.preventDefault();
-      if (!atStart && !q.value.trim()) { seq++; stopPoll(); start(); q.focus(); } else close(false);
+      if (!atStart && !q.value.trim()) { setTab(tab); q.focus(); } else close(false);
       return;
     }
     if (e.key === "Tab") {  // keep focus inside while open
@@ -176,17 +208,20 @@
   q.addEventListener("input", () => {
     q.style.height = "auto";
     q.style.height = Math.min(q.scrollHeight, 140) + "px";
-    if (!q.value.trim() && !atStart && !follow() && !chatMode) { seq++; stopPoll(); start(); }  // a cleared box: the suggestions again
+    if (!q.value.trim() && !atStart && !follow() && !(tab === "chat" && chatOn)) setTab(tab);  // a cleared box: the tab's start again
   });
   form.addEventListener("submit", e => {
     e.preventDefault();
     const text = q.value.trim();
-    if (text) (chatMode ? chatSend(text) : ask(text));
+    if (!text) return;
+    const link = /^\s*https?:\/\/\S+\s*$/.test(text) || text.length >= 300;
+    if (tab === "chat" && chatOn && !link) return chatSend(text);
+    markTab("chat");
+    ask(text);
   });
 
   // ---- chat with your coach (2026-12-13): only when turned on in Settings; every reply says which model wrote it ----
-  let chatMode = false, chatLog = null;
-  const FOOT = foot.textContent, PLACEHOLDER = q.placeholder;
+  let chatLog = null;
   function chatLine(role, text, model) {
     const d = el("div", "askc-turn askc-" + role);
     d.append(el("p", null, text));
@@ -195,30 +230,46 @@
     body.scrollTop = body.scrollHeight;
     return d;
   }
-  async function chatStart() {
-    seq++;
-    stopPoll();
-    chatMode = true;
-    const head = el("div", "askc-head"), back = el("button", "askc-link", "Back"), wipe = el("button", "askc-link", "Clear chat");
-    back.type = wipe.type = "button";
-    back.onclick = () => { start(); q.focus(); };
-    wipe.onclick = async () => { await post("/coach/chat/clear", {}); chatLog.replaceChildren(); q.focus(); };
-    head.append(el("h3", null, "Chat with your coach"), back, wipe);
+  function chipsList(extra) {
+    const chips = el("ul", "askd-chips");
+    SUGGEST.forEach(s2 => { const li = el("li"); li.append(chip(s2)); chips.append(li); });
+    const who = el("li");
+    who.append(chip("Who do I know at?"));
+    chips.append(who);
+    const pr = el("li"), pb = el("button", "askd-chip", "Let's practise");
+    pb.type = "button";
+    pb.onclick = () => setTab("practice");
+    pr.append(pb);
+    chips.append(pr);
+    return chips;
+  }
+  async function showChat() {
+    const mine = seq;
     chatLog = el("div", "askc-log");
     chatLog.setAttribute("aria-live", "polite");
-    show(head, chatLog);
-    q.placeholder = "Talk it over with your coach";
-    foot.textContent = "Chat uses your own AI, inside your monthly budget. It never sees your check-ins, notes or emails.";
-    q.focus();
+    show(el("p", "askd-intro", "Ask about your search, or paste a job link to get the application ready."), chipsList(), chatLog);
+    atStart = true;
     try {
       const r = await fetch("/coach/chat", { credentials: "same-origin", headers: { accept: "application/json" } });
       const j = await r.json();
-      (j.turns || []).forEach(t => chatLine(t.role, t.text, t.model));
-    } catch (err) { /* an empty chat is fine */ }
+      if (mine !== seq) return;
+      chatOn = !!j.on;
+      markTab("chat");
+      if (chatOn) {
+        const wipe = el("button", "askc-link", "Clear chat");
+        wipe.type = "button";
+        wipe.onclick = async () => { await post("/coach/chat/clear", {}); chatLog.replaceChildren(); q.focus(); };
+        const h3 = el("div", "askc-head");
+        h3.append(el("h3", null, "Talk it over"), wipe);
+        chatLog.before(h3);
+        (j.turns || []).forEach(t => chatLine(t.role, t.text, t.model));
+      }
+    } catch (err) { /* questions still work */ }
   }
   async function chatSend(text) {
     q.value = "";
     q.style.height = "";
+    if (!chatLog || !chatLog.isConnected) await showChat();
     chatLine("person", text);
     const wait = skeleton("Your coach is writing");
     chatLog.append(wait);
@@ -234,7 +285,34 @@
       budget: "This month's AI budget is used up. Chat comes back next month, or raise the budget in Settings.",
     }[j.kind] || "Your AI didn't answer. Try again in a moment.");
   }
-  body.addEventListener("click", e => { if (e.target.closest("[data-chat-open]")) { e.preventDefault(); chatStart(); } });
+
+  // ---- practice, right here (2026-12-13): the same panel /practice shows, run by practice.js ----
+  async function showPractice(forJob) {
+    const mine = seq, wrap = el("div", "askd-practice");
+    show(wrap, skeleton("Getting your questions"));
+    atStart = true;
+    let html = "";
+    try {
+      const r = await fetch("/practice/panel" + (forJob ? "?for=" + encodeURIComponent(forJob) : ""), { credentials: "same-origin" });
+      html = r.ok ? await r.text() : "";
+    } catch (err) { html = ""; }
+    if (mine !== seq || !isOpen) return;
+    if (!html) return problem("Practice didn't load. Try again in a moment.");
+    show(wrap);
+    atStart = true;
+    wrap.innerHTML = html;  // server-rendered from this install's own questions
+    if (window.jspPractice) window.jspPractice.mount(wrap.querySelector("[data-practice]"));
+  }
+  body.addEventListener("click", e => {
+    const t = e.target.closest("a[href], [data-chat-open], [data-pr-home], [data-pr-again]");
+    if (!t) return;
+    if (t.matches("[data-chat-open]")) { e.preventDefault(); setTab("chat"); return; }
+    if (t.matches("[data-pr-home]")) { e.preventDefault(); setTab("today"); return; }
+    if (t.matches("[data-pr-again]")) { e.preventDefault(); setTab("practice"); return; }
+    const href = t.getAttribute("href") || "";
+    const m = /^\/practice(?:\?for=([^&#]*))?$/.exec(href);
+    if (m) { e.preventDefault(); setTab("practice", m[1] ? decodeURIComponent(m[1]) : ""); }
+  });
 
   // ---- talking to the server ----
   async function post(path, data) {
@@ -254,16 +332,10 @@
   function problem(text) { show(el("p", "askd-v", text || "That didn't work. Try again in a moment.")); }
 
   function start() {
-    if (chatMode) { chatMode = false; q.placeholder = PLACEHOLDER; foot.textContent = FOOT; }
     const f = follow();
-    if (f) { showProgress(f); atStart = true; return; }
-    const chips = el("ul", "askd-chips");
-    SUGGEST.forEach(s => { const li = el("li"); li.append(chip(s)); chips.append(li); });
-    const who = el("li"), b = chip("Who do I know at?");
-    who.append(b);
-    chips.append(who);
+    if (f) { markTab("chat"); showProgress(f); atStart = true; return; }
     const week = el("div", "askd-week");
-    show(week, el("p", "askd-intro", "Ask about your search, or paste a job link to get the application ready."), chips);
+    show(week);
     atStart = true;
     // Your week first (Harun 2026-12-13: Ask is also the coach): the server renders it; if it can't, the questions stand alone.
     const mine = ++seq;

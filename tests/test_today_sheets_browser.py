@@ -229,7 +229,8 @@ def test_chat_turn_labelled(live, browser, monkeypatch):
     page = _page(live, browser)
     page.goto(live["url"] + "/dua")
     page.locator("#askd-launch").click()
-    page.get_by_role("button", name="Talk it over with your coach").click()
+    page.get_by_role("tab", name="Chat").click()
+    page.locator("#askd .askc-head").wait_for()            # chat is on: Talk it over, with Clear chat
     page.fill("#askd textarea", "I feel stuck this week")
     page.keyboard.press("Enter")
     page.locator("#askd .askc-coach").wait_for()
@@ -277,3 +278,35 @@ def test_practice_session_end_to_end(live, browser):
     page.goto(live["url"] + "/practice/stories")
     assert "cut costs by a third" in page.content()
     assert not page.errors
+
+
+def test_coach_tabs_today_practice_chat(live, browser):
+    """Layout A (Harun 2026-12-13): Coach opens on Today; Start practice runs a session in the Practice tab without
+    leaving the page; Chat holds the questions and Let's practise."""
+    from datetime import date
+    db = live["db"]
+    db.upsert_job({"id": "gh:h:1", "ats": "greenhouse", "company": "Hooli", "title": "Data Engineer", "location": "",
+                   "url": "u", "apply_url": "u", "description": "SQL and Python every day."})
+    db.update("gh:h:1", status="submitted", submitted_at=f"{date.today().isoformat()} 10:00")
+    for w, h in ((1280, 900), (390, 844)):
+        page = _page(live, browser, width=w, height=h)
+        page.goto(live["url"] + "/dua")
+        page.locator("#askd-launch").click()
+        page.locator("#askd .askp").wait_for()
+        assert page.get_by_role("tab", name="Today").get_attribute("aria-selected") == "true"
+        _shot(page, f"coach-tab-today-{w}.png")
+        page.locator("#askd .askp a").click()
+        page.locator("#askd [data-practice] .pr-step").first.wait_for()
+        assert page.url.endswith("/dua") and page.get_by_role("tab", name="Practice").get_attribute("aria-selected") == "true"
+        step = page.locator("#askd .pr-step").first
+        step.get_by_role("button", name="Type it").click()
+        step.locator("[data-answer]").fill("I rebuilt the reporting queries; the report went from 40 minutes to 3.")
+        _shot(page, f"coach-tab-practice-{w}.png")
+        step.get_by_role("button", name="Next question").click()
+        assert page.locator("#askd .pr-step").nth(1).is_visible()
+        page.get_by_role("tab", name="Chat").click()
+        page.locator("#askd .askd-chip >> text=Let's practise").wait_for()
+        _shot(page, f"coach-tab-chat-{w}.png")
+        page.locator("#askd .askd-chip >> text=Let's practise").click()
+        page.locator("#askd [data-practice]").wait_for()
+        assert not page.errors

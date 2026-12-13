@@ -25,11 +25,11 @@
 {% if record_tips %}<section class="askt" aria-labelledby="askt-h"><h3 id="askt-h">From your record</h3>
  <ul>{% for t in record_tips %}<li><b>{{ t.t }}</b>{% if t.m %} <span>{{ t.m }}</span>{% endif %} <a href="{{ t.href }}">{{ t.a }}</a></li>{% endfor %}</ul>
 </section>{% endif %}
-{# Interview practice (2026-12-13): ten minutes, three questions, no AI. #}
-<div class="askc-go"><a class="btn sm" href="/practice">Practise for interviews</a><span>Ten minutes, three questions from your roles.</span></div>
-{# Chat with your coach (2026-12-13): only when the person turned it on in Settings; ask.js switches the box to chat. #}
-{% if chat_on %}<div class="askc-go"><button type="button" class="btn sm" data-chat-open>Talk it over with your coach</button>
- <span>Uses your own AI. It never sees your check-ins or notes.</span></div>{% endif %}
+{# Interview practice (2026-12-13): opens the Practice tab, a session right in the drawer (ask.js); no AI. #}
+<section class="askt askp" aria-labelledby="askp-h"><h3 id="askp-h">Practise for interviews</h3>
+ <p>{% if sent_this_week and sent_this_week >= 2 %}You've sent {{ sent_this_week }} applications this week. {% endif %}Ten minutes, three questions from your roles. Out loud or typed; nothing is recorded.</p>
+ <a class="btn sm" href="/practice">Start practice</a>
+</section>
 {# Tip for today (2026-12-13): one sourced tip from coach_moments.yaml, matched to where the person is. #}
 {% if tip %}<section class="askt" aria-labelledby="asktip-h"><h3 id="asktip-h">Tip for today</h3>
  <ul><li><b>{{ tip.title }}</b> <span>{{ tip.body }}</span></li></ul>
@@ -40,6 +40,7 @@
 .askt{margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}.askt h3{margin:0 0 8px;font-size:16px;font-weight:700}
 .askt ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.askt li{font-size:14px;line-height:1.5;color:var(--ink-2)}
 .askt li b{display:block;color:var(--ink);font-weight:600}.askt li a{font-weight:600}
+.askp p{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--ink-2)}
 .askm{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;padding:16px 16px 14px;border-radius:14px;background:var(--sun-soft)}
 .askm h3{margin:0;font-size:16px;font-weight:700;line-height:1.35}.askm-b{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
 .askm-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.askm-why{font-size:13px;color:var(--ink-3)}

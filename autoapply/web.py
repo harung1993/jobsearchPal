@@ -283,7 +283,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return _signed_in(nxt, account)
 
     static_root = os.path.realpath(Path(__file__).parent / "static")
-    STAMPS.update(_file_stamp("ask.js", "ask.css"))
+    STAMPS.update(_file_stamp("ask.js", "ask.css", "practice.js"))
 
     @app.get("/static/motion-vars.css")
     def motion_vars_css():
@@ -554,7 +554,8 @@ def make_app(settings, db: DB) -> FastAPI:
             suggested=not wk_plan and bool(coachday.suggested_totals(card_)), moment=moments.today(db, settings, today),
             record_tips=[c for c in insights.cards(db, today, floor=floor) if c["k"] != "Your record"][:2],
             tip=moments.tip_for_today(db, settings, today),
-            chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)))
+            chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data),
+            sent_this_week=coachday.week_numbers(db, today)["sent"]))
 
     @app.get("/coach/peek")
     def coach_peek():
@@ -598,6 +599,16 @@ def make_app(settings, db: DB) -> FastAPI:
         return page("practice.html", qs=qs, for_job=for_job or "", job=job, nav="skills",
                     chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data),
                     n_stories=len(practice.stories(db)))
+
+    @app.get("/practice/panel", response_class=HTMLResponse)
+    def practice_panel(request: Request):
+        """One practice session for the Coach drawer's Practice tab (the same panel /practice shows)."""
+        from . import coachchat, practice
+        from .prefs import Prefs
+        for_job = request.query_params.get("for") or None
+        return HTMLResponse(env.get_template("_practice_panel.html").render(
+            qs=practice.session(db, settings, date.today(), for_job=for_job), in_drawer=True,
+            chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data)))
 
     @app.post("/practice/done")
     def practice_done(question_ids: str = Form(""), minutes: int = Form(0)):
