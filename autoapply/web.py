@@ -587,6 +587,48 @@ def make_app(settings, db: DB) -> FastAPI:
         coachchat.clear(db)
         return Response(status_code=204)
 
+    # ---- Interview practice (2026-12-13): practice.py; no AI here (feedback is opt-in, with chat) ----
+    @app.get("/practice")
+    def practice_page(request: Request):
+        from . import coachchat, practice
+        from .prefs import Prefs
+        for_job = request.query_params.get("for") or None
+        qs = practice.session(db, settings, date.today(), for_job=for_job)
+        job = db.get(for_job) if for_job else None
+        return page("practice.html", qs=qs, for_job=for_job or "", job=job, nav="skills",
+                    chat_on=coachchat.enabled(Prefs(settings.data_dir, settings.raw).data),
+                    n_stories=len(practice.stories(db)))
+
+    @app.post("/practice/done")
+    def practice_done(question_ids: str = Form(""), minutes: int = Form(0)):
+        from . import practice
+        m = practice.log(db, date.today(), [q for q in question_ids.split(",") if q][:10], minutes)
+        return JSONResponse({"minutes": m})
+
+    @app.post("/practice/story")
+    def practice_story(question: str = Form(""), answer: str = Form(""), skill: str = Form("")):
+        from . import practice
+        if not answer.strip():
+            raise HTTPException(400, "Write a few words to keep.")
+        return JSONResponse({"id": practice.add_story(db, question, answer, skill)})
+
+    @app.get("/practice/stories")
+    def practice_stories():
+        from . import practice
+        return page("stories.html", stories=practice.stories(db), nav="skills")
+
+    @app.post("/practice/story/{story_id}")
+    def practice_story_edit(story_id: int, answer: str = Form("")):
+        from . import practice
+        practice.update_story(db, story_id, answer)
+        return RedirectResponse("/practice/stories", status_code=303)
+
+    @app.post("/practice/story/{story_id}/delete")
+    def practice_story_delete(story_id: int):
+        from . import practice
+        practice.delete_story(db, story_id)
+        return RedirectResponse("/practice/stories", status_code=303)
+
     @app.post("/coach/seen")
     def coach_seen(key: str = Form("")):
         """Coach opened on today's moment: it stays the day's moment and never comes back as new."""

@@ -120,3 +120,31 @@ def log(db, day: date, question_ids: list[str], minutes: int) -> int:
         done = (goals._done(db, day) or {}).get("prep") or 0
         goals.mark_done(db, day, "prep", done + m)
     return m
+
+
+# ---- My stories ---------------------------------------------------------------------------------------------------
+
+def add_story(db, question: str, answer: str, skill: str = "") -> int:
+    ensure(db)
+    cur = db.conn.execute("insert into stories (question, answer, skill) values (?, ?, ?)",
+                          (str(question or "")[:300], str(answer or "")[:4000], str(skill or "")[:80]))
+    db.conn.commit()
+    return int(cur.lastrowid)
+
+
+def stories(db) -> list[dict]:
+    ensure(db)
+    return [dict(r) for r in db.conn.execute("select * from stories order by coalesce(updated, at) desc, id desc")]
+
+
+def update_story(db, story_id: int, answer: str) -> None:
+    ensure(db)
+    db.conn.execute("update stories set answer = ?, updated = datetime('now', 'localtime') where id = ?",
+                    (str(answer or "")[:4000], int(story_id)))
+    db.conn.commit()
+
+
+def delete_story(db, story_id: int) -> None:
+    ensure(db)
+    db.conn.execute("delete from stories where id = ?", (int(story_id),))
+    db.conn.commit()

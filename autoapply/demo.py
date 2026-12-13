@@ -22,6 +22,7 @@ ALLOWED_POSTS = re.compile(
     r"|board/(?:add|remove|move|step|save|applied)|skills/plan|skills/plan/start"  # the board is data; the plan is a sample here
     r"|situation/(?:start|answers|confirm)"  # Your situation (2026-11-24): config and to-dos in the demo's own throwaway data
     r"|ask|ask/link/save"  # Ask (2026-12-10): answers and saving a sample role; Get it ready stays off
+    r"|practice/(?:done|story|story/\d+|story/\d+/delete)"  # interview practice (2026-12-13): the demo's throwaway data
     r"|coach/seen"  # Coach moments (2026-12-13): which moment a visitor has seen, in the demo's throwaway data
     r"|api/guide)$"  # first-run guidance (2026-12-02): the route answers without saving in the demo
 )

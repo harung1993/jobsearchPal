@@ -34,6 +34,7 @@ Coach moments (2026-12-13): `autoapply/coach_moments.yaml` is written and approv
 never marks a moment seen and never writes `moment:*` keys.
 Coach chat (2026-12-13): the `coach_chat` table is the person's conversation; a daily run never reads it, writes it or
 summarises it.
+Interview practice (2026-12-13): the `stories` and `practice_log` tables are the person's; a daily run never edits them.
 
 Own-screen finishing (2026-12-02): `data/browser-profile/` is the person's jobsearchPal browser, with their sign-ins to job
 sites. Never read, copy, open or drive it, and never open or close its window.

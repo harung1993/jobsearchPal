@@ -241,3 +241,39 @@ def test_chat_turn_labelled(live, browser, monkeypatch):
     page.locator("#askd .askc-crisis").wait_for()
     assert "988" in page.locator("#askd .askc-crisis").inner_text()
     assert not page.errors
+
+
+def test_practice_session_end_to_end(live, browser):
+    """Interview practice (2026-12-13): three questions, type one and keep it, say one out loud, finish; minutes go
+    to the plan and the story is listed."""
+    from datetime import date
+    db = live["db"]
+    db.upsert_job({"id": "gh:h:1", "ats": "greenhouse", "company": "Hooli", "title": "Data Engineer", "location": "",
+                   "url": "u", "apply_url": "u", "description": "SQL and Python every day."})
+    db.update("gh:h:1", status="submitted", submitted_at=f"{date.today().isoformat()} 10:00")
+    page = _page(live, browser)
+    page.goto(live["url"] + "/practice")
+    steps = page.locator(".pr-step")
+    assert steps.count() == 3
+    first = steps.nth(0)
+    first.get_by_role("button", name="Type it").click()
+    first.locator("[data-answer]").fill("I led the data team through a migration and cut costs by a third.")
+    first.get_by_role("button", name="Keep as one of my stories").click()
+    first.locator("[data-kept]").wait_for()
+    _shot(page, "practice-step.png")
+    first.get_by_role("button", name="Next question").click()
+    second = steps.nth(1)
+    second.get_by_role("button", name="Say it out loud").click()
+    second.get_by_role("button", name="Start").click()
+    page.wait_for_timeout(1100)
+    assert second.locator("[data-clock]").inner_text() in ("1:59", "1:58")
+    second.get_by_role("button", name="Next question").click()
+    third = steps.nth(2)
+    third.get_by_role("button", name="Type it").click()
+    third.get_by_role("button", name="Finish").click()
+    page.locator(".pr-done [data-minutes]").wait_for()
+    page.wait_for_function("document.querySelector('.pr-done [data-minutes]').textContent.includes('minute')")
+    _shot(page, "practice-done.png")
+    page.goto(live["url"] + "/practice/stories")
+    assert "cut costs by a third" in page.content()
+    assert not page.errors

@@ -70,3 +70,43 @@ def test_for_unknown_job_falls_back(db, s):
     _applied(db, "gh:i:1", "Initech", "SQL.")
     out = practice.session(db, s, WED, for_job="gh:h:1")
     assert {q.get("skill") for q in out if q["kind"] == "role"} <= {"Kubernetes", "Terraform / IaC"}
+
+
+# ---- Task 3: the page, stories, minutes to the plan --------------------------------------------------------------
+
+def _client(s, db):
+    from web_client import client
+    return client(s, db)
+
+
+def test_practice_page_shows_three_questions_and_no_recorder(db, s):
+    _applied(db, "gh:h:1", "Hooli", "SQL and Python.")
+    html = _client(s, db).get("/practice").text
+    assert html.count('class="pr-step"') == 3 and "Tell me about a time you used" in html and "from your applications to Hooli" in html
+    for api in ("getUserMedia", "SpeechRecognition", "MediaRecorder", "webkitSpeech"):
+        assert api not in html
+    assert "Get feedback" not in html                       # feedback is a later, opt-in step
+
+
+def test_done_logs_and_adds_prep_minutes(db, s):
+    from autoapply import goals
+    c = _client(s, db)
+    assert c.post("/practice/done", data={"question_ids": "a,b,c", "minutes": "9"}).json() == {"minutes": 9}
+    assert c.post("/practice/done", data={"question_ids": "d", "minutes": "500"}).json() == {"minutes": 60}
+    assert goals._done(db, date.today())["prep"] == 69          # adds across sessions, no plan needed
+    assert practice.recent_ids(db, date.today()) >= {"a", "b", "c", "d"}
+
+
+def test_stories_keep_edit_delete(db, s):
+    c = _client(s, db)
+    sid = c.post("/practice/story", data={"question": "Tell me about yourself.", "answer": "I run data teams."}).json()["id"]
+    assert c.post("/practice/story", data={"question": "Q", "answer": "  "}).status_code == 400
+    assert "I run data teams." in c.get("/practice/stories").text
+    c.post(f"/practice/story/{sid}", data={"answer": "I lead a data team of four."})
+    assert practice.stories(db)[0]["answer"] == "I lead a data team of four."
+    c.post(f"/practice/story/{sid}/delete")
+    assert practice.stories(db) == []
+
+
+def test_coach_links_to_practice(db, s):
+    assert 'href="/practice"' in _client(s, db).get("/ask/week").text
