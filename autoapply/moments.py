@@ -71,8 +71,10 @@ def signals(db, settings, today: date) -> dict:
         return (j or {}).get("company") or str(e.get("sender") or "").split(" <")[0]
 
     rej = next((e for e in replies if e["kind"] == "rejected" and (today - _day(e["at"])).days <= 1), None)
-    first = replies[-1] if len(replies) == 1 and (today - _day(replies[-1]["at"])).days <= 1 else None
-    ivs = prep.interviews(db, settings.data_dir)
+    answers = [e for e in replies if e["kind"] in ("interview", "offer", "recruiter")]  # not a receipt, not a no
+    first = answers[-1] if len(answers) == 1 and (today - _day(answers[-1]["at"])).days <= 1 else None
+    ivs = [r for r in prep.interviews(db, settings.data_dir)
+           if _day(r["latest"]) and 0 <= (today - _day(r["latest"])).days <= 7]
     nxt = next((t for t in benefits.tasks(db) if _day(t["due"]) and 0 <= (_day(t["due"]) - today).days <= 3), None)
     week = week_start(today)
     return {
@@ -111,12 +113,16 @@ def _when(v) -> str | None:
     return f"{d:%a %b} {d.day}" if d else None
 
 
-def _slots(sig: dict) -> dict:
-    """The values copy may use. A slot with no value is left out, so copy that needs it falls back or is skipped."""
+COMPANY_FROM = {"rejection": "rejection", "first_reply": "first_reply", "interview_invite": "interview"}
+
+
+def _slots(sig: dict, trig: str = "") -> dict:
+    """The values copy may use. A slot with no value is left out, so copy that needs it falls back or is skipped.
+    {company} comes from the event the moment is about, so a rejection's company never lands in an interview's line."""
     ws = sig.get("ws") or {}
     out = {"floor": ws.get("floor"), "done": ws.get("done"), "left": ws.get("left"),
            "state": (ws.get("rule") or {}).get("name"), "label": ws.get("label"), "contact": sig.get("contact"),
-           "company": (sig.get("rejection") or sig.get("first_reply") or sig.get("interview") or {}).get("company"),
+           "company": (sig.get(COMPANY_FROM[trig]) or {}).get("company") if trig in COMPANY_FROM else None,
            "n": sig.get("search_week") or None, "day": ws.get("claim_day"),
            "task": (sig.get("resea") or {}).get("title"), "when": _when((sig.get("resea") or {}).get("due"))}
     return {k: v for k, v in out.items() if v not in (None, "")}
@@ -124,7 +130,7 @@ def _slots(sig: dict) -> dict:
 
 def render(e: dict, sig: dict, suffix: str) -> dict | None:
     """The entry with its slots filled, or None when its words need something the record doesn't have."""
-    slots = _slots(sig)
+    slots = _slots(sig, e.get("trigger", ""))
     try:
         title, body, why = _fill(e["title"], slots), _fill(e["body"], slots), _fill(e["why"], slots)
     except _Missing:

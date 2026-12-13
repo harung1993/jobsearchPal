@@ -203,7 +203,7 @@ def test_midweek_only_when_behind(s, db):
 def test_friday_ask(s, db):
     s.raw["work_search"]["certify_day"] = ""
     m = _pick(db, s, SUN + timedelta(days=5))
-    assert m["id"] == "ws-friday" and m["title"].startswith("3 more by Saturday")
+    assert m["id"] == "ws-friday" and m["title"] == "3 more this week covers it."
 
 
 def test_covered_shows_once(s, db):
@@ -283,3 +283,18 @@ def test_push_line_counts_only_midweek(s, db, monkeypatch):
     p.data["coach_checks_in"] = False
     p.save()
     assert moments.push_line(db, s, WED) == ""
+
+
+def test_each_moment_names_its_own_company(s, db):
+    """Antigravity review (2026-12-13): a no from Initech yesterday must not name Initech in today's interview line."""
+    s.raw["work_search"]["claiming"] = False
+    _sent(db, "gh:i:1", WED - timedelta(days=9), company="Initech")
+    _sent(db, "gh:h:1", WED - timedelta(days=9), company="Hooli")
+    db.add_event({"id": "r1", "job_id": "gh:i:1", "kind": "rejected", "at": f"{(WED - timedelta(days=1)).isoformat()} 09:00",
+                  "sender": "Initech <no@i.com>", "subject": "Update"})
+    db.add_event({"id": "i1", "job_id": "gh:h:1", "kind": "interview", "at": f"{WED.isoformat()} 09:00",
+                  "sender": "Hooli <hr@h.com>", "subject": "Interview"})
+    sig = moments.signals(db, s, WED)
+    iv = [e for e in moments.load() if e["id"] == "interview-invite"][0]
+    assert moments.render(iv, sig, "x")["title"] == "An interview with Hooli."
+    assert sig["first_reply"] is None or sig["first_reply"]["company"] == "Hooli"   # a no is never a 'first reply'

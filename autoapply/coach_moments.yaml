@@ -42,10 +42,10 @@
   trigger: ws_friday
   priority: 70
   once: week
-  title: "{left} more by Saturday covers this week."
+  title: "{left} more this week covers it."
   body: "Did you do one we missed? A call, a workshop or an application on another site counts if your state counts it."
   action: {label: "Log one I did", href: "#log"}
-  why: "People keep going when someone asks how the steps went, more than when they're reminded of the plan."
+  why: "Being asked how the steps went, rather than reminded of the plan, helps people follow through."
   source: {name: "Mohr, Cuijpers and Lehman (2011), supportive accountability", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3221353/", checked: 2026-12-01}
   approved: false
 
@@ -55,9 +55,9 @@
   priority: 60
   once: week
   title: "Midweek: {done} of {floor} so far."
-  body: "How's the week going? If you did something the log missed, add it. There's still time for {left} more."
+  body: "How's the week going? If you did something the log missed, add it here."
   action: {label: "Log one I did", href: "#log"}
-  why: "People keep going when someone asks how the steps went, more than when they're reminded of the plan."
+  why: "Being asked how the steps went, rather than reminded of the plan, helps people follow through."
   source: {name: "Mohr, Cuijpers and Lehman (2011), supportive accountability", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3221353/", checked: 2026-12-01}
   approved: false
 
@@ -94,9 +94,9 @@
   priority: 80
   once: event
   title: "A no from {company}."
-  body: "That stings. Most applications end this way, even good ones, and it says more about the odds than about you. When you're ready, there's one thing in your control: the next one."
+  body: "That stings. Most applications end this way, even good ones; it's how screening works, not a verdict on you. Rest counts too. What's ready will wait."
   action: {label: "See what's ready", href: "/roles"}
-  why: "Searches run on repeated no's and silence; managing the hard feelings is what keeps people going, and it gets harder as a search goes on."
+  why: "Searches run on repeated no's and silence, and those are the hardest parts. Taking them as the situation, not as you, is what research on long searches points to."
   source: {name: "Wanberg, Zhu, Kanfer and Zhang (2012), After the pink slip, Academy of Management Journal", url: "https://carlsonschool.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_kanfer_zhu_zhang_2012_0.pdf", checked: 2026-12-13}
   approved: false
 
@@ -105,10 +105,10 @@
   trigger: hard_days
   priority: 75
   once: week
-  title: "Some weeks are heavier than others."
-  body: "A long search wears on most people. It isn't a sign something's wrong with you, and you don't have to carry it alone."
+  title: "A long search wears on anyone."
+  body: "Nothing is wrong with you for feeling it. Talking it through with someone can help, and it doesn't have to be about work."
   action: {label: "People to talk to", href: "/#support"}
-  why: "Distress tends to grow the longer a search runs, and it's the situation, not a personal failing."
+  why: "Over months of searching, effort and mental health tend to dip together; it's the situation, not a personal failing."
   source: {name: "Wanberg, Zhu, Kanfer and Zhang (2012), After the pink slip, Academy of Management Journal", url: "https://carlsonschool.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/wanberg_kanfer_zhu_zhang_2012_0.pdf", checked: 2026-12-13}
   approved: false
 
@@ -118,9 +118,9 @@
   priority: 65
   once: event
   title: "An interview with {company}."
-  body: "That's your work paying off. Your prep pack has the role, your stories and questions to ask."
+  body: "That's your work paying off. Your prep pack is on the way: the next daily run writes it if it isn't ready yet."
   action: {label: "Open your prep", href: "/#interviews"}
-  why: "Interview preparation is one of the skills in the job-search programmes that work best, alongside confidence and support."
+  why: "Preparing for interviews is one of the skills taught in the job-search programmes that work."
   source: {name: "Liu, Huang and Wang (2014), Psychological Bulletin", url: "https://doi.org/10.1037/a0035923", checked: 2026-12-13}
   approved: false
 
@@ -130,9 +130,9 @@
   priority: 55
   once: event
   title: "A few quiet days happen."
-  body: "Searches have slow stretches; it isn't a verdict on you. One small thing today counts as progress."
+  body: "Searches have slow stretches; it isn't a verdict on you. One small step today counts."
   action: {label: "Message {contact}", href: "/dua?tab=people", fallback: {label: "Find one role", href: "/roles"}}
-  why: "On days people feel they made some progress, their effort holds steadier on the days after. One small step is progress."
+  why: "How a day feels tends to follow how much progress it felt like, and a slow day is usually followed by more effort, not less."
   source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
   approved: false
 
@@ -144,7 +144,7 @@
   title: "Your first reply came in, from {company}."
   body: "Whatever it says, it means your applications are being read. That's worth noticing."
   action: {label: "Read it", href: "/inbox?show=all"}
-  why: "Noticing real progress keeps effort steadier through a search."
+  why: "Hearing back is a sign your applications are being read. Noticing real progress lifts how the days feel."
   source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
   approved: false
 
@@ -167,6 +167,6 @@
   once: week
   title: "You did what you planned this week."
   body: "You set it and you followed through. The rest of the week is yours."
-  why: "Planning when and how you'll do something makes people much more likely to do it, and you just did."
+  why: "Planning when and how you'll do something makes people more likely to do it, and you just did."
   source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
   approved: false
