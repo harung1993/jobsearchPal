@@ -105,14 +105,19 @@
 </section>
 {% endmacro %}
 
-{# Your plan for the week, folded: the person's own, optional; the full editor and the look-back. #}
+{# Your plan for the week: one line on the week card, the planner itself in a sheet from the right (Harun 2026-12-13;
+   it was a fold that pushed the page down). The sheet opens from Plan it / Change / Edit, the weekly question, and any
+   link to /plan or #plan; after Save it stays shut and the week card shows the new plan. The look-back dialog sits
+   outside the sheet so it opens on top of it or on its own. #}
 {% macro plan_card() %}
 {% set plan_summary = g_summary|replace('Goals: ', '') if plan else ('a suggested week to look at' if suggested else 'none yet, and that\'s fine') %}
-<details class="yc-card yc-plancard" id="plan"{% if planned or lookback %} open{% endif %}>
- <summary><span class="yc-plan-h">Your plan for the week</span><span class="yc-n">{{ plan_summary }}</span><svg class="yc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
- <div class="yc-plan">
+<button type="button" class="yc-plan-open" data-open="plan" aria-haspopup="dialog"><span class="yc-plan-h">Your plan for the week</span><span class="yc-n">{{ plan_summary }}</span><svg class="yc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+<dialog class="side-sheet yc-plansheet" id="plan" aria-labelledby="plan-sheet-t">
+ <div class="sheet-head"><div><h2 id="plan-sheet-t">Your plan for the week</h2><p class="sub">{{ plan_summary|capitalize }}</p></div>
+  <button type="button" class="sheet-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="sheet-body yc-plan">
  {% if today_goals %}{{ g.today_card(today_goals, just_met, so_far) }}{% endif %}
- <section class="plan{{ ' g-saved' if planned }}" aria-labelledby="plan-h">{% if planned %}<script>(()=>{const u=new URL(location.href);u.searchParams.delete("planned");history.replaceState(null,"",u.pathname+u.search+u.hash)})()</script>{% endif %}
+ <section class="plan{{ ' g-saved' if planned }}" aria-labelledby="plan-h">
   {% if lookback %}{{ g.lookback_card(lookback, lookback_summary, plan_days, goal_totals, planned) }}
   {% elif plan %}<div class="plan-row"><div><h3 id="plan-h">Your plan this week</h3>{% if plan_line %}<p class="plan-line">{{ plan_line }}</p>{% endif %}
     {% if plan.goals %}<p class="plan-line ink2">{{ g_summary }}</p>{% endif %}</div>
@@ -120,14 +125,20 @@
   {% elif suggested and not back %}<h3 id="plan-h">Here's a week that fits your search</h3>
    <p class="ink2 plan-why">{% if suggested_why %}{{ suggested_why }} {% endif %}Change anything, pick your days, and it's your plan. Nothing is saved until you press Use this plan.</p>
    {{ g.goals_form(None, goal_totals, plan_days, submit='Use this plan') }}
-  {% elif plan_open and not back %}<h3 id="plan-h">Your week, in your words</h3>
+  {% else %}<h3 id="plan-h">Your week, in your words</h3>
    <p class="ink2 plan-why">Set a few totals and pick your days; we'll spread them out. Change any day. It's yours; nothing reminds you of it.</p>
-   {{ g.goals_form(None, goal_totals, plan_days) }}
-  {% else %}<div class="plan-row"><h3 id="plan-h" class="plan-quiet">No plan this week. That's fine.</h3><div class="plan-acts">{% if last_wk %}{{ g.lookback_open('Last week') }}{% endif %}<details class="plan-edit"><summary class="btn ghost sm">Write one</summary>{{ g.goals_form(None, goal_totals, plan_days, skip=False) }}</details></div></div>{% endif %}
-  {% if last_wk %}{{ g.lookback_dialog(last_wk, last_wk_summary) }}{% endif %}
+   {{ g.goals_form(None, goal_totals, plan_days) }}{% endif %}
  </section>
  </div>
-</details>
+</dialog>
+{% if last_wk %}{{ g.lookback_dialog(last_wk, last_wk_summary) }}{% endif %}
+<script>(()=>{const d=document.getElementById("plan");if(!d||!d.showModal)return;
+ const u=new URL(location.href),saved=u.searchParams.has("planned");
+ if(saved){u.searchParams.delete("planned");u.hash="#week";history.replaceState(null,"",u.pathname+u.search+u.hash);
+  const w=document.getElementById("week");if(w)w.scrollIntoView({block:"center"})}
+ const fromHash=()=>{if(location.hash!=="#plan"||d.open)return;const q=document.getElementById("plan-pop");if(q&&q.open)q.close();d.showModal()};
+ if(!saved)fromHash();addEventListener("hashchange",fromHash);
+ d.addEventListener("close",()=>{if(location.hash==="#plan")history.replaceState(null,"",location.pathname+location.search)})})()</script>
 {% endmacro %}
 
 {% macro css() %}<style>
@@ -174,12 +185,12 @@
 .yc-tag{justify-self:start;font-size:13px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 10px}
 .yc-fold{display:flex;flex-direction:column}
 .yc-fold-row{border-top:1px solid var(--line)}.yc-fold-row:first-child{border-top:0}
-.yc-fold-row>summary,.yc-plancard>summary{display:flex;align-items:center;gap:10px;padding:16px 22px;font-size:16px;font-weight:700;cursor:pointer;list-style:none;min-height:24px}
-.yc-fold-row>summary::-webkit-details-marker,.yc-plancard>summary::-webkit-details-marker{display:none}
+.yc-fold-row>summary{display:flex;align-items:center;gap:10px;padding:16px 22px;font-size:16px;font-weight:700;cursor:pointer;list-style:none;min-height:24px}
+.yc-fold-row>summary::-webkit-details-marker::-webkit-details-marker{display:none}
 .yc-badge{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 .yc-chev{margin-left:auto;color:var(--ink-3);transition:transform .2s cubic-bezier(0.23,1,0.32,1)}
 details[open]>summary>.yc-chev{transform:rotate(180deg)}
-.yc-fold-row>summary:hover,.yc-plancard>summary:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+.yc-fold-row>summary:hover:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 .yc-fold-row:first-child>summary{border-radius:18px 18px 0 0}.yc-fold-row:last-child:not([open])>summary{border-radius:0 0 18px 18px}
 .yc-plain{margin:0;padding:0 22px 18px 40px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5;color:var(--ink-2)}
 .yc-skips{list-style:none;padding-left:22px}.yc-skips li{display:flex;justify-content:space-between;gap:16px;align-items:baseline}
@@ -214,9 +225,13 @@ details[open]>summary>.yc-chev{transform:rotate(180deg)}
 .yc-weekcard .g-strip{margin:0;max-width:none;width:100%;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .yc-weekcard .g-col{height:40px;border-radius:8px}
 /* plan */
-.yc-plancard{border-radius:18px}.yc-plancard>summary{border-radius:18px}.yc-plancard[open]>summary{border-bottom:1px solid var(--line);border-radius:18px 18px 0 0}
-.yc-plan-h{font-weight:700}.yc-plancard .yc-n{font-weight:400;font-size:14px}
-.yc-plan{display:flex;flex-direction:column;gap:16px;padding:20px 22px 24px}.yc-plan .plan-why{max-width:66ch}.yc-plan h3{margin:0 0 6px;font-size:18px;font-weight:700}
+.yc-plan-open{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:16px;color:var(--ink);text-align:left;background:none;border:0;border-radius:12px;padding:12px 10px;margin:0 -10px;cursor:pointer;
+ transition:background-color 150ms var(--ease-out,ease)}
+.yc-plan-open .yc-n{font-weight:400;font-size:14px;flex:1;min-width:0}.yc-plan-open .yc-chev{flex:none;color:var(--ink-3)}
+@media (hover:hover) and (pointer:fine){.yc-plan-open:hover{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}}
+.yc-plan-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.yc-plan-h{font-weight:700}
+.yc-plan{display:flex;flex-direction:column;gap:16px}.yc-plan .plan-why{max-width:66ch}.yc-plan h3{margin:0 0 6px;font-size:18px;font-weight:700}
 @media (max-width:640px){
  .yc-item,.yc-item.is-first{grid-template-columns:34px minmax(0,1fr);gap:12px;padding:16px}.yc-item.is-first{padding:15px}
  .yc-ic{width:34px;height:34px;font-size:16px}

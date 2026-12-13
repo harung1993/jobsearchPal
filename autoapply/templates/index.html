@@ -180,8 +180,8 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 
 {% if plan_popup %}<dialog id="plan-pop" class="ask plan-pop" aria-labelledby="plan-pop-h">
  <h2 id="plan-pop-h">Want to plan your week?</h2>
- <p class="ink2">A few totals and the days you'll search; we spread them out. It's yours, and nothing reminds you of it. It's on Today, under This week's plan.</p>
- <div class="plan-pop-acts"><a class="btn" href="/plan">Plan my week</a><form method="dialog"><button class="btn ghost">Not now</button></form></div>
+ <p class="ink2">A few totals and the days you'll search; we spread them out. It's yours, and nothing reminds you of it. It opens beside this page, and stays on Today under This week's plan.</p>
+ <div class="plan-pop-acts"><button type="button" class="btn primary" data-open="plan" data-swap aria-haspopup="dialog">Plan my week</button><form method="dialog"><button class="btn ghost">Not now</button></form></div>
 </dialog>
 <script>(()=>{const d=document.getElementById("plan-pop");if(d&&d.showModal)d.showModal()})()</script>{% endif %}
 
@@ -211,8 +211,8 @@ html.intro .welcome-t{animation:hero-up .8s var(--ease-out) backwards}
 .coach-card .yc-sec h2{font-size:16px}.coach-card .yc-empty{border:0;padding:0;background:none}
 .coach-card .yc-sec+.yc-sec{border-top:1px solid var(--line);padding-top:12px}
 /* the week card's folded plan, the insights card's resume line */
-.weekcard .yc-plancard{border:0;border-top:1px solid var(--line);border-radius:0;margin-top:12px;background:none}.weekcard .yc-plancard>summary{padding:12px 0 0}
-.weekcard .yc-plan{padding:12px 0 0}
+.weekcard .yc-plan-open{margin:12px 0 0;padding:14px 0 2px;border-top:1px solid var(--line);border-radius:0}
+@media (hover:hover) and (pointer:fine){.weekcard .yc-plan-open:hover{background:none}.weekcard .yc-plan-open:hover .yc-plan-h{color:var(--accent-ink)}}
 .ins-foot{display:block;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--ink);text-decoration:none}
 /* support: four short blocks side by side */
 .support .sup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 24px}
@@ -341,7 +341,7 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
 </div>
 <div class="mod s1">
 <section class="card weekcard" id="week" aria-labelledby="week-h">
- <div class="sec-h"><h2 id="week-h">This week's plan</h2><span class="sec-acts">{% if last_wk %}{{ g.lookback_open('Last week', 'linkbtn') }}{% endif %}<a href="#plan" onclick="document.getElementById('plan').open=true">{{ 'Change' if plan else 'Plan it' }}</a></span></div>
+ <div class="sec-h"><h2 id="week-h">This week's plan</h2><span class="sec-acts">{% if last_wk %}{{ g.lookback_open('Last week', 'linkbtn') }}{% endif %}<button type="button" class="linkbtn" data-open="plan" aria-haspopup="dialog">{{ 'Change' if plan else 'Plan it' }}</button></span></div>
  {{ g.strip(week_panel.strip) }}
  {% if week_panel.tallies %}<ul class="g-tally" aria-label="This week">{% for t in week_panel.tallies %}
   <li><span class="g-tb" aria-hidden="true"><i style="width:{{ (t.frac * 100)|round|int }}%;--i:{{ loop.index0 }}"></i></span><b>{{ t.did }} of {{ t.planned }}</b> {{ t.label }}</li>{% endfor %}</ul>

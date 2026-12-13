@@ -17,8 +17,11 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   you**, which opens the rejection note, setup left, the evening check-in and Something changed?. Then two columns. The day's work: your check-in plan (when the coach checks
   in), the coach's **Today's three** in order, then in the same card **Also ready**: what's **ready to submit** and a
   **shortlist** (Prepare, Add to board or Decline, with a reason), leaving out roles already in Today's three (a role never
-  shows twice; with no coach run they keep their own Ready for you card), **Getting ready**, Worth checking and Skipped, and **Your plan for the week** folded (totals,
-  days, roles, one person to reach; a suggested week waits there with **Use this plan**). Beside it: **Your strategy**
+  shows twice; with no coach run they keep their own Ready for you card), **Getting ready**, Worth checking and Skipped, and **Your plan for the week** as one line
+  that opens the planner in a sheet from the right (since 2026-12-13; totals, days, roles, one person to reach, today's
+  part with **Done**; a suggested week waits there with **Use this plan**). **Plan it**, **Change**, the once-a-week
+  question and any `/plan` link open the same sheet; Escape or a click beside it puts it away, and after **Save** it
+  stays shut so the week card shows the new plan). Beside it: **Your strategy**
   with the search rules, **This week's plan** (day strip, tallies, one place to start), **Replies and recruiters** and
   **To do**. Last, **What your search is telling us** (up to four cards from your own record, no AI: insights.py) and
   **Support for you** (how the week feels, your benefits week, wins so far, people to talk to, 988, pause the coach).
