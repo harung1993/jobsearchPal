@@ -105,3 +105,63 @@ def test_signals_when_not_claiming(s, db):
     s.raw["work_search"]["claiming"] = False
     sig = moments.signals(db, s, WED)
     assert sig["ws"] is None and sig["applied"] == 0 and sig["search_week"] == 0
+
+
+# ---- Task 3: one moment a day ------------------------------------------------------------------------------------
+
+def _entry(id_, trigger, priority, **kw):
+    e = {"id": id_, "kind": "moment", "trigger": trigger, "priority": priority, "once": "event", "approved": True,
+         "title": kw.pop("title", f"{id_} title"), "body": kw.pop("body", "Body."), "why": "Why.",
+         "action": kw.pop("action", {"label": "Go", "href": "/"}),
+         "source": {"name": "S", "url": "https://example.org", "checked": date.today()}}
+    e.update(kw)
+    return e
+
+
+@pytest.fixture
+def fake_triggers(monkeypatch):
+    t = {"always": lambda sig: "x", "never": lambda sig: None, "daily": lambda sig: sig["today"].isoformat()}
+    monkeypatch.setattr(moments, "TRIGGERS", t)
+    return t
+
+
+def test_highest_priority_wins_and_seen_never_repeats(s, db, fake_triggers):
+    es = [_entry("low", "always", 10), _entry("high", "always", 90), _entry("off", "never", 99)]
+    m = moments.today(db, s, WED, entries=es)
+    assert m["id"] == "high" and m["key"] == "moment:high:x" and m["fresh"]
+    assert moments.unseen(db, s, WED, entries=es)["id"] == "high"
+    moments.seen(db, m["key"], WED)
+    again = moments.today(db, s, WED, entries=es)          # one a day: the seen one stays in the drawer today
+    assert again["id"] == "high" and not again["fresh"] and moments.unseen(db, s, WED, entries=es) is None
+    nxt = WED + timedelta(days=1)
+    assert moments.unseen(db, s, nxt, entries=es)["id"] == "low"   # the next one waits for tomorrow
+    moments.seen(db, "moment:low:x", nxt)
+    assert moments.unseen(db, s, nxt + timedelta(days=1), entries=es) is None
+
+
+def test_missing_slot_uses_fallback_or_skips(s, db, fake_triggers):
+    a = {"label": "Message {contact}", "href": "/dua?tab=people", "fallback": {"label": "Find one role", "href": "/roles"}}
+    m = moments.today(db, s, WED, entries=[_entry("q", "always", 10, action=a)])
+    assert m["action"] == {"label": "Find one role", "href": "/roles"}
+    bare = _entry("q2", "always", 10, body="Write to {contact} today.")
+    assert moments.today(db, s, WED, entries=[bare]) is None
+
+
+def test_paused_coach_has_no_moment(s, db, fake_triggers):
+    from autoapply.prefs import Prefs
+    p = Prefs(s.data_dir, s.raw)
+    p.data["coach_paused_until"] = (WED + timedelta(days=3)).isoformat()
+    p.save()
+    assert moments.today(db, s, WED, entries=[_entry("a", "always", 10)]) is None
+
+
+def test_unapproved_entries_never_show_by_default(s, db, fake_triggers):
+    es = [_entry("a", "always", 10, approved=False)]
+    assert moments.today(db, s, WED, entries=es) is None
+    assert moments.today(db, s, WED, entries=es, approved_only=False)["id"] == "a"
+
+
+def test_older_event_moments_dont_pile_up(s, db, fake_triggers):
+    es = [_entry("d", "daily", 10)]
+    moments.seen(db, moments.today(db, s, WED, entries=es)["key"], WED)
+    assert moments.today(db, s, WED + timedelta(days=1), entries=es)["key"] == f"moment:d:{(WED + timedelta(days=1)).isoformat()}"

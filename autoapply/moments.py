@@ -89,3 +89,98 @@ def signals(db, settings, today: date) -> dict:
         "rough": dayplan.rough_recent(db, today) >= 3,
         "contact": (people[0]["name"] or "").split()[0] if people and people[0]["name"] else "",
     }
+
+
+# ---- one moment a day --------------------------------------------------------------------------------------------
+
+class _Missing(KeyError):
+    pass
+
+
+class _Slots(dict):
+    def __missing__(self, k):
+        raise _Missing(k)
+
+
+def _fill(text: str, slots: dict) -> str:
+    return str(text or "").format_map(_Slots(slots))
+
+
+def _slots(sig: dict) -> dict:
+    """The values copy may use. A slot with no value is left out, so copy that needs it falls back or is skipped."""
+    ws = sig.get("ws") or {}
+    out = {"floor": ws.get("floor"), "done": ws.get("done"), "left": ws.get("left"),
+           "state": (ws.get("rule") or {}).get("name"), "label": ws.get("label"), "contact": sig.get("contact"),
+           "company": (sig.get("rejection") or sig.get("first_reply") or sig.get("interview") or {}).get("company"),
+           "n": sig.get("search_week") or None, "day": ws.get("claim_day"),
+           "task": (sig.get("resea") or {}).get("title"), "when": (sig.get("resea") or {}).get("due")}
+    return {k: v for k, v in out.items() if v not in (None, "")}
+
+
+def render(e: dict, sig: dict, suffix: str) -> dict | None:
+    """The entry with its slots filled, or None when its words need something the record doesn't have."""
+    slots = _slots(sig)
+    try:
+        title, body, why = _fill(e["title"], slots), _fill(e["body"], slots), _fill(e["why"], slots)
+    except _Missing:
+        return None
+    action = None
+    for a in (e.get("action"), (e.get("action") or {}).get("fallback")):
+        if not a:
+            continue
+        try:
+            action = {"label": _fill(a["label"], slots), "href": _fill(a["href"], slots)}
+            break
+        except _Missing:
+            continue
+    if e.get("action") and action is None:
+        return None
+    return {"key": f"moment:{e['id']}:{suffix}", "id": e["id"], "title": title, "body": body, "action": action,
+            "why": why, "source": e.get("source") or {}}
+
+
+def _paused(settings, today: date) -> bool:
+    from . import safety
+    from .prefs import Prefs
+    return safety.paused(Prefs(settings.data_dir, settings.raw).data, today)
+
+
+def today(db, settings, today: date, *, approved_only: bool = True, entries: list | None = None,
+          sig: dict | None = None) -> dict | None:
+    """Today's moment. Once one is seen on a day, it stays the day's moment (fresh: False); a different one waits for
+    tomorrow, so the coach says at most one new thing a day. None when paused or nothing applies."""
+    if _paused(settings, today):
+        return None
+    entries = [e for e in (load() if entries is None else entries)
+               if e.get("kind", "moment") == "moment" and (e.get("approved") or not approved_only)]
+    if not entries:
+        return None
+    sig = sig or signals(db, settings, today)
+    states = db.nudge_states()
+    shown = (states.get(f"moment:day:{today.isoformat()}") or {}).get("state")
+    best = None
+    for e in sorted(entries, key=lambda e: -int(e.get("priority") or 0)):  # stable: ties keep library order
+        fn = TRIGGERS.get(e["trigger"])
+        suffix = fn(sig) if fn else None
+        if suffix is None:
+            continue
+        m = render(e, sig, suffix)
+        if not m:
+            continue
+        if shown and m["key"] == shown:
+            return {**m, "fresh": False}
+        if not shown and m["key"] not in states and best is None:
+            best = m
+    return {**best, "fresh": True} if best else None
+
+
+def unseen(db, settings, today_: date, **kw) -> dict | None:
+    """Today's moment when the person hasn't seen it yet: what lights the dot on the Coach button."""
+    m = today(db, settings, today_, **kw)
+    return m if m and m["fresh"] else None
+
+
+def seen(db, key: str, day: date) -> None:
+    """The person opened Coach on this moment: it never comes back as new, and it is the day's moment."""
+    db.set_nudge(key, "done")
+    db.set_nudge(f"moment:day:{day.isoformat()}", key)
