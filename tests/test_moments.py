@@ -46,3 +46,62 @@ def test_no_emoji_and_one_exclamation_at_most():
         text = " ".join(_copy(e))
         assert not EMOJI.search(text), e["id"]
         assert text.count("!") <= 1, e["id"]
+
+
+# ---- Task 2: what the coach notices -----------------------------------------------------------------------------
+
+import pytest
+
+from autoapply import benefits, coach
+from autoapply.config import Settings
+from autoapply.db import DB
+
+WED = date(2026, 12, 16)  # weeks run Sunday 12-13 to Saturday 12-19
+
+
+@pytest.fixture
+def db(tmp_path):
+    (tmp_path / "data").mkdir()
+    return DB(tmp_path / "data" / "autoapply.db")
+
+
+@pytest.fixture
+def s(tmp_path):
+    return Settings(root=tmp_path, profile={"first_name": "Alex"},
+                    raw={"data_dir": str(tmp_path / "data"),
+                         "work_search": {"label": "DUA", "weekly_minimum": 3, "claiming": True, "certify_day": "Sunday"}})
+
+
+def _sent(db, jid, day, company="Hooli"):
+    db.upsert_job({"id": jid, "ats": "greenhouse", "company": company, "title": "Data Engineer", "location": "",
+                   "url": "u", "apply_url": "u", "description": ""})
+    db.update(jid, status="submitted", submitted_at=f"{day.isoformat()} 10:00")
+
+
+def test_quiet_days_counts_from_last_activity(s, db):
+    _sent(db, "gh:a:1", WED - timedelta(days=4))
+    assert moments.signals(db, s, WED)["quiet_days"] == 4
+    coach.add_contact(db, "Sam Lee", "Hooli", at=(WED - timedelta(days=1)).isoformat())
+    sig = moments.signals(db, s, WED)
+    assert sig["quiet_days"] == 1 and sig["contact"] == "Sam"
+
+
+def test_rejection_today_is_seen(s, db):
+    _sent(db, "gh:a:1", WED - timedelta(days=9), company="Initech")
+    db.add_event({"id": "e1", "job_id": "gh:a:1", "kind": "rejected", "at": f"{WED.isoformat()} 09:00",
+                  "sender": "Initech <no@initech.com>", "subject": "Your application"})
+    r = moments.signals(db, s, WED)["rejection"]
+    assert r == {"id": "e1", "company": "Initech"}
+    assert moments.signals(db, s, WED + timedelta(days=2))["rejection"] is None
+
+
+def test_resea_within_three_days(s, db):
+    benefits.add_task(db, "Initial RESEA review", due=(WED + timedelta(days=3)).isoformat(), kind="resea")
+    assert moments.signals(db, s, WED)["resea"]["days"] == 3
+    assert moments.signals(db, s, WED - timedelta(days=2))["resea"] is None
+
+
+def test_signals_when_not_claiming(s, db):
+    s.raw["work_search"]["claiming"] = False
+    sig = moments.signals(db, s, WED)
+    assert sig["ws"] is None and sig["applied"] == 0 and sig["search_week"] == 0
