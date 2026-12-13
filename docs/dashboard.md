@@ -19,13 +19,13 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   you**, which opens the rejection note, setup left, the evening check-in and Something changed?. Then two columns. The day's work: your check-in plan (when the coach checks
   in), the coach's **Today's three** in order, then in the same card **Also ready**: what's **ready to submit** and a
   **shortlist** (Prepare, Add to board or Decline, with a reason), leaving out roles already in Today's three (a role never
-  shows twice; with no coach run they keep their own Ready for you card), **Getting ready**, Worth checking and Skipped, and **Your plan for the week** as one line
-  that opens the planner in a sheet from the right (since 2026-12-13; totals, days, roles, one person to reach, today's
-  part with **Done**; a suggested week waits there with **Use this plan**). **Plan it**, **Change**, the once-a-week
-  question and any `/plan` link open the same sheet; Escape or a click beside it puts it away, and after **Save** it
-  stays shut so the week card shows the new plan). Beside it: **Your strategy**
-  with the search rules, **This week's plan** (day strip, tallies, one place to start), **Replies and recruiters** and
-  **To do**. Last, **What your search is telling us** (up to four cards from your own record, no AI: insights.py) and
+  shows twice; with no coach run they keep their own Ready for you card), **Getting ready**, Worth checking and Skipped, and the
+  weekly planner, kept as a sheet from the right (since 2026-12-13; totals, days, roles, one person to reach, today's
+  part with **Done**; a suggested week waits there with **Use this plan**). **Your week** (day strip, tallies, the plan
+  in a few words, one place to start) moved from Today into **Ask** on 2026-12-13; its **Plan it** / **Change your
+  plan**, the once-a-week question and any `/plan` link open the planner's sheet. Escape or a click beside it puts it
+  away; after **Save** it stays shut and Ask opens on Your week with the new plan. Beside it: **Your strategy** with
+  the search rules, **Replies and recruiters** and **To do**. Last, **What your search is telling us** (up to four cards from your own record, no AI: insights.py) and
   **Support for you** (how the week feels, your benefits week, wins so far, people to talk to, 988, pause the coach).
   Charts live on **Progress** and the application list on **Applied**.
 - **Stats:** four tabs, each about one screen: **Overview** opens with one plain sentence on what stands out (counted
@@ -40,7 +40,9 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
 - **Unemployment and RESEA emails** (Work search page): letters from your state's agency or career center (a .gov or
   state address, your state's agency domain, or names like MassHire, WorkSource, CareerSource, American Job Center),
   kept as proof, with any appointment or due date found. A RESEA date becomes a RESEA step automatically.
-- **Ask** (the button at the bottom right of every page, or Cmd/Ctrl K; since 2026-12-10): ask about your search in
+- **Ask** (the button at the bottom right of every page, or Cmd/Ctrl K; since 2026-12-10): it opens on **Your week**
+  (since 2026-12-13, Ask is the coach too: the week's strip and tallies, your plan, one place to start, and Plan it,
+  from `/ask/week`), then the questions. Ask about your search in
   plain words (who to follow up with, how your claim week stands, who you know at a company, what to apply to) and get
   the answer from your own record, with where it came from. No AI answers it. Each answer offers the other
   questions underneath; clearing the box (or Escape with it empty) brings the suggestions back. Paste a job link (Greenhouse, Lever,

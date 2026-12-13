@@ -99,6 +99,14 @@
   launch.setAttribute("aria-expanded", "false");
   launch.addEventListener("click", () => open(false));
   x.addEventListener("click", () => close(false));
+  // Plan it / Change your plan: on Today the planner's sheet takes over from the drawer; elsewhere the link goes to /plan.
+  body.addEventListener("click", e => {
+    const a = e.target.closest("[data-plan-open]"), sheet = document.getElementById("plan");
+    if (!a || !sheet || !sheet.showModal) return;
+    e.preventDefault();
+    close(false);
+    if (!sheet.open) sheet.showModal();
+  });
   scrim.addEventListener("click", () => close(false));
   document.addEventListener("keydown", e => {
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
@@ -159,8 +167,15 @@
     const who = el("li"), b = chip("Who do I know at?");
     who.append(b);
     chips.append(who);
-    show(el("p", "askd-intro", "Ask about your search, or paste a job link to get the application ready."), chips);
+    const week = el("div", "askd-week");
+    show(week, el("p", "askd-intro", "Ask about your search, or paste a job link to get the application ready."), chips);
     atStart = true;
+    // Your week first (Harun 2026-12-13: Ask is also the coach): the server renders it; if it can't, the questions stand alone.
+    const mine = ++seq;
+    fetch("/ask/week", { credentials: "same-origin", headers: { accept: "text/html" } })
+      .then(r => (r.ok ? r.text() : ""))
+      .then(html => { if (html && mine === seq && isOpen && week.isConnected) week.innerHTML = html; })
+      .catch(() => {});
   }
   function chip(text) {
     const b = el("button", "askd-chip", text);

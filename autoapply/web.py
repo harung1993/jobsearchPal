@@ -535,6 +535,22 @@ def make_app(settings, db: DB) -> FastAPI:
             return {"text": week, "href": "/leads", "cta": "Find a role"}
         return None
 
+    @app.get("/ask/week", response_class=HTMLResponse)
+    def ask_week():
+        """Your week for the top of Ask (Harun 2026-12-13): it was Today's This week's plan card. The strip, the tallies
+        or one line, the plan in a few words and one place to start. Read only, no AI."""
+        from . import coach, coachday, goals
+        today = date.today()
+        label, floor = work_search(settings)
+        s = stats.compute(db, floor=floor)
+        wk_plan = coach.plan(db, s["this_week_start"])
+        wg = goals.week_goals(wk_plan)
+        card_ = coachday.card(db, settings, today)
+        panel = coachday.with_panel(goals.panel(db, today, s["this_week"], s["dua_floor"], label), card_)
+        return HTMLResponse(env.get_template("_ask_week.html").render(
+            week_panel=panel, plan=wk_plan, plan_summary=goals.summary(wg) if wg else "", start=_start(s, today),
+            suggested=not wk_plan and bool(coachday.suggested_totals(card_))))
+
     def _week_left(s: dict, today: date) -> str:
         """The pal's line for the weekly minimum: quiet when covered, one gentle line when short."""
         left = max(0, s["dua_floor"] - s["this_week"])

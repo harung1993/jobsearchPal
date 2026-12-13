@@ -78,7 +78,7 @@ def test_no_work_search_goal_until_one_is_set(fresh):
 
 def test_week_popup_points_to_this_weeks_plan():
     src = (Path(__file__).resolve().parent.parent / "autoapply" / "templates" / "index.html").read_text()
-    assert "under Your coach" not in src and "under This week's plan" in src
+    assert "under Your coach" not in src and "in Ask, under Your week" in src  # the week moved into Ask (2026-12-13)
 
 
 def test_example_config_starts_without_a_work_search_goal():

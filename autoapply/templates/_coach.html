@@ -107,11 +107,12 @@
 
 {# Your plan for the week: one line on the week card, the planner itself in a sheet from the right (Harun 2026-12-13;
    it was a fold that pushed the page down). The sheet opens from Plan it / Change / Edit, the weekly question, and any
-   link to /plan or #plan; after Save it stays shut and the week card shows the new plan. The look-back dialog sits
+   link to /plan or #plan, and Ask's Your week (since 2026-12-13 the week lives in Ask); after Save it stays shut and Ask
+   opens on Your week with the new plan. The look-back dialog sits
    outside the sheet so it opens on top of it or on its own. #}
-{% macro plan_card() %}
+{% macro plan_card(opener=True) %}
 {% set plan_summary = g_summary|replace('Goals: ', '') if plan else ('a suggested week to look at' if suggested else 'none yet, and that\'s fine') %}
-<button type="button" class="yc-plan-open" data-open="plan" aria-haspopup="dialog"><span class="yc-plan-h">Your plan for the week</span><span class="yc-n">{{ plan_summary }}</span><svg class="yc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+{% if opener %}<button type="button" class="yc-plan-open" data-open="plan" aria-haspopup="dialog"><span class="yc-plan-h">Your plan for the week</span><span class="yc-n">{{ plan_summary }}</span><svg class="yc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>{% endif %}
 <dialog class="side-sheet yc-plansheet" id="plan" aria-labelledby="plan-sheet-t">
  <div class="sheet-head"><div><h2 id="plan-sheet-t">Your plan for the week</h2><p class="sub">{{ plan_summary|capitalize }}</p></div>
   <button type="button" class="sheet-x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -134,8 +135,8 @@
 {% if last_wk %}{{ g.lookback_dialog(last_wk, last_wk_summary) }}{% endif %}
 <script>(()=>{const d=document.getElementById("plan");if(!d||!d.showModal)return;
  const u=new URL(location.href),saved=u.searchParams.has("planned");
- if(saved){u.searchParams.delete("planned");u.hash="#week";history.replaceState(null,"",u.pathname+u.search+u.hash);
-  const w=document.getElementById("week");if(w)w.scrollIntoView({block:"center"})}
+ if(saved){u.searchParams.delete("planned");u.hash="";history.replaceState(null,"",u.pathname+u.search);
+  addEventListener("load",()=>{const a=document.getElementById("askd-launch");if(a)a.click()},{once:true})}
  const fromHash=()=>{if(location.hash!=="#plan"||d.open)return;const q=document.getElementById("plan-pop");if(q&&q.open)q.close();d.showModal()};
  if(!saved)fromHash();addEventListener("hashchange",fromHash);
  d.addEventListener("close",()=>{if(location.hash==="#plan")history.replaceState(null,"",location.pathname+location.search)})})()</script>
