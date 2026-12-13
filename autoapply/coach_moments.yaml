@@ -197,8 +197,8 @@
   kind: tip
   trigger: quiet_week
   title: "Give the next step a time."
-  body: "Not just 'apply this week', but 'tomorrow at 9, at the kitchen table, one application'. A plan that says when and where is much easier to keep."
-  why: "Plans that name when and where make people much more likely to follow through."
+  body: "Not just 'apply this week', but 'tomorrow at 9, at the kitchen table, one application'. A plan that says when and where is easier to keep."
+  why: "Plans that name when and where make people more likely to follow through."
   source: {name: "Gollwitzer and Sheeran (2006), Advances in Experimental Social Psychology", url: "https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes", checked: 2026-12-13}
   approved: false
 
@@ -206,8 +206,8 @@
   kind: tip
   trigger: quiet_week
   title: "One small step counts."
-  body: "One application, or one message to someone you know. Days with a little progress make the next days easier."
-  why: "On days people feel they made some progress, their effort holds steadier on the days after."
+  body: "One application, or one message to someone you know. A day that feels like some progress tends to feel better."
+  why: "How a day feels tends to follow how much progress it felt like, so one small, visible step is worth it."
   source: {name: "Wanberg, Zhu and van Hooft (2010), Academy of Management Journal", url: "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/Wanberg%20Zhu%20VanHooft%202010.pdf", checked: 2026-12-13}
   approved: false
 
