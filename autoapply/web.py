@@ -605,6 +605,16 @@ def make_app(settings, db: DB) -> FastAPI:
         m = practice.log(db, date.today(), [q for q in question_ids.split(",") if q][:10], minutes)
         return JSONResponse({"minutes": m})
 
+    @app.post("/practice/feedback")
+    def practice_feedback(question: str = Form(""), answer: str = Form("")):
+        """Notes on a typed practice answer from the person's own AI (only with chat on). Crisis words get the card."""
+        from . import practice
+        from .prefs import Prefs
+        r = practice.feedback(db, settings, Prefs(settings.data_dir, settings.raw), question, answer)
+        if r["kind"] == "crisis":
+            r["html"] = env.get_template("_crisis.html").render(chat_crisis=True)
+        return JSONResponse(r)
+
     @app.post("/practice/story")
     def practice_story(question: str = Form(""), answer: str = Form(""), skill: str = Form("")):
         from . import practice
