@@ -63,6 +63,7 @@ def test_ctrl_k_opens_at_once_and_plain_k_never_does(live, browser):  # RF5
 def test_a_suggestion_answers_with_no_ai(live, browser):
     page = _open(live, browser)
     page.click("#askd-launch")
+    page.click("#askd [role=tab] >> text=Chat")  # the questions live on the Chat tab (layout A, 2026-12-13)
     page.click("#askd .askd-chip >> text=Who should I follow up with?")
     page.wait_for_selector("#askd .askd-v")
     assert "no AI used" in page.inner_text("#askd .askd-src")
@@ -116,6 +117,7 @@ def test_reduced_motion_fades_without_moving(live, browser):
 def test_the_who_do_i_know_chip_waits_for_a_company(live, browser):
     page = _open(live, browser)
     page.click("#askd-launch")
+    page.click("#askd [role=tab] >> text=Chat")  # the questions live on the Chat tab (layout A, 2026-12-13)
     page.click("#askd .askd-chip >> text=Who do I know at?")
     assert page.input_value("#askd-q") == "Who do I know at " and page.locator("#askd .askd-v").count() == 0
 
@@ -136,6 +138,7 @@ def test_reduced_motion_keyboard_open_is_instant_and_nothing_moves(live, browser
 def test_an_answer_offers_the_other_questions(live, browser):
     page = _open(live, browser)
     page.click("#askd-launch")
+    page.click("#askd [role=tab] >> text=Chat")  # the questions live on the Chat tab (layout A, 2026-12-13)
     page.click("#askd .askd-chip >> text=Who should I follow up with?")
     page.wait_for_selector("#askd .askd-v")
     more = page.locator("#askd .askd-more .askd-chip").all_inner_texts()
@@ -147,6 +150,7 @@ def test_an_answer_offers_the_other_questions(live, browser):
 def test_an_empty_box_brings_the_suggestions_back(live, browser):
     page = _open(live, browser)
     page.click("#askd-launch")
+    page.click("#askd [role=tab] >> text=Chat")  # the questions live on the Chat tab (layout A, 2026-12-13)
     page.click("#askd .askd-chip >> text=Who should I follow up with?")
     page.wait_for_selector("#askd .askd-v")
     page.keyboard.press("Escape")  # the box is empty: back to the start, still open
@@ -155,6 +159,7 @@ def test_an_empty_box_brings_the_suggestions_back(live, browser):
     page.keyboard.press("Escape")  # at the start, Escape closes
     page.wait_for_function("!document.querySelector('#askd').classList.contains('open')")
     page.click("#askd-launch")
+    page.click("#askd [role=tab] >> text=Chat")  # the questions live on the Chat tab (layout A, 2026-12-13)
     page.click("#askd .askd-chip >> text=What should I apply to?")
     page.wait_for_selector("#askd .askd-v")
     page.fill("#askd-q", "abc")

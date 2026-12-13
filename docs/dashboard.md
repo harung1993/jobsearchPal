@@ -41,7 +41,10 @@ Every page of the dashboard, the Settings tabs, and how the pal talks and helps.
   state address, your state's agency domain, or names like MassHire, WorkSource, CareerSource, American Job Center),
   kept as proof, with any appointment or due date found. A RESEA date becomes a RESEA step automatically.
 - **Coach** (named Ask until 2026-12-13; the button at the bottom right of every page, or Cmd/Ctrl K; since
-  2026-12-10): the drawer is titled Your coach and opens on **Your week**
+  2026-12-10): the drawer is titled Your coach and has three tabs since 2026-12-13 (layout A, Harun's pick): **Today**
+  (the moment, Your week, tips and a Practise for interviews card), **Practice** (a session right in the drawer, the same
+  panel as /practice) and **Chat** (the questions, answers from your record, Let's practise, and your own AI when chat
+  is on); the box sits at the bottom. Today opens on **Your week**
   (since 2026-12-13, Ask is the coach too: the week's strip and tallies, your plan, one place to start, and Plan it,
   from `/ask/week`), then the questions. Since 2026-12-13 the coach also speaks first: at most once a day a **moment**
   (moments.py, coach_moments.yaml) sits at the top of the drawer, with a dot on the Coach button and, on a wide screen,

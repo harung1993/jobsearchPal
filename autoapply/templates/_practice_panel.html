@@ -1,0 +1,52 @@
+{# Interview practice: one session (practice.py), on /practice and in the Coach drawer's Practice tab (2026-12-13).
+   static/practice.js mounts it: say it out loud (a timer, nothing recorded) or type it; a self-check that is never saved;
+   keep an answer as a story; Get feedback only with chat on. #}
+<section class="card pr" data-practice data-ids="{{ qs|map(attribute='id')|join(',') }}" aria-live="polite">
+{% for q in qs %}
+ <div class="pr-step" data-step="{{ loop.index0 }}" data-question="{{ q.text }}" data-skill="{{ q.skill or '' }}"{% if not loop.first %} hidden{% endif %}>
+  <p class="pr-k">Question {{ loop.index }} of {{ qs|length }}{% if q.companies %} · from your applications to {{ q.companies[:3]|join(' and ') }}{% endif %}</p>
+  <h2 class="pr-q">{{ q.text }}</h2>
+  <p class="pr-tip">{{ q.tip }}</p>
+  <div class="pr-modes" role="group" aria-label="How to answer">
+   <button type="button" class="btn primary" data-mode="say">Say it out loud</button>
+   <button type="button" class="btn" data-mode="type">Type it</button>
+  </div>
+  <div class="pr-say" hidden>
+   <p class="pr-time" aria-live="off"><span data-clock>2:00</span></p>
+   <div class="pr-row"><button type="button" class="btn" data-timer>Start</button><span class="ink2">Aim for about two minutes. Nothing is recorded.</span></div>
+  </div>
+  <div class="pr-type" hidden>
+   <label class="fld"><span>Your answer</span><textarea rows="7" maxlength="4000" data-answer placeholder="Write it the way you'd say it."></textarea></label>
+   {% if chat_on %}<div class="pr-row"><button type="button" class="btn ghost sm" data-feedback>Get feedback</button><span class="ink2">From your own AI, on this answer only.</span></div>
+   <div class="pr-fb" data-fb hidden></div>{% endif %}
+  </div>
+  <fieldset class="pr-check" hidden><legend>How did it go? Just for you; it isn't saved.</legend>
+   <label><input type="checkbox"> I set the scene</label><label><input type="checkbox"> I said what I did</label>
+   <label><input type="checkbox"> I said the result</label><label><input type="checkbox"> I had a number or a detail</label>
+  </fieldset>
+  <div class="pr-keep" hidden>
+   <label class="fld" data-note-wrap hidden><span>A few words to remember this story by</span><input type="text" maxlength="300" data-note placeholder="e.g. the March pipeline outage, cut errors by half"></label>
+   <button type="button" class="btn ghost sm" data-keep>Keep as one of my stories</button><span class="ink2 pr-kept" data-kept hidden>Kept in My stories.</span>
+  </div>
+  <div class="pr-next" hidden><button type="button" class="btn primary" data-next>{{ 'Next question' if not loop.last else 'Finish' }}</button></div>
+ </div>
+{% endfor %}
+ <div class="pr-done" hidden>
+  <h2 class="pr-q">Three done. That's real preparation.</h2>
+  <p class="ink2" data-minutes></p>
+  <div class="pr-row"><a class="btn primary" href="/" data-pr-home>Back to Today</a><a class="btn" href="/practice" data-pr-again>Three more</a><a class="btn ghost" href="/practice/stories">My stories</a></div>
+ </div>
+</section>
+<style>
+.pr{max-width:720px;display:flex;flex-direction:column;gap:12px}
+.pr-step,.pr-done{display:flex;flex-direction:column;gap:12px}.pr-step[hidden],.pr-done[hidden],.pr [hidden]{display:none}
+.pr-k{margin:0;font-size:13px;color:var(--ink-3)}.pr-q{margin:0;font-size:22px;line-height:1.3;font-weight:700}
+.pr-tip{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.pr-modes .btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-ink,var(--accent))}
+.pr-modes,.pr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pr-time{margin:0;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.pr-check{border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.pr-check legend{font-size:13px;color:var(--ink-3);padding:0 4px}.pr-check label{display:flex;gap:6px;align-items:center}
+.pr-fb{background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;white-space:pre-wrap}.pr-fb .by{display:block;margin-top:6px;font-size:12px;color:var(--ink-3);white-space:normal}
+.pr-keep{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pr-keep .fld{flex:1 1 100%}.pr-kept{font-size:14px}
+</style>

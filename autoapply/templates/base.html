@@ -564,4 +564,5 @@ seg.forEach(b=>{b.setAttribute("aria-pressed",b.dataset.t===cur);b.onclick=()=>{
 <script src="/static/count.js?v={{ app_version|default('') }}" defer></script>
 {% if not focused %}<button type="button" class="askd-launch" id="askd-launch" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Coach<kbd>Ctrl K</kbd></button>
 <script src="/static/ask.js?v={{ (stamp or {}).get('ask.js', app_version|default('')) }}" defer></script>{% endif %}
+<script src="/static/practice.js?v={{ (stamp or {}).get('practice.js', app_version|default('')) }}" defer></script>
 </body></html>
