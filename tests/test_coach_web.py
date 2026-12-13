@@ -311,6 +311,19 @@ def test_week_numbers_in_the_greeting(env):
     assert "sent</dt>" in tiles and "this week</dt>" in tiles
 
 
+def test_each_week_tile_opens_what_it_counts(env):
+    """The greeting's tiles are links (2026-12-13): applications to Applied, replies to the inbox's replies, and with no
+    interview yet the interviews tile goes to the replies too."""
+    s, db = env
+    _coach_row(db)
+    html = _client(s, db).get("/").text
+    tiles = html[html.index('class="tiles"'):]
+    tiles = tiles[:tiles.index("</dl>")]
+    assert 'class="tile-go" href="/roles?view=applied"' in tiles
+    assert tiles.count('href="/inbox?show=replies"') == 2
+    assert tiles.count('class="tile-go"') == tiles.count('class="tile"')
+
+
 # ---- refocus (2026-11-22): the coach is strategy; replies and follow-ups stay in the dashboard's To do ----
 
 def test_reply_rows_stay_in_to_do(env, monkeypatch):
