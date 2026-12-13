@@ -547,9 +547,25 @@ def make_app(settings, db: DB) -> FastAPI:
         wg = goals.week_goals(wk_plan)
         card_ = coachday.card(db, settings, today)
         panel = coachday.with_panel(goals.panel(db, today, s["this_week"], s["dua_floor"], label), card_)
+        from . import moments
         return HTMLResponse(env.get_template("_ask_week.html").render(
             week_panel=panel, plan=wk_plan, plan_summary=goals.summary(wg) if wg else "", start=_start(s, today),
-            suggested=not wk_plan and bool(coachday.suggested_totals(card_))))
+            suggested=not wk_plan and bool(coachday.suggested_totals(card_)), moment=moments.today(db, settings, today)))
+
+    @app.get("/coach/peek")
+    def coach_peek():
+        """Whether the coach has something new today (the dot on the Coach button) and its first line."""
+        from . import moments
+        m = moments.unseen(db, settings, date.today())
+        return JSONResponse({"has": bool(m), "preview": m["title"] if m else ""})
+
+    @app.post("/coach/seen")
+    def coach_seen(key: str = Form("")):
+        """Coach opened on today's moment: it stays the day's moment and never comes back as new."""
+        from . import moments
+        if key.startswith("moment:") and len(key) < 200:
+            moments.seen(db, key, date.today())
+        return Response(status_code=204)
 
     def _week_left(s: dict, today: date) -> str:
         """The pal's line for the weekly minimum: quiet when covered, one gentle line when short."""

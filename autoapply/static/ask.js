@@ -77,6 +77,7 @@
     root.classList.add("askd-on");
     box.classList.add("open");
     launch.setAttribute("aria-expanded", "true");
+    peek.hidden = true;
     if (!body.firstChild || follow()) start();
     q.focus({ preventScroll: true });
   }
@@ -99,6 +100,47 @@
   launch.setAttribute("aria-expanded", "false");
   launch.addEventListener("click", () => open(false));
   x.addEventListener("click", () => close(false));
+  // The coach speaks first (moments, 2026-12-13): a dot on the button when today's moment is new, and on a wide screen
+  // its first line beside the button. Opening Coach on it marks it seen; it stays the day's moment.
+  const peek = el("button", "askd-peek");
+  peek.type = "button";
+  peek.hidden = true;
+  peek.addEventListener("click", () => open(false));
+  document.body.append(peek);
+  function seenMoment(key) {
+    launch.classList.remove("has-moment");
+    launch.setAttribute("aria-label", "Coach");
+    peek.hidden = true;
+    const fd = new FormData();
+    fd.append("key", key);
+    fetch("/coach/seen", { method: "POST", body: fd, credentials: "same-origin" }).catch(() => {});
+  }
+  fetch("/coach/peek", { credentials: "same-origin", headers: { accept: "application/json" } })
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => {
+      if (!d || !d.has || isOpen) return;
+      launch.classList.add("has-moment");
+      launch.setAttribute("aria-label", "Coach: something new from your coach");
+      if (d.preview && window.matchMedia("(min-width: 900px)").matches) { peek.textContent = d.preview; peek.hidden = false; }
+    })
+    .catch(() => {});
+  // A moment's step: #log opens Log an application; #dua-week opens the work-search sheet on Today, else the log page.
+  body.addEventListener("click", e => {
+    const go = e.target.closest("[data-moment-go]");
+    if (!go) return;
+    const href = go.getAttribute("href");
+    if (href === "#log") {
+      const b = document.querySelector(".applied-open");
+      e.preventDefault();
+      close(false);
+      if (b) b.click(); else location.assign("/roles?view=applied");
+    } else if (href === "#dua-week") {
+      const d = document.getElementById("dua-week");
+      e.preventDefault();
+      close(false);
+      if (d && d.showModal) d.showModal(); else location.assign("/dua?tab=log");
+    }
+  });
   // Plan it / Change your plan: on Today the planner's sheet takes over from the drawer; elsewhere the link goes to /plan.
   body.addEventListener("click", e => {
     const a = e.target.closest("[data-plan-open]"), sheet = document.getElementById("plan");
@@ -174,7 +216,12 @@
     const mine = ++seq;
     fetch("/ask/week", { credentials: "same-origin", headers: { accept: "text/html" } })
       .then(r => (r.ok ? r.text() : ""))
-      .then(html => { if (html && mine === seq && isOpen && week.isConnected) week.innerHTML = html; })
+      .then(html => {
+        if (!html || mine !== seq || !isOpen || !week.isConnected) return;
+        week.innerHTML = html;
+        const m = week.querySelector("[data-moment-key]");
+        if (m) seenMoment(m.dataset.momentKey);
+      })
       .catch(() => {});
   }
   function chip(text) {

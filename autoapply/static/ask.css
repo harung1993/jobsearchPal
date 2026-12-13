@@ -111,3 +111,9 @@ html[data-motion="reduced"] .askd.instant,html[data-motion="reduced"] .askd.open
 html[data-motion="reduced"] .done .askd-dot{animation:none}
 html[data-motion="reduced"] .done .askd-dot svg,html[data-motion="reduced"] .askd-ring .val,html[data-motion="reduced"] .askd-bar span{transition:none}
 html[data-motion="reduced"] .askd-launch,html[data-motion="reduced"] .askd-on .askd-launch{transform:none}
+
+/* The coach has something new (moments, 2026-12-13): a dot on the button and, on a wide screen, its first line above it. */
+.askd-launch.has-moment::after{content:"";position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:999px;background:var(--sun);box-shadow:0 0 0 2px var(--surface)}
+.askd-peek{position:fixed;right:24px;bottom:78px;z-index:30;max-width:300px;padding:10px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.4;text-align:left;cursor:pointer;box-shadow:var(--shadow-lg,0 8px 24px rgba(0,0,0,.12))}
+.askd-peek[hidden]{display:none}.askd-on .askd-peek{display:none}
+@media (hover:hover) and (pointer:fine){.askd-peek:hover{border-color:var(--accent)}}

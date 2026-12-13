@@ -2,6 +2,13 @@
    week's plan card on Today. ask.js fetches it from /ask/week each time the drawer opens on its suggestions. The plan
    opens in its sheet on Today (data-plan-open), and from any other page the link goes to /plan, which lands there. #}
 {% import "_goals.html" as g %}{{ g.goals_css() }}
+{# The coach's moment for today (moments.py, 2026-12-13): one warm line, one small step, and why, with its source. #}
+{% if moment %}<section class="askm" data-moment-key="{{ moment.key }}" aria-labelledby="askm-h">
+ <h3 id="askm-h">{{ moment.title }}</h3><p class="askm-b">{{ moment.body }}</p>
+ <div class="askm-acts">{% if moment.action %}<a class="btn sm primary" href="{{ moment.action.href }}" data-moment-go>{{ moment.action.label }}</a>{% endif %}
+  <details class="askm-why"><summary>Why I say this</summary><p>{{ moment.why }}</p>
+   {% if moment.source.url %}<p class="askm-src"><a href="{{ moment.source.url }}" target="_blank" rel="noopener">{{ moment.source.name }}</a>{% if moment.source.checked %} · checked {{ moment.source.checked.strftime('%b %Y') }}{% endif %}</p>{% endif %}</details></div>
+</section>{% endif %}
 <section class="askw" aria-labelledby="askw-h">
  <div class="askw-h"><h3 id="askw-h">Your week</h3><a class="askw-plan" href="/plan" data-plan-open>{{ 'Change your plan' if plan else 'Plan it' }}</a></div>
  {{ g.strip(week_panel.strip) }}
@@ -14,6 +21,10 @@
  {% if start %}<div class="g-start"><span><b>One place to start:</b> {{ start.text }}</span>{% if start.href %}<a class="btn sm" href="{{ start.href }}">{{ start.cta }}</a>{% endif %}</div>{% endif %}
 </section>
 <style>
+.askm{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;padding:16px 16px 14px;border-radius:14px;background:var(--sun-soft)}
+.askm h3{margin:0;font-size:16px;font-weight:700;line-height:1.35}.askm-b{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.askm-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.askm-why{font-size:13px;color:var(--ink-3)}
+.askm-why summary{cursor:pointer;font-weight:600;color:var(--ink-2)}.askm-why p{margin:6px 0 0;line-height:1.5}.askm-src a{color:var(--ink-2)}
 .askw{display:flex;flex-direction:column;gap:10px;margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
 .askw-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.askw h3{margin:0;font-size:16px;font-weight:700}
 .askw-plan{font-size:14px;font-weight:600}

@@ -190,3 +190,29 @@ def test_ask_elsewhere_takes_you_to_the_planner_on_today(live, browser):
         link.click()
     _sheet_settled(page)
     assert not page.errors
+
+
+def test_dot_then_seen_after_opening_coach(live, browser, monkeypatch):
+    """The coach speaks first (2026-12-13): a dot and a preview line; opening Coach shows the moment and clears both."""
+    from datetime import date
+    from autoapply import moments
+    entry = {"id": "t-hello", "kind": "moment", "trigger": "t_always", "priority": 50, "once": "day", "approved": True,
+             "title": "Four quiet days happen.", "body": "Searches have slow stretches. One small thing today counts.",
+             "why": "Small steps keep a search going.", "action": {"label": "Find one role", "href": "/roles"},
+             "source": {"name": "A study", "url": "https://example.org/s", "checked": date.today()}}
+    monkeypatch.setattr(moments, "load", lambda path=None: [entry])
+    monkeypatch.setitem(moments.TRIGGERS, "t_always", lambda sig: sig["today"].isoformat())
+    page = _page(live, browser)
+    page.goto(live["url"] + "/dua")
+    page.wait_for_selector("#askd-launch.has-moment")
+    assert page.locator(".askd-peek").inner_text() == "Four quiet days happen."
+    _shot(page, "coach-dot.png")
+    page.locator("#askd-launch").click()
+    page.locator("#askd .askm").wait_for()
+    page.wait_for_function("!document.getElementById('askd').getAnimations({subtree:true}).length")
+    _shot(page, "coach-moment.png")
+    page.wait_for_function("!document.getElementById('askd-launch').classList.contains('has-moment')")
+    page.reload()
+    page.wait_for_timeout(600)
+    assert not page.evaluate("document.getElementById('askd-launch').classList.contains('has-moment')")
+    assert not page.errors
