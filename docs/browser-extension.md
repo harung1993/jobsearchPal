@@ -1,6 +1,6 @@
 # Send to Pal: the browser extension
 
-A small browser extension for Chrome, Edge (and other Chrome-based browsers), Safari on a Mac, and Firefox (under review at Mozilla).
+A small browser extension for Chrome, Edge (and other Chrome-based browsers), Safari on a Mac, and Firefox.
 On any job page, press it and the role
 lands in your **Roles**, starred, with when it was posted and how many applied when the page shows it. It works with the
 desktop app and with a server install.
@@ -39,9 +39,8 @@ To remove it, untick it in Safari's Extensions settings and drag the app to the 
 
 ### Firefox
 
-Under review at Mozilla: Firefox installs only add-ons Mozilla has checked. Once it is on Firefox Add-ons:
-
-1. Open Send to Pal on Firefox Add-ons and press **Add to Firefox**. Firefox keeps it up to date.
+1. Open [Send to Pal on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/send-to-pal/) and press **Add to Firefox**. Mozilla has checked it, and Firefox
+   keeps it up to date.
 2. Pin it: the puzzle piece in the toolbar, then the gear next to Send to Pal, then **Pin to Toolbar**.
 3. Connect it as in step 5 above. Firefox closes the extension while it asks to let it reach your jobsearchPal: allow
    it, then press the Send to Pal button again and it finishes connecting.
