@@ -62,9 +62,64 @@ def test_stage_runs_only_when_on_needed_and_not_paused(tmp_path, capsys, monkeyp
 def test_stage_skipped_when_everyone_is_known(tmp_path, capsys, monkeypatch):
     s, db, cfg = make(tmp_path)
     _ready(db, "gh:a:1")
-    _on(s)
+    _on(s, picks_per_day=0)
     people.add_found(db, "Dana Wu", "Acme")
     assert "people" not in _stages(cfg, capsys, monkeypatch)
+
+
+def test_targets_count_lets_the_run_skip_the_stage(tmp_path, capsys):
+    """With rank on, the people stage is listed (this morning's picks aren't known yet); daily.py then asks
+    `people targets` and skips the stage at 0."""
+    s, db, cfg = make(tmp_path)
+    _ready(db, "gh:a:1")
+    _on(s)
+    people.add_found(db, "Dana Wu", "Acme")
+    cli.main(["--config", str(cfg), "people", "targets"])
+    assert capsys.readouterr().out.strip() == "0"
+
+
+def test_this_mornings_picks_come_first(tmp_path):
+    import json
+    s, db, _ = make(tmp_path)
+    _ready(db, "gh:a:1")
+    (s.data_dir / "daily").mkdir(exist_ok=True)
+    (s.data_dir / "daily" / "picks.json").write_text(json.dumps([{"id": "wd:c:3"}, {"id": "nope"}]))
+    got = people.search_targets(db, date(2026, 12, 14), 5, people.todays_picks(s.data_dir))
+    assert [t["company"] for t in got] == ["Initech", "Acme"]
+    assert [t["company"] for t in people.search_targets(db, date(2026, 12, 14), 1, ["wd:c:3"])] == ["Initech"]
+
+
+def test_companies_a_day_comes_from_settings(tmp_path):
+    from web_client import client
+    s, db, _ = make(tmp_path)
+    assert people.per_day(Prefs(s.data_dir, s.raw).data) == 5
+    client(s, db).post("/settings", data={"people_form": "1", "people_search": "1", "people_per_day": "2"})
+    assert people.per_day(Prefs(s.data_dir, s.raw).data) == 2
+    assert people.per_day({"people_per_day": "99"}) == 5 and people.per_day({"people_per_day": "x"}) == 5
+
+
+def test_add_found_with_a_note_role_and_job(tmp_path, capsys):
+    s, db, cfg = make(tmp_path)
+    note = "Hi Dana, I am an analytics engineer who builds dbt and Snowflake models. I saw the Senior Analytics Engineer role and would love to connect."
+    _add(cfg, "--link", "https://www.linkedin.com/in/danawu", "--job", "gh:a:1", "--role", "manager", "--note", note)
+    p = people.known_at(db, "Acme")[0]
+    assert p["note"] == note and p["role"] == "manager" and p["open"] == "https://www.linkedin.com/in/danawu"
+    assert "connection note" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("note", ["x" * 301, "Hi, see https://me.example", "Write me at dana@acme.example now"])
+def test_a_note_linkedin_would_refuse_is_not_saved(tmp_path, note):
+    s, db, cfg = make(tmp_path)
+    with pytest.raises(SystemExit) as e:
+        _add(cfg, "--link", "https://acme.example/team", "--note", note)
+    assert "Not saved" in str(e.value.code) and people.known_at(db, "Acme") == []
+
+
+def test_the_agent_may_count_targets():
+    import json
+    from pathlib import Path
+    allow = json.loads((Path(__file__).resolve().parent.parent / ".claude" / "settings.json").read_text())["permissions"]["allow"]
+    assert "Bash(autoapply people targets)" in allow
 
 
 def test_prompt_lists_the_targets_and_the_rules(tmp_path, capsys, monkeypatch):
