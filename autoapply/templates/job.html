@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ job.company }}{% endblock %}
 {% block body %}
-{% import "_doc.html" as d %}{{ d.doc_css() }}
+{% import "_doc.html" as d %}{{ d.doc_css() }}{% import "_connect.html" as cn %}{{ cn.style() }}
 <style>.sent-cmd{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 40%,transparent);margin:0 0 14px} .sent-cmd .grow{flex:1 1 280px}
 .finish{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)} .finish h2{font-size:18px;color:var(--accent-ink)}
 .finish .why{margin:-4px 0 10px;font-weight:600} .finish .steps{margin:0 0 12px;padding-left:20px;display:grid;gap:10px}
@@ -121,8 +121,7 @@
  {% endif %}
  {% if searched %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>
  <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
- <ul class="feed" style="margin:0 0 10px">{% for p in searched %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
-  <div class="muted" style="font-size:14px">found, not known yet{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>{% endif %}
+ <ul class="cn-list" id="connect" style="margin:0 0 10px">{% for p in searched %}{{ cn.person(p, job.id) }}{% endfor %}</ul>{% endif %}
  <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
  {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
     required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}

@@ -17,6 +17,7 @@
       "Bash(autoapply build-docs:*)",
       "Bash(autoapply candidates:*)",
       "Bash(autoapply people add-found:*)",
+      "Bash(autoapply people targets)",
       "Bash(soffice --headless --convert-to pdf:*)",
       "Bash(python3:*)",
       "Bash(mkdir:*)",

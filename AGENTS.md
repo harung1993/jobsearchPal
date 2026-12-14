@@ -26,7 +26,8 @@ use the approved wording in `resume-wording.md` for any line it lists.
 Coach contacts (2026-12-02): LinkedIn connections and found people are the person's; never edit the `connections`,
 `found_people` or `people_searched` tables. The people step (only when the person turned it on) saves each person with
 `autoapply people add-found` and the public link where they were seen: never open linkedin.com with WebFetch, never
-guess an email, never write to anyone.
+guess an email, never write to anyone. Connection notes (2026-12-14): the people step may save a short LinkedIn note with
+`--note` for the person to copy and send themselves; never send one, never mark one sent or skipped.
 
 First-run guidance (2026-12-02): `data/guide.json` (which tours and cards the person has seen) is theirs; never edit it.
 

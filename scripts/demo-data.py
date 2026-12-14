@@ -215,3 +215,18 @@ _people.replace_connections(db, [
                                 ("Ines", "Okoro", "Summit Health", "Product Analyst", "19 May 2024")]])
 _people.add_found(db, "Theo Park", "Pinecrest", "Head of Data Platform", "https://pinecrest.example/about/team",
                   source="you")
+# Connection notes (2026-12-14): fictional people the search found for a pick, each with a note to copy.
+db.upsert_job({"id": "greenhouse:connect:0", "ats": "greenhouse", "company": "Juniper Data", "title": "Analytics Engineer",
+               "location": "Remote (US)", "url": "https://example.com", "apply_url": "https://example.com", "description": ""})
+for nm, ti, role, note in [
+        ("Maya Chen", "Technical Recruiter", "recruiter",
+         "Hi Maya, I am an analytics engineer who builds dbt and Snowflake models that teams rely on. I am interested in the "
+         "Analytics Engineer role at Juniper Data and would love to connect."),
+        ("Owen Brooks", "Director of Data", "manager",
+         "Hi Owen, I lead analytics engineering work in dbt and Snowflake and saw the Analytics Engineer opening on your team. "
+         "I would love to connect and learn more about what the team is building."),
+        ("Lena Ortiz", "Senior Analytics Engineer", "peer",
+         "Hi Lena, fellow analytics engineer here. I saw Juniper Data is hiring on your team and would love to connect and "
+         "hear what the work is like.")]:
+    _people.add_found(db, nm, "Juniper Data", ti, "https://juniper.example/team", source="agent", why="team page",
+                      job_id="greenhouse:connect:0", role=role, note=note)

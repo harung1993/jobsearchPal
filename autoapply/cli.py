@@ -143,11 +143,12 @@ def main(argv=None):
     a = sub.add_parser("evening"); a.add_argument("--push", action="store_true")  # Coach checks in (2026-12-01)
     sub.add_parser("coach-paused")
     a = sub.add_parser("resume-review"); a.add_argument("--row", type=int, required=True)
-    a = sub.add_parser("people"); a.add_argument("action", choices=["add-found"])  # Coach contacts (2026-12-02)
+    a = sub.add_parser("people"); a.add_argument("action", choices=["add-found", "targets"])  # Coach contacts (2026-12-02)
     for f in ("--company", "--name", "--link"):
         a.add_argument(f, default="")
-    for f in ("--title", "--why", "--email"):
+    for f in ("--title", "--why", "--email", "--job", "--note"):  # --job, --note: connection notes (2026-12-14)
         a.add_argument(f, default="")
+    a.add_argument("--role", default="", choices=["", "recruiter", "manager", "peer"])
     a = sub.add_parser("daily-prompt"); a.add_argument("stage"); a.add_argument("job_id", nargs="?", default="")
     a = sub.add_parser("candidates"); a.add_argument("--limit", type=int, default=12)
     sub.add_parser("coach"); sub.add_parser("drafts-once"); sub.add_parser("resume-rebuild")
@@ -319,9 +320,10 @@ def main(argv=None):
             stages.append("drafts")
         if lim["picks_per_day"]:
             stages.append("rank")
-        from . import people, safety  # the optional people search: off by default, only when a ready role has no one known
+        from . import people, safety  # the optional people search: off by default, only when a role has no one known
+        # It runs after rank so this morning's picks count; daily.py skips it when `people targets` finds none then.
         if (pr_.data.get("people_search") and not manual and not safety.paused(pr_.data, datetime.now().date())
-                and people.search_targets(db, datetime.now().date())):
+                and ("rank" in stages or people.search_targets(db, datetime.now().date(), people.per_day(pr_.data)))):
             stages.append("people")
         print(" ".join(stages))
     elif args.cmd == "todo-line":
@@ -334,9 +336,20 @@ def main(argv=None):
     elif args.cmd == "people":
         # The people search's only way to save (Coach contacts, 2026-12-02): a name, the company and the public link
         # where the person was seen. Refused without a web link; an email only if printed on that page.
+        # `people targets` prints how many companies today's search would get (daily.py skips the stage at 0).
         from . import people
-        if people.add_found(db, args.name, args.company, args.title, args.link, args.email, source="agent", why=args.why):
-            print(f"Saved {args.name.strip()} at {args.company.strip()}.")
+        from .prefs import Prefs
+        if args.action == "targets":
+            print(len(people.search_targets(db, datetime.now().date(), people.per_day(Prefs(s.data_dir, s.raw).data),
+                                            people.todays_picks(s.data_dir))))
+            return 0
+        if args.note.strip() and not people.clean_note(args.note):
+            sys.exit(f"Not saved: {people.note_problem(args.note)}. Write it again shorter and plain, then save.")
+        if args.job and not db.get(args.job):
+            args.job = ""
+        if people.add_found(db, args.name, args.company, args.title, args.link, args.email, source="agent", why=args.why,
+                            job_id=args.job, role=args.role, note=args.note):
+            print(f"Saved {args.name.strip()} at {args.company.strip()}" + (" with a connection note." if args.note.strip() else "."))
         else:
             sys.exit("Not saved: give --name, --company and --link (the https:// page where you saw them).")
     elif args.cmd == "resume-review":
@@ -458,8 +471,10 @@ def main(argv=None):
             text = text.replace("{{SLUG}}", slug).replace("{{NOTE}}", note.replace("</note>", ""))
         if "{{PEOPLE}}" in text:  # the people stage: today's companies, marked searched as they're handed out
             from . import people
+            from .prefs import Prefs
             today_ = datetime.now().date()
-            targets = people.search_targets(db, today_)
+            targets = people.search_targets(db, today_, people.per_day(Prefs(s.data_dir, s.raw).data),
+                                            people.todays_picks(s.data_dir))
             people.mark_searched(db, [x["company"] for x in targets], today_)
             def one(v):  # scraped posting text: one line, no fence markers
                 return " ".join(str(v or "").replace("<", " ").replace(">", " ").split())[:200]

@@ -145,6 +145,18 @@ People you know (2026-12-02):
 
 Never "network", "leverage" or "cold outreach"; never suggest a referral ask to someone marked "found, not known yet".
 
+Connection notes (2026-12-14):
+
+| Moment | Line |
+|---|---|
+| Today card | "People to connect with" / "Short notes for LinkedIn. Copy one, open their profile, paste it into Add a note, and send it yourself." |
+| Who they are | "Recruiter" / "Hiring manager" / "On the team" |
+| Actions | "Copy note and open LinkedIn" / "I sent it" / "Skip" / "Edit note" |
+| After sending | "Marked sent." |
+
+A note is a hello, never a referral ask: one line on who you are, one on the role, "would love to connect". Under 300
+characters, no links, no emoji, no exclamation marks.
+
 ## Motion
 
 The logo's sunrise grown into a horizon (`templates/_horizon.html`):

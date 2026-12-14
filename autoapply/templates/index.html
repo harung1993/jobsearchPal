@@ -6,6 +6,7 @@
    weeks after applying); once per sign; Not now puts it away. #}
 {% from "_horizon.html" import scene, scene_css, horizon_css %}{{ horizon_css() }}{{ scene_css() }}
 {% import "_goals.html" as g %}{{ g.goals_css() }}
+{% import "_connect.html" as cn %}{{ cn.style() }}
 <section class="card welcome" aria-labelledby="hello">
  <div class="welcome-b">
  <div class="welcome-top">
@@ -317,6 +318,13 @@ pre.draft{white-space:pre-wrap;font:inherit;font-size: 14px;background:var(--sur
  {% else %}<section class="card coach-empty" id="coach" data-guide="coach" aria-labelledby="coach-h"><h2 id="coach-h">Today's plan</h2>
   <p class="ink2" style="margin:6px 0 0">Each morning after the daily run, your coach puts today's steps here, in order: roles to apply to and people to reach.</p></section>{% endif %}
 </div>
+{% if connect %}<div class="mod s3">
+<section class="card" id="connect" aria-labelledby="cn-h"><h2 id="cn-h">People to connect with <span class="count">{{ connect|sum(attribute='people', start=[])|length }}</span></h2>
+ <p class="ink2" style="margin:4px 0 0">Short notes for LinkedIn. Copy one, open their profile, paste it into Add a note, and send it yourself.</p>
+ {% for g in connect %}<h3 class="cn-co">{{ g.company }}{% if g.title %} <span class="muted">· {% if g.job_id %}<a href="/job/{{ g.job_id|urlencode }}">{{ g.title }}</a>{% else %}{{ g.title }}{% endif %}</span>{% endif %}</h3>
+ <ul class="cn-list">{% for p in g.people %}{{ cn.person(p) }}{% endfor %}</ul>{% endfor %}
+</section></div>
+{% endif %}
 {% if not coach_card %}<div class="mod s2">
 <section class="card hero" aria-labelledby="ready-h" data-guide="ready"><h2 id="ready-h">Ready for you <span class="count">{{ s.ready|length + shortlist|length }}</span></h2>
 {{ ready_body([]) }}
