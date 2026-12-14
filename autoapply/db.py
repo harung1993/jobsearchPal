@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from pathlib import Path
 
 SCHEMA = """
@@ -61,13 +62,12 @@ class DB:
         # Sturdy (2026-12-14): the daily run and the dashboard share this file. WAL lets pages read and write while a
         # run is busy (the old rollback journal made a run's open reads block every page's write, "database is
         # locked" after 5 s); a 30 s wait rides out the short moments two writers do meet.
-        self.conn = sqlite3.connect(path, timeout=BUSY_SECONDS, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
-        try:
-            self.conn.execute("pragma journal_mode=wal")
-            self.conn.execute("pragma synchronous=normal")
-        except sqlite3.OperationalError:  # another process is switching it right now; it stays WAL once set
-            pass
+        # One connection per thread (2026-12-14): the dashboard answers requests on a pool of threads, and one shared
+        # sqlite3 connection used by two of them at once fails ("bad parameter or other API misuse", "another row
+        # available"). Each thread gets its own the first time it touches `conn`; WAL lets them work side by side.
+        self.path = path
+        self._local = threading.local()
+        self._local.conn = self._open()
         self.conn.executescript(SCHEMA)
         self.conn.executescript(RUNS_SCHEMA)
         have = {r[1] for r in self.conn.execute("pragma table_info(jobs)")}
@@ -90,6 +90,24 @@ class DB:
             if col not in ucols:
                 self.conn.execute(f"alter table usage add column {col} {'real' if col == 'est' else 'integer'} default 0")
         self.conn.commit()
+
+    def _open(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.path, timeout=BUSY_SECONDS, check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("pragma journal_mode=wal")
+            conn.execute("pragma synchronous=normal")
+        except sqlite3.OperationalError:  # another process is switching it right now; it stays WAL once set
+            pass
+        return conn
+
+    @property
+    def conn(self) -> sqlite3.Connection:
+        """This thread's connection to the database, opened on first use."""
+        c = getattr(self._local, "conn", None)
+        if c is None:
+            c = self._local.conn = self._open()
+        return c
 
     def upsert_job(self, job: dict) -> bool:
         """Insert if unseen. Returns True when the job is new."""
