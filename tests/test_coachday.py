@@ -624,3 +624,17 @@ def test_quick_picks_fill_todays_plan_when_the_coach_failed(env):
     got = coachday.card(db, s, _date.today())
     assert got["note"] == [coachday.QUICK_NOTE] and [p["id"] for p in got["picks"]] == ["gh:render:1"]
     assert coachday.card(db, s, _date.today() + timedelta(days=1)) is None   # yesterday's picks don't count
+
+
+def test_quick_plan_puts_a_filled_role_first_without_the_shift_heading(env):
+    """12/14: Your next move said Submit to Coinbase while Today's plan led with the quick pick, under "This week's
+    shift". Now a filled role leads the quick plan, and its note is a plain line."""
+    from datetime import date as _date
+    s, db = env
+    _seed(db)
+    _on(s)
+    _job(db, "gh:coin:1", "Coinbase", "Analytics Engineer", status="filled")
+    (s.data_dir / "daily").mkdir(parents=True, exist_ok=True)
+    (s.data_dir / "daily" / "picks.json").write_text(json.dumps([{"id": "gh:render:1", "why": "Fits"}]))
+    got = coachday.card(db, s, _date.today())
+    assert got["quick"] and [p["id"] for p in got["picks"]] == ["gh:coin:1", "gh:render:1"]
