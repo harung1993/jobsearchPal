@@ -8,5 +8,6 @@
   <a href="/runs">run log</a> and the server's <code>data/cron.log</code> have the details.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" href="{{ back }}">Go back</a><a class="btn" href="/">Today</a></div>
  <p class="ink2" style="margin:14px 0 0;font-size: 14px">Error {{ code }}</p>
+ {% if retry %}<script>setTimeout(()=>location.reload(),5000)</script>{% endif %}
 </section>
 {% endblock %}

@@ -51,13 +51,23 @@ create table if not exists usage (   -- one row per call to an email-sorting mod
 MIGRATIONS = {"pay": "text", "outcome": "text", "outcome_at": "text", "skills_json": "text",
               "posted_at": "text", "applicants": "integer"}
 
+BUSY_SECONDS = 30
+
 STATUSES = ["new", "skipped", "prepped", "filled", "submitted", "failed"]  # prepped: files and answers, no form filled
 
 
 class DB:
     def __init__(self, path: Path):
-        self.conn = sqlite3.connect(path, check_same_thread=False)
+        # Sturdy (2026-12-14): the daily run and the dashboard share this file. WAL lets pages read and write while a
+        # run is busy (the old rollback journal made a run's open reads block every page's write, "database is
+        # locked" after 5 s); a 30 s wait rides out the short moments two writers do meet.
+        self.conn = sqlite3.connect(path, timeout=BUSY_SECONDS, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
+        try:
+            self.conn.execute("pragma journal_mode=wal")
+            self.conn.execute("pragma synchronous=normal")
+        except sqlite3.OperationalError:  # another process is switching it right now; it stays WAL once set
+            pass
         self.conn.executescript(SCHEMA)
         self.conn.executescript(RUNS_SCHEMA)
         have = {r[1] for r in self.conn.execute("pragma table_info(jobs)")}
