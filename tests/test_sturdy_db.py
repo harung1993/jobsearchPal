@@ -53,3 +53,27 @@ def test_a_busy_database_shows_a_try_again_page_not_a_crash(tmp_path, monkeypatc
     r = c.get("/", headers={"accept": "text/html"})
     assert r.status_code == 503 and "busy saving a run" in r.text and "location.reload" in r.text
     assert c.get("/", headers={"accept": "application/json"}).status_code == 503
+
+
+def test_each_thread_gets_its_own_connection_and_parallel_reads_work(tmp_path):
+    """The dashboard serves requests on several threads; one shared connection failed with "bad parameter or other
+    API misuse" when two read at once (PR #142's browser tests, 2026-12-14)."""
+    db = DB(tmp_path / "a.db")
+    for i in range(50):
+        db.upsert_job({"id": f"gh:a:{i}", "ats": "greenhouse", "company": "Acme", "title": "AE", "location": "",
+                       "url": "u", "apply_url": "u", "description": "x" * 200})
+    errors, conns = [], set()
+
+    def work():
+        try:
+            conns.add(id(db.conn))
+            for _ in range(40):
+                assert len(db.by_status("new")) == 50
+        except Exception as e:  # noqa: BLE001
+            errors.append(e)
+    ts = [threading.Thread(target=work) for _ in range(8)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert errors == [] and len(conns) == 8
