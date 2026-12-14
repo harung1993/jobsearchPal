@@ -321,7 +321,7 @@ def make_app(settings, db: DB) -> FastAPI:
     from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
     ERRORS = {400: "That request didn't make sense to the server.", 404: "That page or role isn't here any more.",
               405: "That link only works from a button on the page.", 422: "Something the form needs was missing.",
-              500: "Something broke on our side."}
+              500: "Something broke on our side.", 503: "jobsearchPal is busy saving a run."}
 
     def _wants_html(request: Request) -> bool:
         return "text/html" in request.headers.get("accept", "")
@@ -332,8 +332,9 @@ def make_app(settings, db: DB) -> FastAPI:
         if request.headers.get("x-in-page"):
             return JSONResponse({"code": code, "title": ERRORS.get(code, "That didn't work."), "detail": detail}, status_code=code)
         back = request.headers.get("referer") or "/"
+        retry = code == 503 and request.method == "GET"
         return HTMLResponse(env.get_template("error.html").render(code=code, title=ERRORS.get(code, "That didn't work."),
-                                                                  detail=detail, back=back), status_code=code)
+                                                                  detail=detail, back=back, retry=retry), status_code=code)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
@@ -354,6 +355,14 @@ def make_app(settings, db: DB) -> FastAPI:
     async def _crash(request: Request, exc: Exception):
         """A bug on our side: the person sees a plain message (dialog or page), the traceback goes to the log."""
         import logging
+        import sqlite3
+        if isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc).lower():
+            # Busy, not broken (2026-12-14): a run held the database longer than the wait. Say so and try again.
+            logging.getLogger("autoapply.web").warning("database busy on %s", request.url.path)
+            if not (_wants_html(request) or request.headers.get("x-in-page")):
+                return JSONResponse({"detail": "busy, try again"}, status_code=503, headers={"Retry-After": "5"})
+            return _error_page(request, 503, "A run is saving right now. Nothing was lost: this page tries again in a few "
+                                             "seconds, or press Go back and try again.")
         logging.getLogger("autoapply.web").exception("unhandled error on %s", request.url.path)
         if not (_wants_html(request) or request.headers.get("x-in-page")):
             return JSONResponse({"detail": "Internal Server Error"}, status_code=500)
