@@ -487,13 +487,30 @@ def prompt(digest_text: str, voice: str, picks: int = 2) -> str:
 
 
 def parse(reply: str) -> dict:
-    m = re.search(r"\{.*\}", reply or "", re.S)
-    if not m:
-        raise ValueError("no JSON in the reply")
-    data = json.loads(m.group(0))
-    if not isinstance(data, dict):
-        raise ValueError("the reply wasn't a JSON object")
-    return data
+    """The first whole JSON object in a model's reply. Text before it or after it (a second object, a closing remark
+    with braces) is ignored: grabbing first { to last } joined two objects into "Extra data" and lost the morning's
+    plan on 2026-12-11 and 12-14."""
+    text = reply or ""
+    dec = json.JSONDecoder()
+    found_json = False
+    for m in re.finditer(r"\{", text):
+        try:
+            data, _ = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        found_json = True
+        if isinstance(data, dict):
+            return data
+    raise ValueError("the reply wasn't a JSON object" if found_json else "no JSON in the reply")
+
+
+def _keep_bad_reply(settings, reply: str) -> None:
+    """The last reply the coach couldn't read, so a failure can be looked at (data/daily/coach-bad-reply.txt)."""
+    try:
+        (settings.data_dir / "daily").mkdir(exist_ok=True)
+        (settings.data_dir / "daily" / "coach-bad-reply.txt").write_text((reply or "")[:200000])
+    except OSError:
+        pass
 
 
 def today(db, day: date) -> dict | None:
@@ -541,6 +558,7 @@ def run(db, settings, ask=None, log=None, now: datetime | None = None) -> tuple[
         data = parse(reply)
     except ValueError as e:
         _log(db, m, u, f"bad reply: {e}")
+        _keep_bad_reply(settings, reply)
         return 1, f"coach reply wasn't usable: {e}"
     clean, dropped = validate(data, refs, text, now)
     if refs["candidates"] and refs["picks_per_day"] and not clean["picks"]:
@@ -716,9 +734,30 @@ def order_todo(todo: list[dict], followups: list[str]) -> list[dict]:
 PICK_DONE = {"submitted", "skipped"}
 
 
+QUICK_NOTE = "Your coach couldn't plan today, so these are this morning's quick picks."
+
+
+def quick_picks_row(settings, day: date) -> dict | None:
+    """When the coach failed and quick pick chose this morning's roles (data/daily/picks.json written today), Today's
+    plan shows those picks instead of an empty card (2026-12-14)."""
+    from .prefs import Prefs
+    if not enabled(Prefs(settings.data_dir, settings.raw)):
+        return None  # without the coach, the quick picks already show under Ready for you
+    p = settings.data_dir / "daily" / "picks.json"
+    try:
+        if date.fromtimestamp(p.stat().st_mtime) != day:
+            return None
+        picks = json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+    picks = [{"id": x["id"], "why": str(x.get("why") or ""), "angle": str(x.get("angle") or "")}
+             for x in picks if isinstance(x, dict) and isinstance(x.get("id"), str)]
+    return {"note": [QUICK_NOTE], "picks": picks, "quick": True} if picks else None
+
+
 def card(db, settings, day: date) -> dict | None:
     """What the dashboard's coach card shows today, or None when the coach hasn't run today."""
-    row = today(db, day)
+    row = today(db, day) or quick_picks_row(settings, day)
     if not row:
         return None
     # The picks are the morning's snapshot; the job's status is live. A role applied to or skipped since then leaves
