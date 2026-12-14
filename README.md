@@ -122,7 +122,7 @@ and it lands in your Roles, starred. On a search page, tick the ones you want an
 |---|---|
 | **Chrome, Edge** (and other Chrome-based browsers) | Download it from the setup page and load it in `chrome://extensions` (`edge://extensions`) with Developer mode on. It isn't in the Chrome Web Store yet. |
 | **Safari** on a Mac | Download [Send to Pal for Safari](https://github.com/palStack-io/jobsearchPal/releases/latest/download/send-to-pal-safari.zip), open it once, then tick it in Safari > Settings > Extensions. Apple has checked it. |
-| **Firefox** | Under review at Mozilla. Once it is on Firefox Add-ons, you add it with one click. |
+| **Firefox** | Get [Send to Pal on Firefox Add-ons](https://addons.mozilla.org/firefox/addon/send-to-pal/) and press Add to Firefox. Mozilla has checked it. |
 
 Step by step: [Send to Pal](docs/browser-extension.md).
 
