@@ -579,3 +579,48 @@ def test_picks_drop_out_once_applied_or_skipped(env):
     assert [p["id"] for p in picks] == ["gh:c:1"]
     aim, _ = coachday.page_rows(coachday.card(db, s, date.today()))
     assert [r["who"] for r in aim] == ["Cco"]
+
+
+# ---- 2026-12-14: a reply with more after the plan, and the quick-pick fallback on Today -----------
+
+def test_parse_takes_the_first_whole_object():
+    assert coachday.parse('Here: {"note": ["a {b}"], "picks": []} and {"extra": 1}') == {"note": ["a {b}"], "picks": []}
+    assert coachday.parse('{"note": []}\n\nNote: I left out {these} roles.') == {"note": []}
+    assert coachday.parse('Thinking {not json} then {"picks": []}') == {"picks": []}
+    with pytest.raises(ValueError):
+        coachday.parse("no plan today")
+    with pytest.raises(ValueError):
+        coachday.parse("[1, 2]")
+
+
+def test_run_survives_extra_text_after_the_plan(env):
+    """The 2026-12-11 and 12-14 mornings: "Extra data" threw the whole plan away."""
+    s, db = env
+    _seed(db)
+    _on(s)
+    reply = _good_reply(db, s) + '\n\n{"followups": []}'
+    code, summary = coachday.run(db, s, ask=_asker(reply), now=NOW)
+    assert code == 0, summary
+    assert coachday.today(db, NOW.date())["note"][0].startswith("Priya Rao")
+
+
+def test_an_unreadable_reply_is_kept_for_a_look(env):
+    s, db = env
+    _seed(db)
+    _on(s)
+    code, _ = coachday.run(db, s, ask=_asker("Sorry, no plan."), now=NOW)
+    assert code == 1
+    assert (s.data_dir / "daily" / "coach-bad-reply.txt").read_text() == "Sorry, no plan."
+
+
+def test_quick_picks_fill_todays_plan_when_the_coach_failed(env):
+    from datetime import date as _date
+    s, db = env
+    _seed(db)
+    (s.data_dir / "daily").mkdir(parents=True, exist_ok=True)
+    (s.data_dir / "daily" / "picks.json").write_text(json.dumps([{"id": "gh:render:1", "why": "Fits"}]))
+    assert coachday.card(db, s, _date.today()) is None          # coach off: Ready for you already shows them
+    _on(s)
+    got = coachday.card(db, s, _date.today())
+    assert got["note"] == [coachday.QUICK_NOTE] and [p["id"] for p in got["picks"]] == ["gh:render:1"]
+    assert coachday.card(db, s, _date.today() + timedelta(days=1)) is None   # yesterday's picks don't count
