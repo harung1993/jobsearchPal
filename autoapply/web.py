@@ -479,7 +479,7 @@ def make_app(settings, db: DB) -> FastAPI:
         nm_row = next((n for n in todo if nm.key and n.get("key") == nm.key), None)
         if nm_row:  # the next move is that To do row: say it once, in the card, which carries the row's actions
             todo = [n for n in todo if n is not nm_row]
-        resp = page("index.html", next_move=nm, nm_row=nm_row, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
+        resp = page("index.html", connect=_people.notes_to_send(db, now.date()), next_move=nm, nm_row=nm_row, checkin=_checkin(now), resume_card=_resume_card(), not_set_up=not_set_up, s=s, shortlist=more, decline_reasons=DECLINE_REASONS, src_on=src["on"], src_total=src["total"], first_name=first_name,
                     interviews=ivs[:6], greet=greet, plan_popup=plan_popup, **coach_ctx,
                     insights=insights.cards(db, now.date(), floor=work_search(settings)[1]), support=support,
                     offer=None if back else coach.offer(db, settings, s, now.date(), bool(ivs)), back=back, if_then=coach.if_then(db),
@@ -747,6 +747,33 @@ def make_app(settings, db: DB) -> FastAPI:
             return RedirectResponse("/", status_code=303)
         _people.add_found(db, name, job.get("company") or "", title, link, email, source="you")
         return RedirectResponse("/job/" + quote(str(job["id"]), safe=":") + "#people", status_code=303)
+
+    @app.post("/people/{pid}/note")
+    def people_note(pid: int, action: str = Form(...), note: str = Form(""), back: str = Form("")):
+        """A connection note the people search wrote (2026-12-14). The person sends it on LinkedIn themselves; this
+        only keeps track (sent, skipped, back) or saves their edit."""
+        from . import coach, people as _people
+        msg = ""
+        if action == "sent":
+            ok = _people.set_note(db, pid, state="sent")
+            if ok:
+                coach.touch(db)
+                msg = "Marked sent."
+        elif action == "skip":
+            ok = _people.set_note(db, pid, state="skipped")
+        elif action == "undo":
+            ok = _people.set_note(db, pid, state="")
+        elif action == "save":
+            ok = _people.set_note(db, pid, note=note)
+            msg = "" if ok else f"Not saved: {_people.note_problem(note)}."
+            ok = True
+        else:
+            raise HTTPException(400)
+        if not ok:
+            raise HTTPException(404)
+        dest = back if re.fullmatch(r"/job/[A-Za-z0-9:._%-]+", back or "") else "/"
+        q = f"?msg={quote(msg)}" if msg else ""
+        return RedirectResponse(f"{dest}{q}#connect", status_code=303)
 
     @app.post("/people/connections/clear")
     def people_clear():
@@ -2255,6 +2282,8 @@ def make_app(settings, db: DB) -> FastAPI:
             d["coach_chat"] = bool(f.get("coach_chat"))
         if "people_form" in f:  # Coach contacts (2026-12-02): the optional people search
             d["people_search"] = bool(f.get("people_search"))
+            if str(f.get("people_per_day") or "") in ("1", "2", "3", "4", "5"):
+                d["people_per_day"] = int(f.get("people_per_day"))
         if "coach_form" in f:
             d["coach"] = bool(f.get("coach"))
             for k in ("coach_model", "drafts_model"):

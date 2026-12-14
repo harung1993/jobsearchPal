@@ -180,11 +180,13 @@
   <div class="sc"><input type="hidden" name="chat_form" value="1"><label class="toggle"><input type="checkbox" name="coach_chat" value="1" {% if p.coach_chat %}checked{% endif %}{% if demo %} disabled{% endif %}> <span>Chat with my coach</span></label>
    {% if demo %}<p class="muted" style="margin:6px 0 0">Not on the public demo.</p>{% endif %}</div></div>
 
- <div class="srow" id="people-search"><div class="sl"><b>Look for people at your roles</b><p>For up to two ready roles a day at companies
-   where you know no one, the daily run searches public pages for the hiring manager or someone on the team, and lists them on
-   the job page with where it found them. Off unless you turn it on. It never opens LinkedIn, never guesses an email and
-   never writes to anyone. Uses your AI plan, a short search each.</p></div>
-  <div class="sc"><input type="hidden" name="people_form" value="1"><label class="toggle"><input type="checkbox" name="people_search" value="1" {% if p.people_search %}checked{% endif %}> <span>Look for people</span></label></div></div>
+ <div class="srow" id="people-search"><div class="sl"><b>Look for people at your roles</b><p>For this morning's picks and other ready roles
+   at companies where you know no one, the daily run searches public pages for a recruiter, the hiring manager and someone on
+   the team, and writes each a short LinkedIn connection note. They wait on Today and the job page for you to copy and send
+   yourself. Off unless you turn it on. It never opens LinkedIn, never guesses an email and never sends anything. Uses your
+   AI plan, a short search a company.</p></div>
+  <div class="sc"><input type="hidden" name="people_form" value="1"><label class="toggle"><input type="checkbox" name="people_search" value="1" {% if p.people_search %}checked{% endif %}> <span>Look for people</span></label>
+   <label style="display:block;margin-top:8px">Companies a day <select name="people_per_day">{% for n in range(1, 6) %}<option value="{{ n }}" {% if (p.people_per_day or 5) == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label></div></div>
 
  <details class="adv" {% if p.quick_pick_model or p.apply_one_call %}open{% endif %}><summary>Advanced</summary>
   <div class="srow"><div class="sl"><b>Tailor in one call</b><p>Write the resume, cover letter and answers in one request instead of an agent session.</p></div>

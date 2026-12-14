@@ -238,6 +238,8 @@ class Run:
         for stage in stages:
             if stage == "rank" and self._rank():
                 continue
+            if stage == "people" and not _gt0(self.aa("people", "targets", err="null")[1]):
+                continue  # every company today already has someone, or was searched lately
             self.stage(stage)
             if stage == "rank":
                 self.picked = self.line
