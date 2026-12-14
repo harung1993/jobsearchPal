@@ -117,4 +117,4 @@ def test_setup_page_offers_chrome_edge_and_safari(tmp_path, monkeypatch):
     page = client(s, db).get("/leads/send").text
     assert "edge://extensions" in page and "/leads/send/extension.zip" in page
     assert "releases/latest/download/send-to-pal-safari.zip" in page and "Settings &rarr; Extensions" in page
-    assert "under review at Mozilla" in page and "coming soon" not in page.lower()
+    assert "https://addons.mozilla.org/firefox/addon/send-to-pal/" in page and "under review" not in page and "coming soon" not in page.lower()
