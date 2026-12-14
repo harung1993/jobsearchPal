@@ -208,8 +208,11 @@ def clean_note(note: str | None) -> str | None:
     text = " ".join((note or "").split())
     if not text or len(text) > NOTE_MAX:
         return None
-    if re.search(r"https?://|www\.|<|>|\{\{|@\S+\.\w", text, re.I):
+    low = text.lower()
+    if any(bit in low for bit in ("http://", "https://", "www.", "<", ">", "{{")):
         return None
+    if any("." in word.partition("@")[2].strip(".") for word in text.split() if "@" in word):
+        return None  # an email address (checked word by word, no backtracking pattern)
     return text
 
 

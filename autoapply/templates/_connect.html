@@ -1,20 +1,20 @@
 {# Connection notes (2026-12-14): people the search found, each with a short LinkedIn note the person copies and sends
    themselves. Nothing here opens LinkedIn for them or sends anything; "I sent it" only keeps track. #}
 {% macro role_label(role) %}{{ {'recruiter': 'Recruiter', 'manager': 'Hiring manager', 'peer': 'On the team'}.get(role, '') }}{% endmacro %}
-{% macro person(p, back="") %}<li class="cn-p">
+{% macro person(p, job_id="") %}<li class="cn-p">
  <div class="cn-who">{% if p.role %}<span class="pill waiting">{{ role_label(p.role) }}</span>{% endif %}
   <b>{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</b>{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
  <div class="muted cn-why">found, not known yet{% if p.why %} · {{ p.why }}{% endif %}</div>
  {% if p.note and not p.note_state %}<pre class="draft cn-note">{{ p.note }}</pre>
  <div class="cn-acts">
   <button type="button" class="btn sm" data-open="{{ p.open }}" onclick="copyText(this,this.closest('.cn-p').querySelector('.cn-note').textContent);window.open(this.dataset.open,'_blank','noopener')">Copy note and open LinkedIn</button>
-  <form method="post" action="/people/{{ p.id }}/note"><input type="hidden" name="back" value="{{ back }}"><button class="btn ghost sm" name="action" value="sent">I sent it</button><button class="btn ghost sm" name="action" value="skip">Skip</button></form>
+  <form method="post" action="/people/{{ p.id }}/note"><input type="hidden" name="job_id" value="{{ job_id }}"><button class="btn ghost sm" name="action" value="sent">I sent it</button><button class="btn ghost sm" name="action" value="skip">Skip</button></form>
   <span class="muted cn-len">{{ p.note|length }} / 300</span>
  </div>
- <details class="cn-edit"><summary>Edit note</summary><form method="post" action="/people/{{ p.id }}/note"><input type="hidden" name="back" value="{{ back }}">
+ <details class="cn-edit"><summary>Edit note</summary><form method="post" action="/people/{{ p.id }}/note"><input type="hidden" name="job_id" value="{{ job_id }}">
   <textarea name="note" rows="4" maxlength="300" aria-label="Note to {{ p.name }}">{{ p.note }}</textarea><button class="btn sm" name="action" value="save">Save note</button></form></details>
- {% elif p.note_state == 'sent' %}<div class="muted cn-why">Note sent <form method="post" action="/people/{{ p.id }}/note" style="display:inline"><input type="hidden" name="back" value="{{ back }}"><button class="btn ghost sm" name="action" value="undo">Undo</button></form></div>
- {% elif p.note_state == 'skipped' %}<div class="muted cn-why">Skipped <form method="post" action="/people/{{ p.id }}/note" style="display:inline"><input type="hidden" name="back" value="{{ back }}"><button class="btn ghost sm" name="action" value="undo">Undo</button></form></div>{% endif %}
+ {% elif p.note_state == 'sent' %}<div class="muted cn-why">Note sent <form method="post" action="/people/{{ p.id }}/note" style="display:inline"><input type="hidden" name="job_id" value="{{ job_id }}"><button class="btn ghost sm" name="action" value="undo">Undo</button></form></div>
+ {% elif p.note_state == 'skipped' %}<div class="muted cn-why">Skipped <form method="post" action="/people/{{ p.id }}/note" style="display:inline"><input type="hidden" name="job_id" value="{{ job_id }}"><button class="btn ghost sm" name="action" value="undo">Undo</button></form></div>{% endif %}
 </li>{% endmacro %}
 {% macro style() %}<style>pre.cn-note{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--surface-2);border-radius:var(--r-ctl);padding:10px 12px;margin:6px 0}.cn-list{list-style:none;margin:0;padding:0}.cn-p{padding:12px 0;border-bottom:1px solid var(--line)}.cn-p:last-child{border-bottom:0}
 .cn-who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cn-who .pill{font-size:13px;padding:1px 8px}.cn-why{font-size:14px;margin-top:2px}
