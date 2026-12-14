@@ -763,6 +763,11 @@ def card(db, settings, day: date) -> dict | None:
     # The picks are the morning's snapshot; the job's status is live. A role applied to or skipped since then leaves
     # Where to aim (2026-11-24).
     picks = [p | {"job": j} for p in row.get("picks") or [] if (j := db.get(p["id"])) and j["status"] not in PICK_DONE]
+    if row.get("quick"):  # no coach plan today: a role already filled in comes first, as Your next move says (12/14)
+        have = {p["id"] for p in picks}
+        ready = [{"id": j["id"], "why": "Filled in and waiting for your Submit.", "angle": "", "job": j}
+                 for j in db.by_status("filled") if j["id"] not in have][:1]
+        picks = ready + picks
     recent = []
     for back in range(SKIP_UNDO_DAYS):
         recent += (today(db, day - timedelta(days=back)) or {}).get("skips") or []
@@ -776,7 +781,8 @@ def card(db, settings, day: date) -> dict | None:
     prep = [p | {"job": db.get(p["job"])} for p in row.get("prep") or [] if db.get(p["job"])]
     return {"note": row.get("note") or [], "picks": picks, "skips": skips, "prep": prep, "check": row.get("check") or [],
             "people": rows(db, settings, day), "followups": row.get("followups") or [],
-            "later": row.get("later") or [], "week": row.get("week") or {}, "strategy": row.get("strategy") or {}}
+            "later": row.get("later") or [], "week": row.get("week") or {}, "strategy": row.get("strategy") or {},
+            "quick": bool(row.get("quick"))}
 
 
 def with_panel(panel: dict, card_: dict | None) -> dict:
