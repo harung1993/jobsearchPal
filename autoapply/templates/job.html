@@ -121,7 +121,7 @@
  {% endif %}
  {% if searched %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>
  <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
- <ul class="cn-list" id="connect" style="margin:0 0 10px">{% for p in searched %}{{ cn.person(p, "/job/" ~ (job.id|urlencode)) }}{% endfor %}</ul>{% endif %}
+ <ul class="cn-list" id="connect" style="margin:0 0 10px">{% for p in searched %}{{ cn.person(p, job.id) }}{% endfor %}</ul>{% endif %}
  <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
  {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
     required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}

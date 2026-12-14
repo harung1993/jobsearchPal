@@ -26,7 +26,8 @@ def _found(db, name="Dana Wu", role="manager", note=NOTE, link="https://www.link
 def test_clean_note_rules():
     assert people.clean_note("  Hi   Dana,\n would love to connect. ") == "Hi Dana, would love to connect."
     assert people.clean_note("x" * 300) and people.clean_note("x" * 301) is None
-    for bad in ("", "see www.me.example", "<b>hi</b>", "mail me@me.example"):
+    assert people.clean_note("Hi @dana, would love to connect.") == "Hi @dana, would love to connect."
+    for bad in ("", "see www.me.example", "<b>hi</b>", "mail me@me.example", "x@y.z" + "@" * 5000):
         assert people.clean_note(bad) is None
     assert "301 characters" in people.note_problem("x" * 301)
 
@@ -88,15 +89,15 @@ def test_job_page_shows_the_note_and_goes_back_there(env):
     db.update("gh:a:1", status="filled")
     html = c.get("/job/gh:a:1").text
     assert NOTE in html and "Hiring manager" in html and "I sent it" in html
-    r = c.post(f"/people/{pid}/note", data={"action": "sent", "back": "/job/gh%3Aa%3A1"}, follow_redirects=False)
-    assert r.headers["location"].startswith("/job/gh%3Aa%3A1")
+    r = c.post(f"/people/{pid}/note", data={"action": "sent", "job_id": "gh:a:1"}, follow_redirects=False)
+    assert r.headers["location"].startswith("/job/gh:a:1")
     assert "Note sent" in c.get("/job/gh:a:1").text
 
 
 def test_back_cannot_leave_the_site(env):
     s, db, c = env
     pid = _found(db)
-    r = c.post(f"/people/{pid}/note", data={"action": "skip", "back": "//evil.example/x"}, follow_redirects=False)
+    r = c.post(f"/people/{pid}/note", data={"action": "skip", "job_id": "//evil.example/x"}, follow_redirects=False)
     assert r.headers["location"].startswith("/#") or r.headers["location"].startswith("/?")
 
 

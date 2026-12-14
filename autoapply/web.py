@@ -749,7 +749,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse("/job/" + quote(str(job["id"]), safe=":") + "#people", status_code=303)
 
     @app.post("/people/{pid}/note")
-    def people_note(pid: int, action: str = Form(...), note: str = Form(""), back: str = Form("")):
+    def people_note(pid: int, action: str = Form(...), note: str = Form(""), job_id: str = Form("")):
         """A connection note the people search wrote (2026-12-14). The person sends it on LinkedIn themselves; this
         only keeps track (sent, skipped, back) or saves their edit."""
         from . import coach, people as _people
@@ -771,9 +771,11 @@ def make_app(settings, db: DB) -> FastAPI:
             raise HTTPException(400)
         if not ok:
             raise HTTPException(404)
-        dest = back if re.fullmatch(r"/job/[A-Za-z0-9:._%-]+", back or "") else "/"
         q = f"?msg={quote(msg)}" if msg else ""
-        return RedirectResponse(f"{dest}{q}#connect", status_code=303)
+        job = db.get(job_id) if job_id else None  # back to the job page it came from, or Today
+        if job:
+            return RedirectResponse("/job/" + quote(str(job["id"]), safe=":") + q + "#connect", status_code=303)
+        return RedirectResponse(f"/{q}#connect", status_code=303)
 
     @app.post("/people/connections/clear")
     def people_clear():
