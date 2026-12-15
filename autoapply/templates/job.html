@@ -25,7 +25,8 @@
 {% set pre_n = report.held|selectattr('prefilled')|list|length %}
 {% set need_n = report.held|rejectattr('value')|list|length %}
 {% set open_ready = finish_box and finish_box.ok and offer_finish %}
-{% set req_n = report.unanswered|selectattr('required')|list|length %}
+{% set req_n = report.unanswered|selectattr('required')|rejectattr('saved')|rejectattr('follow_up')|list|length %}
+{% set saved_n = report.unanswered|selectattr('saved')|list|length %}
 {% set warn_n = checks|rejectattr('ok')|list|length if checks and not kitmode else 0 %}
 {% set say %}<p class="bar-say">{% if command_ran %}<span class="chip ok" title="autoapply-finish filled this form in Chrome on your laptop">Filled with the command</span> {% endif %}
 {%- if job.status == 'new' %}<b>Not prepared yet.</b> Auto apply makes your documents and fills the form for you to check. Prep only makes the documents.
@@ -73,11 +74,14 @@
   .tag{display:inline-block;margin-left:6px;font-size: 13px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--warn-dot);color:#1a1200}
   .tag.none{background:var(--bad-soft);color:var(--bad)}</style>{% endif %}
 
- {% if report.unanswered %}<section class="card mt" id="unanswered"><h2>Still unanswered <span class="count">{{ report.unanswered|length }}</span></h2>
-  <p class="ink2" style="margin-top:0">Questions on the form that neither the agent nor your profile answered. Optional ones can stay blank;
-   fill any you want and press <b>Save and refill</b>.</p><table>{% for u in report.unanswered %}<tr><td>{{ u.label }}{% if u.required %} <b>*</b>{% else %} <span class="muted">optional</span>{% endif %}</td><td style="width:45%">
-  {% if u.options %}<select name="ans::{{ u.label }}"><option value=""></option>{% for o in u.options %}<option>{{ o }}</option>{% endfor %}</select>
-  {% else %}<input type="text" name="ans::{{ u.label }}">{% endif %}</td></tr>{% endfor %}</table></section>{% endif %}
+ {% if report.unanswered %}{% set open_q = report.unanswered|rejectattr('saved')|list %}<section class="card mt" id="unanswered"><h2>{{ 'Your answers to the rest of the form' if not open_q else 'Still unanswered' }} <span class="count">{{ open_q|length }}</span></h2>
+  <p class="ink2" style="margin-top:0">Questions on the form that neither the agent nor your profile answered. Optional ones can stay blank.
+   Your answers are kept when you press <b>{{ 'Save' if open_ready else 'Save and refill' }}</b>{% if saved_n %}, and go into the form the next time it fills{% endif %}.
+   A question that starts with "If" only counts when it applies: leave it blank if your answer above was No.</p><table>{% for u in report.unanswered %}{% set cur = u.saved or '' %}<tr><td>{{ u.label }}
+   {% if u.saved %}<span class="tag saved">saved</span>{% elif u.follow_up %}<span class="muted">only if it applies</span>{% elif u.required %} <b>*</b>{% else %} <span class="muted">optional</span>{% endif %}</td><td style="width:45%">
+  {% if u.options %}<select name="ans::{{ u.label }}"><option value=""></option>{% for o in u.options %}<option {% if cur == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+  {% else %}<input type="text" name="ans::{{ u.label }}" value="{{ cur }}">{% endif %}</td></tr>{% endfor %}</table></section>
+  <style>.tag.saved{display:inline-block;margin-left:6px;font-size:13px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--good-soft);color:var(--good)}</style>{% endif %}
  {% if errors %}<section class="card mt" id="problems"><h2>Problems</h2><ul style="margin:0;padding-left:18px">{% for e in errors %}<li>{{ e.label }}: {{ e.error }}</li>{% endfor %}</ul></section>{% endif %}
 
  {% if not kitmode %}<section class="card mt" id="answers"><details><summary><b>Filled answers ({{ report.filled|length }})</b> · what the form has now</summary>
@@ -204,7 +208,8 @@
     {% if need_n %}<li class="warn"><i aria-hidden="true"></i><a href="#check">{{ need_n }} consent {{ 'question needs' if need_n == 1 else 'questions need' }} you</a></li>{% endif %}
     {% if pre_n %}<li class="ok"><i aria-hidden="true"></i><a href="#check">{{ pre_n }} pre-filled from your standing answers</a></li>{% endif %}
     {% if req_n %}<li class="warn"><i aria-hidden="true"></i><a href="#unanswered">{{ req_n }} required {{ 'question' if req_n == 1 else 'questions' }} unanswered</a></li>
-    {% elif report.unanswered %}<li><i aria-hidden="true"></i><a href="#unanswered">{{ report.unanswered|length }} optional {{ 'question' if report.unanswered|length == 1 else 'questions' }} left blank</a></li>{% endif %}
+    {% elif report.unanswered|rejectattr('saved')|list %}{% set ob = report.unanswered|rejectattr('saved')|list|length %}<li><i aria-hidden="true"></i><a href="#unanswered">{{ ob }} optional {{ 'question' if ob == 1 else 'questions' }} left blank</a></li>{% endif %}
+    {% if saved_n %}<li class="ok"><i aria-hidden="true"></i><a href="#unanswered">{{ saved_n }} {{ 'answer' if saved_n == 1 else 'answers' }} you gave, kept for the form</a></li>{% endif %}
     {% if errors %}<li class="bad"><i aria-hidden="true"></i><a href="#problems">{{ errors|length }} {{ 'problem' if errors|length == 1 else 'problems' }} while filling</a></li>{% endif %}
     {% if report.filled %}<li class="ok"><i aria-hidden="true"></i><a href="#answers">{{ 'Answered' if report.checked_only else 'Filled' }} <b>{{ report.filled|length }}</b> {{ 'question' if report.filled|length == 1 else 'questions' }}</a></li>{% endif %}
    {% elif job.status == 'prepped' %}

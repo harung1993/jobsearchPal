@@ -1885,6 +1885,7 @@ def make_app(settings, db: DB) -> FastAPI:
                 if _servable(str(Path(p).with_suffix(".docx")))}
         from . import people as _people
         known = _people.known_at(db, job.get("company") or "", limit=50, known_only=True)
+        report = {**report, "unanswered": preflight.unanswered(report, plan)}  # with what you saved for each (2026-12-15)
         return page("job.html", nav="", job=job, report=report, known=known,
                     searched=_people.found_by_search(db, job.get("company") or ""),
                     searched_on=_people.searched_on(db, job.get("company") or ""),

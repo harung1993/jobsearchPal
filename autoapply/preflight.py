@@ -15,6 +15,27 @@ DATE_RANGE = re.compile(r"\b((?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov
                         r"\s*[-–—to]+\s*"
                         r"((?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{4}|\d{1,2}/\d{4}|\d{4}|present|current|now)\b", re.I)
 MAX_PAGES = {"resume": 2, "cover": 1}
+# "If yes or unsure, when does it end?": a follow-up the site asks only after a yes. The scan sees it as required even
+# when the answer above it is No, so it can't hold up sending (2026-12-15).
+FOLLOW_UP = re.compile(r"^\s*if\b", re.I)
+
+
+def follow_up(label: str) -> bool:
+    return bool(FOLLOW_UP.match(label or ""))
+
+
+def unanswered(report: dict, plan: dict) -> list[dict]:
+    """The form's unanswered questions, each with the answer you saved on the job page (`saved`) and whether it is a
+    follow-up that only applies after a yes (`follow_up`). An answer typed in Still unanswered lives in the plan's
+    answers until the next fill; the report keeps listing the question till then, so the page shows it as answered."""
+    saved = {k: v for k, v in (plan.get("answers") or {}).items() if str(v).strip()}
+    return [{**u, "saved": saved.get(u.get("label", ""), ""), "follow_up": follow_up(u.get("label", ""))}
+            for u in report.get("unanswered", [])]
+
+
+def still_open(report: dict, plan: dict) -> list[dict]:
+    """Required questions nothing answers yet: no saved answer, and not a yes-only follow-up."""
+    return [u for u in unanswered(report, plan) if u.get("required") and not u["saved"] and not u["follow_up"]]
 
 
 def _norm(s: str) -> str:
@@ -126,7 +147,7 @@ def check(job: dict, plan: dict, report: dict, profile: dict, root: Path, other_
                      and re.search(rf"\b{re.escape(_norm(c))}\b", flat)]
             add(g, "No other company's name", not wrong, ", ".join(wrong[:3]), hard=False)
 
-    req_open = [u["label"] for u in report.get("unanswered", []) if u.get("required")]
+    req_open = [u["label"] for u in still_open(report, plan)]
     add("Form", "Every required question answered", not req_open, "; ".join(req_open[:4]))
     # Answers saved before the %22 fix kept a quote as %22 in their label: still count them.
     approved = {k.replace("%22", '"'): v for k, v in (plan.get("approved") or {}).items()}
