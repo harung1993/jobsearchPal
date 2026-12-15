@@ -11,142 +11,32 @@
 .finish .finish-opt>summary{cursor:pointer}.finish .finish-opt[open]>summary{margin-bottom:12px}
 .finish .here-start{display:grid;gap:6px;justify-items:start;margin:4px 0 14px} .finish .sub3{margin:0 0 6px;font-weight:600}</style>
 <a class="crumb" href="/">← Today</a>
-<header class="top"><div><h1>{{ job.company|title if job.company.islower() else job.company }} · {{ job.title }}</h1>
- <div class="ink2">{{ job.location or "" }}{% if job.pay %} · {{ job.pay }}{% endif %} · <a href="{{ job.url }}" target="_blank">posting</a></div></div>
+{% set co = job.company|title if job.company.islower() else job.company %}
+<header class="jh"><span class="jh-av" aria-hidden="true">{{ (co or job.title or '?')[:1]|upper }}</span>
+ <div class="jh-t"><h1>{{ job.title }}</h1>
+  <div class="jh-meta"><b>{{ co }}</b>{% if job.location %}<span>{{ job.location }}</span>{% endif %}{% if job.pay %}<span>{{ job.pay }}</span>{% endif %}<a href="{{ job.url }}" target="_blank" rel="noopener">The posting ↗</a></div></div>
  {% if job.status == 'submitted' %}<span class="pill {{ job.status }}">{{ job.status|label|sentence }}</span>{% endif %}</header>
 {% if report.submitted %}<p class="notice" style="background:var(--good-soft)">Sent {{ job.submitted_at }}. That's one more door you knocked on. Confirmation: “{{ report.confirmation }}”</p>{% endif %}
-
 {% set kitmode = job.status in ('new', 'prepped') %}
 {% set shot_ok = job.screenshot and not report.checked_only %}{# a checked form: nothing typed yet, so no picture of it #}
 {# Finishing on your Mac (or in the server's browser) is offered on every filled form, not only after a captcha. #}
 {% set offer_finish = handoff or job.status == 'filled' %}
 {% set errors = report.errors|rejectattr('label', 'equalto', '(submit)')|list if job.status == 'submitted' else report.errors %}
+{% set pre_n = report.held|selectattr('prefilled')|list|length %}
+{% set need_n = report.held|rejectattr('value')|list|length %}
+{% set open_ready = finish_box and finish_box.ok and offer_finish %}
+{% set req_n = report.unanswered|selectattr('required')|list|length %}
+{% set warn_n = checks|rejectattr('ok')|list|length if checks and not kitmode else 0 %}
+{% set say %}<p class="bar-say">{% if command_ran %}<span class="chip ok" title="autoapply-finish filled this form in Chrome on your laptop">Filled with the command</span> {% endif %}
+{%- if job.status == 'new' %}<b>Not prepared yet.</b> Auto apply makes your documents and fills the form for you to check. Prep only makes the documents.
+{%- elif job.status == 'prepped' %}<b>Prepped: apply by hand.</b> Your kit has the files and answers.
+{%- elif blocked %}<b>Fix {{ blocked|length }} {{ 'thing' if blocked|length == 1 else 'things' }} first.</b> They're under Before you send.
+{%- elif need_n or req_n %}<b>Answer {{ need_n + req_n }} {{ 'question' if need_n + req_n == 1 else 'questions' }}</b>, then send it.
+{%- elif open_ready %}<b>Ready to send.</b> The form opens filled in, and you press Submit there.
+{%- else %}<b>Filled.</b> Look it over, then send it.{% endif %}</p>{% endset %}
 {% if lead and lead.note %}<p class="tried-note"><b>Last run {{ lead.tried_at[5:10]|replace('-', '/') }} {{ lead.tried_at[11:16] }}:</b> {{ lead.note }} <a href="/runs">Run log</a></p>{% endif %}
 {% if kitmode and running %}<p class="notice" role="status"><span class="grow">A run is going{% if running.label %}: {{ running.label }}{% endif %}. What it makes shows up on this page.</span><a class="btn sm" href="/runs">See what it's doing</a></p>
  <script>setTimeout(()=>location.reload(),20000)</script>{% endif %}
-<form method="post" action="/job/{{ job.id|urlencode }}">
-{% set pre_n = report.held|selectattr('prefilled')|list|length %}
-{% set need_n = report.held|rejectattr('value')|list|length %}
-<div class="bar" role="region" aria-label="Review and decide" data-guide="decide">
- {% if kitmode %}<div class="chips">{% if command_ran and job.status != 'submitted' %}<span class="chip ok" title="autoapply-finish filled this form in Chrome on your laptop">Filled with the command</span>{% endif %}<span class="chip {{ 'ok' if job.status == 'prepped' else '' }}">{{ 'Prepped: apply by hand' if job.status == 'prepped' else 'Not prepared yet' }}</span></div>
- <div class="act">
-  {% if not running %}{% if job.status == 'new' %}<button class="btn" form="prep-form" title="Resume, cover letter and answers. You apply by hand. Uses credits.">Prep only</button>{% endif %}
-  <button class="btn" form="auto-form" title="Tailor and fill the form for you to review. Uses credits.">Auto apply</button>{% endif %}
-  <button class="btn ghost" name="action" value="skip">Not applying</button>
-  {% if command_ran %}<button class="btn primary" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
-  <button class="btn {{ 'primary' if job.status == 'prepped' and not command_ran else 'ghost' }}" name="action" value="manual" title="You applied on the company's site: this logs it for your weekly count">I applied by hand</button>
- </div>
- {% else %}
- <div class="chips">
-  {% if command_ran and job.status != 'submitted' %}<span class="chip ok" title="autoapply-finish filled this form in Chrome on your laptop">Filled with the command</span>{% endif %}
-  {% if blocked %}<a href="#preflight" class="chip bad">Fix first <b>{{ blocked|length }}</b></a>{% elif checks %}<a href="#preflight" class="chip ok">Checks pass</a>{% endif %}
-  {% if report.held %}<a href="#check" class="chip warn">Check these <b>{{ report.held|length }}</b>{% if need_n %} · {{ need_n }} need you{% endif %}</a>{% endif %}
-  {% if report.unanswered %}<a href="#unanswered" class="chip">Unanswered <b>{{ report.unanswered|length }}</b>{% set req = report.unanswered|selectattr('required')|list|length %}{% if req %} · {{ req }} required{% endif %}</a>{% endif %}
-  {% if errors %}<a href="#problems" class="chip bad">Problems <b>{{ errors|length }}</b></a>{% endif %}
-  <a href="#answers" class="chip ok">{{ 'Answered' if report.checked_only else 'Filled' }} <b>{{ report.filled|length }}</b></a>
- </div>
- {% set open_ready = finish_box and finish_box.ok and offer_finish %}
- {% if job.status != 'submitted' and open_ready %}<div class="act">
-  {# Open it ready to send (2026-12-02): the form fills once, in the browser on your server, when you open it. You
-     answer any captcha or emailed code there and press the site's own Submit. #}
-  <button class="btn" name="action" value="save" title="Keep your edits. The form fills when you open it.">Save</button>
-  <details class="menu"><summary class="btn ghost" aria-label="More actions">More</summary><div class="menu-list">
-   <button class="btn ghost" name="action" value="manual">I applied by hand</button>
-   <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
-  <span class="sep" aria-hidden="true"></span>
-  {% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
-  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form {% if finish_box.local %}{% set bn = finish_box.browser or 'Chrome' %}in {{ 'an' if bn == 'Edge' else 'a' }} {{ bn }} window on this computer{% else %}in the browser on your server{% endif %} while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
- </div>
- {% elif job.status != 'submitted' %}<div class="act">
-  <button class="btn" name="action" value="refill" title="Save your edits and fill the form again">Save and refill</button>
-  <details class="menu"><summary class="btn ghost" aria-label="More actions">More</summary><div class="menu-list">
-   {% if not handoff or command_ran %}<button class="btn ghost" name="action" value="manual">I applied by hand</button>{% endif %}
-   <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
-  <span class="sep" aria-hidden="true"></span>
-  {% if report.submit_clicked and not report.submitted %}<label class="tick warn"><input type="checkbox" name="resubmit" value="yes"> Submit was pressed once with no confirmation: I checked my email, submit again</label>{% endif %}
-  <label class="tick"><input type="checkbox" name="approve" value="yes" id="approve"> I reviewed everything, including the consents</label>
-  {% if handoff %}<button class="btn" name="action" value="submit" data-needs-approve {% if blocked %}data-blocked{% endif %} disabled>Submit here</button>
-  {% if command_ran %}<button class="btn primary" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% else %}<button class="btn primary" name="action" value="manual">I applied by hand</button>{% endif %}
-  {% else %}{% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}<button class="btn primary" name="action" value="submit" data-needs-approve {% if blocked %}data-blocked title="Fix the checks above first"{% endif %} disabled>Submit</button>{% endif %}
- </div>{% endif %}
- {% endif %}
-</div>
-{% if sent_mark and sent_mark.kind in ('auto', 'command') %}{% set was = sent_mark.detail.get('status') %}
-<p class="notice sent-cmd" id="sent"><span class="grow"><b>Sent with the command.</b>
- {% if sent_mark.kind == 'auto' %}It saw the site's confirmation page{% if sent_mark.detail.get('confirmation') and not sent_mark.detail.confirmation.startswith('http') %} ("{{ sent_mark.detail.confirmation }}"){% endif %} at {{ sent_mark.at }}.{% else %}You marked it at {{ sent_mark.at }}.{% endif %}
- If it didn't go through, undo puts it back {{ 'as prepped' if was == 'prepped' else 'as filled' }}.</span>
- <button class="btn ghost sm" name="action" value="unsend">Not sent? Undo</button></p>
-{% elif job.status == 'submitted' %}
-<p class="notice sent-cmd" id="sent"><span class="grow"><b>Marked sent{% if job.submitted_at %} {{ job.submitted_at }}{% endif %}.</b>
- If it didn't go through, or you marked it by mistake, undo takes it off your sent list.</span>
- <button class="btn ghost sm" name="action" value="unsend">Not sent? Undo</button></p>{% endif %}
-{% if job.error %}<p class="notice">{{ job.error }}</p>{% endif %}
-
-{% if offer_finish %}<section class="card finish" style="margin-bottom:16px" id="finish">
- {% set here_ok = finish_box and finish_box.ok %}
- {% set own = finish_box and finish_box.local %}{# the desktop app: the form already opens on this computer, no Terminal #}
- {% if here_ok %}<details class="finish-opt"><summary><b>Other ways to send it</b> <span class="muted">· {{ 'by hand' if own else 'on your Mac, or by hand' }}</span></summary>
- {% elif handoff %}<h2>Finish this one yourself</h2>
- <p class="why">{{ handoff }}</p>
- {% else %}<details class="finish-opt"><summary><b>Finish it yourself instead</b> <span class="muted">· the form opens filled in, and you press Submit there</span></summary>
- {% endif %}
- {% if finish_box and not here_ok %}<p class="ink2">{% if finish_box.local %}{{ finish_box.error }}{% else %}The browser on your server isn't answering, so use your Mac for now.{% endif %}</p>{% endif %}
- {% if not own %}<ol class="steps">
-  <li>On your Mac, open Terminal and run:
-   <div class="cmd"><code>autoapply-finish {{ job.id }}</code>
-    <button type="button" class="btn {{ '' if here_ok else 'primary' }}" onclick="copyText(this,this.dataset.v)" data-v="autoapply-finish {{ job.id }}">Copy command</button></div>
-   <small>Chrome opens on the form with everything filled in and the files attached. Safari can't be filled this way.</small></li>
-  <li>Answer anything still open there (a captcha, a code or a consent) and press <b>Submit</b>.</li>
-  <li>Come back, reload this page and press <b>I sent it with the command</b> in the bar above.</li>
- </ol>{% endif %}
- {% if own %}<div class="finish-hand">{% else %}<details><summary>No Mac handy? Fill it in by hand</summary>{% endif %}
- <p class="ink2">Open the <a href="{{ job.apply_url or job.url }}" target="_blank">application form</a>, attach the files, and copy each answer.</p>
- {% if files %}<p>{% for slot, name in files %}<a class="btn" href="/file/{{ slot }}/{{ job.id|urlencode }}" download="{{ name }}">{{ name }}</a> {% endfor %}</p>{% endif %}
- <table>{% for f in report.filled if f.source != 'file' %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><button type="button" class="btn" onclick="copyText(this,this.dataset.v)" data-v="{{ f.value }}">Copy</button></td></tr>{% endfor %}</table>
-{% if own %}</div>{% else %}</details>{% endif %}
-{% if here_ok or not handoff %}</details>{% endif %}
-</section>{% endif %}
-
-{% if job.description %}<section class="card jd-card"><details><summary><b>The job description</b> <span class="jd-peek">{{ job.description|striptags|truncate(140, true, '…') }}</span>
- <span class="muted jd-n">{{ job.description.split()|length }} words</span></summary><div class="jd">{{ job.description }}</div></details></section>{% endif %}
-{% if job.company %}<section class="card mt" id="people" aria-labelledby="people-h" data-guide="people">
- {# 2026-12-15: the people for this role come first (known, then found by the search, with their notes); the ways to
-    look on your own and Add someone fold away once there is someone, and open when there is no one yet. #}
- {% if known %}<h2 id="people-h">You know {{ known|length }} {{ 'person' if known|length == 1 else 'people' }} at {{ job.company }}</h2>
- <p class="ink2" style="margin:0 0 10px">Someone inside can tell you about the team, or pass your name on. A short, specific note works best.</p>
- <ul class="feed" style="margin:0">{% for p in known %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
-  <div class="muted" style="font-size:14px">{{ 'LinkedIn connection' if p.kind == 'connection' else 'you found them' }}{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>
- <p class="muted" style="margin:10px 0 0;font-size:14px">Wrote to one of them? <a href="/dua?tab=people&company={{ job.company|urlencode }}#people">Log it</a> so it counts.</p>
- {% elif searched %}<h2 id="people-h">People to reach at {{ job.company }}</h2>
- {% else %}<h2 id="people-h">Find someone there</h2>
- <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out.</p>
- {% endif %}
- {% if searched %}{% if known %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>{% endif %}
- <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
- <ul class="cn-list" id="connect" style="margin:0 0 10px">{% for p in searched %}{{ cn.person(p, job.id) }}{% endfor %}</ul>{% endif %}
- {% if job.status not in ('submitted', 'skipped') or not (known or searched) %}<div class="ppl-find">
-  {% if people_busy %}<p class="busy" role="status"><span class="dot" aria-hidden="true"></span> Looking for people at {{ job.company }}. It takes a few minutes; reload the page to see who it found.</p>
-  {% else %}<button class="btn {{ '' if (known or searched) else 'primary' }}" form="people-search-form">{{ 'Find more people' if searched else ('Look again' if searched_on else 'Find people for me') }}</button>
-  <span class="muted" style="font-size:14px">{% if searched_on and not searched %}Searched {{ searched_on }} and found no one with a public page. {% endif %}A recruiter, the hiring manager and a teammate, each with a note to send. Uses AI credit; sends nothing.</span>{% endif %}
- </div>{% endif %}
- <details class="ppl-more" {% if not known and not searched %}open{% endif %}><summary><b>Look on your own</b> <span class="muted">· web and LinkedIn searches, or add someone you found</span></summary>
-  <p style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
-  <details><summary><b>Add someone you found</b></summary>
-  {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
-     required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}
-  <div style="display:grid;gap:8px;max-width:520px;margin-top:10px">
-   <label class="fld"><span>Name</span><input form="people-form" type="text" name="name" required maxlength="120" autocomplete="off"></label>
-   <label class="fld"><span>Title <span class="muted">(optional)</span></span><input form="people-form" type="text" name="title" maxlength="160" autocomplete="off"></label>
-   <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input form="people-form" name="link" type="url" maxlength="300" placeholder="https://"></label>
-   <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input form="people-form" name="email" type="email" maxlength="200"></label>
-   <div><button class="btn" form="people-form">Add</button></div></div></details>
-  <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
- </details>
- <style>.ppl-find{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 12px}.ppl-more{margin-top:4px}
-  .ppl-find .busy{margin:0;display:flex;gap:8px;align-items:center}
-  .ppl-find .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
-  @media (prefers-reduced-motion:reduce){.ppl-find .dot{animation:none}}</style>
-</section>{% endif %}
 {% set left %}
 
  {% if job.status == 'prepped' %}<section class="card kit" id="kit" data-guide="kit"><h2>Your kit</h2>
@@ -194,18 +84,34 @@
   <table style="margin-top:8px">{% for f in report.filled %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><span class="pill">{{ f.source|sentence }}</span></td></tr>{% endfor %}</table>
   <details style="margin-top:12px"><summary>Edit all answers (JSON)</summary><textarea name="plan" rows="14" style="margin-top:8px">{{ plan_text }}</textarea></details>
  </details></section>{% endif %}
-{% endset %}{# a role not prepared yet has nothing on the left: then the documents card takes the width (2026-12-10) #}
-<div class="grid {{ 'g2' if left|trim }} mt">
-{% if left|trim %}<div>{{ left }}</div>{% endif %}
-<div>
- <section class="card side-tabs">
-  {% if not files and not notes and not shot_ok %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>{% endif %}
-  {% if files or notes or shot_ok %}<div class="ptabs" role="tablist">
-   {% for slot, name in files %}<button type="button" role="tab" data-p="doc-{{ loop.index }}" {% if loop.first %}aria-selected="true"{% endif %}>{{ 'Cover letter' if 'cover' in slot else ('Resume' if slot == 'resume' else slot|replace('_', ' ')|capitalize) }}</button>{% endfor %}
-   {% if notes %}<button type="button" role="tab" data-p="notes" {% if not files %}aria-selected="true"{% endif %}>Notes</button>{% endif %}
-   {% if shot_ok %}<button type="button" role="tab" data-p="shot" {% if not files and not notes %}aria-selected="true"{% endif %}>Form now</button>{% endif %}
-  </div>{% endif %}
-  {% for slot, name in files %}<div class="pane" id="doc-{{ loop.index }}" {% if not loop.first %}hidden{% endif %}>
+{% endset %}
+<div class="ws">
+<form id="job-form" class="ws-main" method="post" action="/job/{{ job.id|urlencode }}">
+{% if sent_mark and sent_mark.kind in ('auto', 'command') %}{% set was = sent_mark.detail.get('status') %}
+<p class="notice sent-cmd" id="sent"><span class="grow"><b>Sent with the command.</b>
+ {% if sent_mark.kind == 'auto' %}It saw the site's confirmation page{% if sent_mark.detail.get('confirmation') and not sent_mark.detail.confirmation.startswith('http') %} ("{{ sent_mark.detail.confirmation }}"){% endif %} at {{ sent_mark.at }}.{% else %}You marked it at {{ sent_mark.at }}.{% endif %}
+ If it didn't go through, undo puts it back {{ 'as prepped' if was == 'prepped' else 'as filled' }}.</span>
+ <button class="btn ghost sm" name="action" value="unsend">Not sent? Undo</button></p>
+{% elif job.status == 'submitted' %}
+<p class="notice sent-cmd" id="sent"><span class="grow"><b>Marked sent{% if job.submitted_at %} {{ job.submitted_at }}{% endif %}.</b>
+ If it didn't go through, or you marked it by mistake, undo takes it off your sent list.</span>
+ <button class="btn ghost sm" name="action" value="unsend">Not sent? Undo</button></p>{% endif %}
+{% if job.error %}<p class="notice">{{ job.error }}</p>{% endif %}
+{% set has_form = left|trim|length > 0 %}
+{% set urgent_n = (blocked|length if blocked and not kitmode else 0) + need_n + req_n + (errors|length if not kitmode else 0) %}
+{% if has_form and (urgent_n or job.status == 'prepped') %}{% set first = 'form' %}
+{% elif files %}{% set first = 'doc-1' %}{% elif notes %}{% set first = 'notes' %}{% elif shot_ok %}{% set first = 'shot' %}
+{% elif job.description %}{% set first = 'jd' %}{% elif has_form %}{% set first = 'form' %}{% else %}{% set first = '' %}{% endif %}
+<section class="card ws-docs" aria-label="Your documents and the form">
+ {% if not first %}<div class="empty-state"><b>No documents yet</b><span>The resume, cover letter and a screenshot of the filled form show up here after the next fill.</span></div>
+ {% else %}<div class="ptabs" role="tablist">
+  {% for slot, name in files %}<button type="button" role="tab" data-p="doc-{{ loop.index }}" aria-selected="{{ 'true' if first == 'doc-' ~ loop.index else 'false' }}">{{ 'Cover letter' if 'cover' in slot else ('Resume' if slot == 'resume' else slot|replace('_', ' ')|capitalize) }}</button>{% endfor %}
+  {% if has_form %}<button type="button" role="tab" data-p="form" aria-selected="{{ 'true' if first == 'form' else 'false' }}">{{ 'Your kit' if job.status == 'prepped' else 'The form' }}{% if urgent_n %} <span class="tab-n">{{ urgent_n }}</span>{% endif %}</button>{% endif %}
+  {% if job.description %}<button type="button" role="tab" data-p="jd" aria-selected="{{ 'true' if first == 'jd' else 'false' }}">The job</button>{% endif %}
+  {% if notes %}<button type="button" role="tab" data-p="notes" aria-selected="{{ 'true' if first == 'notes' else 'false' }}">Notes</button>{% endif %}
+  {% if shot_ok %}<button type="button" role="tab" data-p="shot" aria-selected="{{ 'true' if first == 'shot' else 'false' }}">Form now</button>{% endif %}
+ </div>{% endif %}
+  {% for slot, name in files %}<div class="pane" id="doc-{{ loop.index }}" {% if first != 'doc-' ~ loop.index %}hidden{% endif %}>
    <p style="margin:0 0 8px"><a href="/file/{{ slot }}/{{ job.id|urlencode }}" target="_blank">{{ name }}</a></p>
    {% if 'cover' in slot and letter.can %}<div class="rewrite" id="letter">
     {% if letter.busy %}<p class="busy" role="status"><span class="dot" aria-hidden="true"></span> Rewriting this letter{% if letter.last and letter.last.note %} with your note{% endif %}. It takes a few minutes; reload the page to see the new one.</p>
@@ -219,14 +125,140 @@
       <a href="/letters">{{ 'How your letters sound' if letter.voice_set else 'Set how all your letters sound' }}</a></p>
     </details>{% endif %}</div>{% endif %}
    {% if name.lower().endswith('.pdf') %}<iframe class="doc" src="/file/{{ slot }}/{{ job.id|urlencode }}" title="{{ name }}" loading="lazy"></iframe>{% endif %}</div>{% endfor %}
-  {% if notes %}<div class="pane" id="notes" {% if files %}hidden{% endif %}>
+ {% if has_form %}<div class="pane form-pane" id="form" {% if first != 'form' %}hidden{% endif %}>{{ left }}</div>{% endif %}
+ {% if job.description %}<div class="pane" id="jd" {% if first != 'jd' %}hidden{% endif %}><p class="muted" style="margin:0 0 8px;font-size:14px">{{ job.description.split()|length }} words · <a href="{{ job.url }}" target="_blank" rel="noopener">see it on their site</a></p><div class="jd">{{ job.description }}</div></div>{% endif %}
+  {% if notes %}<div class="pane" id="notes" {% if first != 'notes' %}hidden{% endif %}>
    <p class="doc-acts"><a class="btn sm" href="/notes/{{ job.id|urlencode }}" target="_blank" rel="noopener">Open as a page</a></p>
    <article class="notes-doc">{{ notes_html|safe }}</article></div>{% endif %}
-  {% if shot_ok %}<div class="pane" id="shot" {% if files or notes %}hidden{% endif %}><a href="/shot/{{ job.id|urlencode }}" target="_blank"><img class="shot" src="/shot/{{ job.id|urlencode }}" alt="Screenshot of the filled form"></a></div>{% endif %}
- </section>
-</div>
-</div>
+  {% if shot_ok %}<div class="pane" id="shot" {% if first != 'shot' %}hidden{% endif %}><a href="/shot/{{ job.id|urlencode }}" target="_blank"><img class="shot" src="/shot/{{ job.id|urlencode }}" alt="Screenshot of the filled form"></a></div>{% endif %}
+</section>
+{% if offer_finish %}<section class="card finish mt" id="finish">
+ {% set here_ok = finish_box and finish_box.ok %}
+ {% set own = finish_box and finish_box.local %}{# the desktop app: the form already opens on this computer, no Terminal #}
+ {% if here_ok %}<details class="finish-opt"><summary><b>Other ways to send it</b> <span class="muted">· {{ 'by hand' if own else 'on your Mac, or by hand' }}</span></summary>
+ {% elif handoff %}<h2>Finish this one yourself</h2>
+ <p class="why">{{ handoff }}</p>
+ {% else %}<details class="finish-opt"><summary><b>Finish it yourself instead</b> <span class="muted">· the form opens filled in, and you press Submit there</span></summary>
+ {% endif %}
+ {% if finish_box and not here_ok %}<p class="ink2">{% if finish_box.local %}{{ finish_box.error }}{% else %}The browser on your server isn't answering, so use your Mac for now.{% endif %}</p>{% endif %}
+ {% if not own %}<ol class="steps">
+  <li>On your Mac, open Terminal and run:
+   <div class="cmd"><code>autoapply-finish {{ job.id }}</code>
+    <button type="button" class="btn {{ '' if here_ok else 'primary' }}" onclick="copyText(this,this.dataset.v)" data-v="autoapply-finish {{ job.id }}">Copy command</button></div>
+   <small>Chrome opens on the form with everything filled in and the files attached. Safari can't be filled this way.</small></li>
+  <li>Answer anything still open there (a captcha, a code or a consent) and press <b>Submit</b>.</li>
+  <li>Come back, reload this page and press <b>I sent it with the command</b> in the bar above.</li>
+ </ol>{% endif %}
+ {% if own %}<div class="finish-hand">{% else %}<details><summary>No Mac handy? Fill it in by hand</summary>{% endif %}
+ <p class="ink2">Open the <a href="{{ job.apply_url or job.url }}" target="_blank">application form</a>, attach the files, and copy each answer.</p>
+ {% if files %}<p>{% for slot, name in files %}<a class="btn" href="/file/{{ slot }}/{{ job.id|urlencode }}" download="{{ name }}">{{ name }}</a> {% endfor %}</p>{% endif %}
+ <table>{% for f in report.filled if f.source != 'file' %}<tr><td class="ink2" style="width:40%">{{ f.label }}</td><td>{{ f.value }}</td><td><button type="button" class="btn" onclick="copyText(this,this.dataset.v)" data-v="{{ f.value }}">Copy</button></td></tr>{% endfor %}</table>
+{% if own %}</div>{% else %}</details>{% endif %}
+{% if here_ok or not handoff %}</details>{% endif %}
+</section>{% endif %}
+{% if job.status != 'submitted' %}<div class="bar" role="region" aria-label="Review and decide" data-guide="decide">
+ {% if kitmode %}{{ say }}
+ <div class="act">
+  {% if not running %}{% if job.status == 'new' %}<button class="btn" form="prep-form" title="Resume, cover letter and answers. You apply by hand. Uses credits.">Prep only</button>{% endif %}
+  <button class="btn {{ 'primary' if job.status == 'new' else '' }}" form="auto-form" title="Tailor and fill the form for you to review. Uses credits.">Auto apply</button>{% endif %}
+  <button class="btn ghost" name="action" value="skip">Not applying</button>
+  {% if command_ran %}<button class="btn primary" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
+  <button class="btn {{ 'primary' if job.status == 'prepped' and not command_ran else 'ghost' }}" name="action" value="manual" title="You applied on the company's site: this logs it for your weekly count">I applied by hand</button>
+ </div>
+ {% else %}
+ {{ say }}
+  {% if job.status != 'submitted' and open_ready %}<div class="act">
+  {# Open it ready to send (2026-12-02): the form fills once, in the browser on your server, when you open it. You
+     answer any captcha or emailed code there and press the site's own Submit. #}
+  <button class="btn" name="action" value="save" title="Keep your edits. The form fills when you open it.">Save</button>
+  <details class="menu"><summary class="btn ghost" aria-label="More actions">More</summary><div class="menu-list">
+   <button class="btn ghost" name="action" value="manual">I applied by hand</button>
+   <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
+  <span class="sep" aria-hidden="true"></span>
+  {% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}
+  <button class="btn primary" name="action" value="open" data-finish-here {% if blocked %}disabled title="Fix what's under Fix first, then open it"{% else %}title="Saves your edits, then fills the form {% if finish_box.local %}{% set bn = finish_box.browser or 'Chrome' %}in {{ 'an' if bn == 'Edge' else 'a' }} {{ bn }} window on this computer{% else %}in the browser on your server{% endif %} while you watch. You check it, answer any captcha or code, and press Submit there."{% endif %}>Open it ready to send</button>
+ </div>
+ {% elif job.status != 'submitted' %}<div class="act">
+  <button class="btn" name="action" value="refill" title="Save your edits and fill the form again">Save and refill</button>
+  <details class="menu"><summary class="btn ghost" aria-label="More actions">More</summary><div class="menu-list">
+   {% if not handoff or command_ran %}<button class="btn ghost" name="action" value="manual">I applied by hand</button>{% endif %}
+   <button class="btn ghost" name="action" value="skip">Not applying</button></div></details>
+  <span class="sep" aria-hidden="true"></span>
+  {% if report.submit_clicked and not report.submitted %}<label class="tick warn"><input type="checkbox" name="resubmit" value="yes"> Submit was pressed once with no confirmation: I checked my email, submit again</label>{% endif %}
+  <label class="tick"><input type="checkbox" name="approve" value="yes" id="approve"> I reviewed everything, including the consents</label>
+  {% if handoff %}<button class="btn" name="action" value="submit" data-needs-approve {% if blocked %}data-blocked{% endif %} disabled>Submit here</button>
+  {% if command_ran %}<button class="btn primary" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% else %}<button class="btn primary" name="action" value="manual">I applied by hand</button>{% endif %}
+  {% else %}{% if command_ran %}<button class="btn" name="action" value="command" title="You sent it from the Chrome window autoapply-finish opened: this logs it for your weekly count">I sent it with the command</button>{% endif %}<button class="btn primary" name="action" value="submit" data-needs-approve {% if blocked %}data-blocked title="Fix the checks above first"{% endif %} disabled>Submit</button>{% endif %}
+ </div>{% endif %}
+ {% endif %}
+</div>{% endif %}
 </form>
+<aside class="ws-side" aria-label="About this application">
+ {% if job.status != 'submitted' %}<section class="card todo-card"><h2>{{ 'Before you send' if not kitmode else ('Your kit' if job.status == 'prepped' else 'Getting it ready') }}</h2>
+  <ul class="todo">
+   {% if files %}<li class="ok"><i aria-hidden="true"></i><span>{% set ns = namespace(cover=false) %}{% for slot, name in files %}{% if 'cover' in slot %}{% set ns.cover = true %}{% endif %}{% endfor %}{{ 'Resume and cover letter made for this job' if ns.cover else 'Your files for this job' }}</span></li>
+   {% else %}<li><i aria-hidden="true"></i><span>No documents yet. <b>Auto apply</b> or <b>Prep only</b> makes them.</span></li>{% endif %}
+   {% if not kitmode %}
+    {% if blocked %}<li class="bad"><i aria-hidden="true"></i><a href="#preflight">Fix first: {{ blocked|length }} {{ 'check' if blocked|length == 1 else 'checks' }}</a></li>
+    {% elif checks %}<li class="{{ 'warn' if warn_n else 'ok' }}"><i aria-hidden="true"></i><a href="#preflight">{{ 'Checks pass' if not warn_n else 'Checks pass, with ' ~ warn_n ~ (' warning' if warn_n == 1 else ' warnings') }}</a></li>{% endif %}
+    {% if need_n %}<li class="warn"><i aria-hidden="true"></i><a href="#check">{{ need_n }} consent {{ 'question needs' if need_n == 1 else 'questions need' }} you</a></li>{% endif %}
+    {% if pre_n %}<li class="ok"><i aria-hidden="true"></i><a href="#check">{{ pre_n }} pre-filled from your standing answers</a></li>{% endif %}
+    {% if req_n %}<li class="warn"><i aria-hidden="true"></i><a href="#unanswered">{{ req_n }} required {{ 'question' if req_n == 1 else 'questions' }} unanswered</a></li>
+    {% elif report.unanswered %}<li><i aria-hidden="true"></i><a href="#unanswered">{{ report.unanswered|length }} optional {{ 'question' if report.unanswered|length == 1 else 'questions' }} left blank</a></li>{% endif %}
+    {% if errors %}<li class="bad"><i aria-hidden="true"></i><a href="#problems">{{ errors|length }} {{ 'problem' if errors|length == 1 else 'problems' }} while filling</a></li>{% endif %}
+    {% if report.filled %}<li class="ok"><i aria-hidden="true"></i><a href="#answers">{{ 'Answered' if report.checked_only else 'Filled' }} <b>{{ report.filled|length }}</b> {{ 'question' if report.filled|length == 1 else 'questions' }}</a></li>{% endif %}
+   {% elif job.status == 'prepped' %}
+    {% if answers %}<li class="ok"><i aria-hidden="true"></i><a href="#kit">{{ answers|length }} {{ 'answer' if answers|length == 1 else 'answers' }} to copy</a></li>{% endif %}
+    <li><i aria-hidden="true"></i><span>Apply on their site, then press <b>I applied by hand</b>.</span></li>
+   {% endif %}
+  </ul></section>{% endif %}
+ <section class="card glance"><h2>At a glance</h2><dl>
+  {% if job.pay %}<dt>Pay</dt><dd>{{ job.pay }}</dd>{% endif %}
+  {% if job.location %}<dt>Where</dt><dd>{{ job.location }}</dd>{% endif %}
+  {% if job.ats and job.ats != 'manual' %}<dt>Apply on</dt><dd>{{ job.ats|capitalize }}</dd>{% endif %}
+  {% if job.found_at %}<dt>Found</dt><dd>{{ job.found_at[:10] }}</dd>{% endif %}
+  {% if job.submitted_at %}<dt>Sent</dt><dd>{{ job.submitted_at[:16] }}</dd>{% endif %}
+ </dl></section>
+{% if job.company %}<section class="card" id="people" aria-labelledby="people-h" data-guide="people">
+ {# 2026-12-15: the people for this role come first (known, then found by the search, with their notes); the ways to
+    look on your own and Add someone fold away once there is someone, and open when there is no one yet. #}
+ {% if known %}<h2 id="people-h">You know {{ known|length }} {{ 'person' if known|length == 1 else 'people' }} at {{ job.company }}</h2>
+ <p class="ink2" style="margin:0 0 10px">Someone inside can tell you about the team, or pass your name on. A short, specific note works best.</p>
+ <ul class="feed" style="margin:0">{% for p in known %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
+  <div class="muted" style="font-size:14px">{{ 'LinkedIn connection' if p.kind == 'connection' else 'you found them' }}{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>
+ <p class="muted" style="margin:10px 0 0;font-size:14px">Wrote to one of them? <a href="/dua?tab=people&company={{ job.company|urlencode }}#people">Log it</a> so it counts.</p>
+ {% elif searched %}<h2 id="people-h">People to reach at {{ job.company }}</h2>
+ {% else %}<h2 id="people-h">Find someone there</h2>
+ <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out.</p>
+ {% endif %}
+ {% if searched %}{% if known %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>{% endif %}
+ <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
+ <ul class="cn-list" id="connect" style="margin:0 0 10px">{% for p in searched %}{{ cn.person(p, job.id) }}{% endfor %}</ul>{% endif %}
+ {% if job.status not in ('submitted', 'skipped') or not (known or searched) %}<div class="ppl-find">
+  {% if people_busy %}<p class="busy" role="status"><span class="dot" aria-hidden="true"></span> Looking for people at {{ job.company }}. It takes a few minutes; reload the page to see who it found.</p>
+  {% else %}<button class="btn {{ '' if (known or searched) else 'primary' }}" form="people-search-form">{{ 'Find more people' if searched else ('Look again' if searched_on else 'Find people for me') }}</button>
+  <span class="muted" style="font-size:14px">{% if searched_on and not searched %}Searched {{ searched_on }} and found no one with a public page. {% endif %}A recruiter, the hiring manager and a teammate, each with a note to send. Uses AI credit; sends nothing.</span>{% endif %}
+ </div>{% endif %}
+ <details class="ppl-more" {% if not known and not searched %}open{% endif %}><summary><b>Look on your own</b> <span class="muted">· web and LinkedIn searches, or add someone you found</span></summary>
+  <p style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
+  <details><summary><b>Add someone you found</b></summary>
+  {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
+     required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}
+  <div style="display:grid;gap:8px;max-width:520px;margin-top:10px">
+   <label class="fld"><span>Name</span><input form="people-form" type="text" name="name" required maxlength="120" autocomplete="off"></label>
+   <label class="fld"><span>Title <span class="muted">(optional)</span></span><input form="people-form" type="text" name="title" maxlength="160" autocomplete="off"></label>
+   <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input form="people-form" name="link" type="url" maxlength="300" placeholder="https://"></label>
+   <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input form="people-form" name="email" type="email" maxlength="200"></label>
+   <div><button class="btn" form="people-form">Add</button></div></div></details>
+  <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
+ </details>
+ <style>.ppl-find{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 12px}.ppl-more{margin-top:4px}
+  .ppl-find .busy{margin:0;display:flex;gap:8px;align-items:center}
+  .ppl-find .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){.ppl-find .dot{animation:none}}</style>
+</section>{% endif %}
+</aside>
+</div>
 {% if job.company %}<form id="people-form" method="post" action="/people/found" hidden><input type="hidden" name="job_id" value="{{ job.id }}"></form>{% endif %}
 {% if job.company and not people_busy %}<form id="people-search-form" method="post" action="/people-search/{{ job.id|urlencode }}" hidden data-confirm-title="Find people at {{ job.company }}" data-confirm-ok="Find people"
  data-confirm="Looks on public pages for a recruiter, the hiring manager and someone on the team, and writes a short connection note to each. You send them yourself.
@@ -254,29 +286,53 @@ It uses credits, roughly 1M tokens of your Claude plan (or OpenRouter credit). N
 .rewrite .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.rewrite .dot{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.bar{position:sticky;top:0;z-index:4;display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;
- background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 10px 16px;margin:8px 0 16px;box-shadow:var(--shadow)}
+.bar{position:sticky;bottom:12px;z-index:4;display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(8px);border:1px solid var(--line-2);border-radius:var(--radius);padding:10px 12px 10px 16px;margin:16px 0 0;box-shadow:var(--shadow-lg)}
+.bar-say{margin:0;flex:1 1 240px;font-size:var(--t-14);color:var(--ink-2)}.bar-say b{color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:14px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
 .chip:hover{text-decoration:none;filter:brightness(.97)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.ok{background:var(--good-soft);color:var(--good)}
 .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .act .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
 .menu{position:relative} .menu summary{list-style:none} .menu summary::-webkit-details-marker{display:none} .menu summary::after{content:"▾";font-size: 12px;margin-left:2px}
-.menu-list{position:absolute;right:0;top:40px;z-index:6;display:grid;min-width:180px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg)}
+.menu-list{position:absolute;right:0;bottom:48px;z-index:6;display:grid;min-width:180px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lg)}
 .menu-list .btn{justify-content:flex-start;width:100%}
 .tick{font-size: 14px;display:inline-flex;gap:6px;align-items:center} .tick.warn{color:var(--warn)}
 .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-6px 0 12px}
 .ptabs button{font:inherit;font-size: 14px;font-weight:600;border:0;background:none;color:var(--ink-2);padding:8px 10px;border-bottom:2px solid transparent;cursor:pointer}
 .ptabs button[aria-selected="true"]{color:var(--accent-ink);border-bottom-color:var(--accent)}
-.side-tabs{position:sticky;top:16px} .side-tabs .doc{height:calc(100vh - 120px);min-height:520px}
+.ws-docs .doc{height:calc(100vh - 230px);min-height:560px}.ws-docs .form-pane>.card{box-shadow:none;border-color:var(--line-2)}.ws-docs .form-pane>.card+.card{margin-top:12px}
+.ws-docs .ptabs{overflow-x:auto;margin:-6px 0 14px}.ws-docs .ptabs button{flex:none;font-size:var(--t-16);padding:10px 12px;min-height:44px}
+.tab-n{display:inline-block;font-size:var(--t-12);font-weight:700;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:0 7px;margin-left:2px}
+.ws{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+.ws-side{display:grid;gap:16px}
+.ws-side .card{padding:18px}.ws-side h2{font-size:var(--t-16)}
+.jh{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:0 0 20px}
+.jh-av{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-weight:700;font-size:var(--t-22);color:var(--on-accent);background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,var(--sun)))}
+.jh-t{flex:1 1 300px;min-width:0}.jh h1{font-size:var(--t-28);line-height:1.15;margin:0;letter-spacing:-.025em}
+.jh-meta{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--ink-2);margin-top:4px}.jh-meta b{color:var(--ink)}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.todo li{display:flex;gap:10px;align-items:flex-start;font-size:var(--t-14);line-height:1.4}
+.todo li i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line-2);margin-top:1px}
+.todo li.ok i{background:var(--good-dot);border-color:var(--good-dot)}.todo li.warn i{background:var(--warn-soft);border-color:var(--warn-dot)}.todo li.bad i{background:var(--bad-soft);border-color:var(--bad-dot)}
+.todo li.bad a{color:var(--bad);font-weight:600}
+.glance dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:var(--t-14)}.glance dt{color:var(--ink-3)}.glance dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media (max-width:1100px){.ws{grid-template-columns:minmax(0,1fr)}}
 #preflight,#check,#unanswered,#problems,#answers{scroll-margin-top:90px} #finish{scroll-margin-top:124px}
-@media (max-width:860px){.side-tabs{position:static}.bar{position:static}}
+@media (max-width:900px){.ws-docs{padding:14px}.ws-docs .form-pane>.card{padding:14px}.bar{position:static;box-shadow:var(--shadow)}.jh{gap:12px}.jh-av{width:44px;height:44px;border-radius:12px;font-size:var(--t-18)}.jh-t{flex-basis:220px}.jh h1{font-size:var(--t-22)}}
 </style>
 <script>
 (()=>{const a=document.getElementById("approve");if(!a)return;const go=()=>document.querySelectorAll("[data-needs-approve]").forEach(b=>b.disabled=!a.checked||b.hasAttribute("data-blocked"));a.addEventListener("change",go);go()})();
 document.addEventListener("click",e=>document.querySelectorAll("details.menu[open]").forEach(d=>{if(!d.contains(e.target))d.open=false}));
-document.querySelectorAll(".ptabs button").forEach(b=>b.onclick=()=>{const box=b.closest(".card");
+const showPane=b=>{const box=b.closest(".card");
  box.querySelectorAll(".ptabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
- box.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!==b.dataset.p)});
+ box.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!==b.dataset.p)};
+document.querySelectorAll(".ptabs button").forEach(b=>b.onclick=()=>showPane(b));
+// A link to something inside a closed tab (#check, #preflight, #answers, #letter...) opens that tab first (2026-12-15).
+const reveal=id=>{const t=id&&document.getElementById(id);const p=t&&t.closest(".pane");
+ if(p&&p.hidden){const b=document.querySelector('.ptabs button[data-p="'+p.id+'"]');if(b)showPane(b)}
+ if(t)requestAnimationFrame(()=>t.scrollIntoView({block:"start"}))};
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a&&a.getAttribute("href").length>1)reveal(a.getAttribute("href").slice(1))});
+if(location.hash)reveal(decodeURIComponent(location.hash.slice(1)));
 // autoapply-finish marks the job sent from the laptop: check every few seconds and show it without a manual reload.
 // If you've typed in a field, it asks before reloading so your edits aren't lost.
 (()=>{const id={{ job.id|tojson }},was={{ job.status|tojson }};let typed=false,told=false;

@@ -106,8 +106,12 @@ def _new_job(demo):
 def test_a_new_role_has_no_empty_column(demo, browser):
     from urllib.parse import quote
     page = _open(demo, browser, "/job/" + quote(_new_job(demo), safe=""))
-    lefts = page.evaluate("() => [...document.querySelectorAll('main section.card')].filter(s => s.offsetParent).map(s => Math.round(s.getBoundingClientRect().left))")
-    assert lefts and _spread(lefts) <= 1, lefts  # every card starts at the page's left edge; nothing floats alone on the right
+    # The document workspace (2026-12-15): documents on the left, the side panel on the right. A new role has no
+    # documents yet, so the job description fills the left column instead of leaving it empty.
+    lefts = page.evaluate("() => [...document.querySelectorAll('.ws-main section.card')].filter(s => s.offsetParent).map(s => Math.round(s.getBoundingClientRect().left))")
+    assert lefts and _spread(lefts) <= 1, lefts
+    docs = page.evaluate("() => { const d = document.querySelector('.ws-docs'); return [d.getBoundingClientRect().height, !document.getElementById('jd').hidden] }")
+    assert docs[0] > 100 and docs[1], docs
 
 
 def test_person_links_line_up_with_the_text_above(demo, browser):
