@@ -61,6 +61,9 @@ def _is_linkedin(url: str) -> bool:
     return host == "linkedin.com" or host.endswith(".linkedin.com")
 
 
+HIRING = re.compile(r"(?i)^(.{2,80}?) is hiring\b")
+
+
 def parse(text: str, now: datetime | None = None) -> list[dict]:
     """Jobs from an alert's plain text: the short lines just above each "View job: <url>". Each also gets posted_at
     ("2 days ago", "Just posted", counted back from `now`, the email's time) and applicants ("Be an early applicant",
@@ -79,6 +82,13 @@ def parse(text: str, now: datetime | None = None) -> list[dict]:
             block.insert(0, prev)
         salary = next((re.sub(r"(?i)^salary:\s*", "", b) for b in block if re.match(r"(?i)^salary:|^\$\d", b)), "")
         keep = [b for b in block if b and len(b) <= 110 and not NOISE.search(b) and not re.match(r"(?i)^salary:|^\$\d", b)]
+        # "BioSpace is hiring for ..." above a role (2026-12-15) took the title's place and pushed the title into
+        # company: a header line like that is dropped, and its company fills in when the block has no other.
+        hiring = [HIRING.match(b) for b in keep]
+        said = next((h.group(1).strip() for h in hiring if h), "")
+        keep = [b for b, h in zip(keep, hiring) if not h]
+        if len(keep) == 1 and said:
+            keep.append(said)
         if len(keep) < 2:
             continue
         title, company = keep[0], keep[1]

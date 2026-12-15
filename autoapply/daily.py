@@ -6,7 +6,7 @@ both against the same fake `autoapply`, `claude` and `codex` and compares every 
 Each `autoapply` step still runs as its own process (this same program: `python -m autoapply.cli`, or the app's own
 executable), so a crash in one step never takes the run down, exactly as before. Agents get argument lists, never a
 shell. Environment it reads, as daily.sh did: AUTOAPPLY_TRIGGER (cron or manual), AUTOAPPLY_JOB, AUTOAPPLY_LEAD,
-AUTOAPPLY_LETTER, AUTOAPPLY_PREP_ONLY, AUTOAPPLY_PICKS, NTFY_TOPIC, REVIEW_URL.
+AUTOAPPLY_LETTER, AUTOAPPLY_PEOPLE, AUTOAPPLY_PREP_ONLY, AUTOAPPLY_PICKS, NTFY_TOPIC, REVIEW_URL.
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import runlock
 
-TURNS = {"rank": 40, "alerts": 30, "apply": 60, "prep": 40}
+TURNS = {"rank": 40, "alerts": 30, "apply": 60, "prep": 40, "people": 60}  # people: 5 companies x searches + saves
 OPENROUTER_CODEX = ["-c", "model_provider=openrouter",
                     "-c", 'model_providers.openrouter={name="OpenRouter",base_url="https://openrouter.ai/api/v1",'
                           'wire_api="responses",env_key="OPENROUTER_API_KEY"}']
@@ -192,7 +192,7 @@ class Run:
             self.out(f"{_stamp(self.now())} {check.rstrip(chr(10))}")
             self.aa("log-run", "daily", "fail", check.rstrip("\n"), err="null", show=True)
             return 0
-        if not e("AUTOAPPLY_LETTER"):
+        if not e("AUTOAPPLY_LETTER") and not e("AUTOAPPLY_PEOPLE"):
             self.progress("syncing email and searching job boards")
             if self.aa("sync-email", "--days", "3", err="null")[0]:
                 self.aa("log-run", "sync-email", "fail", "sync failed; see data/cron.log", show=True)
@@ -207,6 +207,10 @@ class Run:
         else:
             self.today.write_text(f"# Daily run {now:%Y-%m-%d %H:%M}\n")
 
+        if e("AUTOAPPLY_PEOPLE"):  # Find people for me on one job page (2026-12-15): only the people search, that job
+            self.stage("people", e("AUTOAPPLY_PEOPLE"))
+            self.picked = self.line or "People search finished"
+            return self._finish()
         one = (e("AUTOAPPLY_LEAD") or "") + (e("AUTOAPPLY_JOB") or "")
         if not e("AUTOAPPLY_JOB"):
             rc, n = self.aa("leads", "lookup", err="null")

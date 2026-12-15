@@ -198,7 +198,12 @@ def candidates(db, settings, limit: int = 12, desc_chars: int = 1200, info: dict
     from . import skills
     my = skills.mine(settings) if skills.enabled(prefs) else []
     rows, outside = [], []
+    # Words left out on Settings > Setup apply to roles already found too (2026-12-15: "solutions engineer" added
+    # after a Staff Solutions Engineer role reached the picks); such roles stay new, just not offered.
+    avoid = [str(k).lower() for k in search.get("exclude_keywords") or [] if str(k).strip()]
     for j in db.by_status("new"):
+        if any(k in (j.get("title") or "").lower() for k in avoid):
+            continue
         why = applied.why(j["company"], j["title"], j.get("apply_url") or j.get("url"))
         if why:
             db.update(j["id"], status="skipped", error=why)

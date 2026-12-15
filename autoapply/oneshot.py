@@ -63,9 +63,18 @@ def blocks(reply: str) -> dict:
 
 
 def _json(text: str, what: str):
+    """A block's JSON. When the model adds something after a whole object (a stray closing brace, a second copy;
+    "Extra data", 2026-12-15), the first complete value is kept, as the coach does since #142."""
     try:
         return json.loads(text)
     except (TypeError, ValueError) as e:
+        if isinstance(e, json.JSONDecodeError) and e.msg == "Extra data":
+            try:
+                value, _ = json.JSONDecoder().raw_decode(text.lstrip())
+            except ValueError:
+                value = None
+            if isinstance(value, (dict, list)):
+                return value
         raise RuntimeError(f"{what} wasn't valid JSON: {e}") from e
 
 

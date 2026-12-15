@@ -473,8 +473,12 @@ def main(argv=None):
             from . import people
             from .prefs import Prefs
             today_ = datetime.now().date()
-            targets = people.search_targets(db, today_, people.per_day(Prefs(s.data_dir, s.raw).data),
-                                            people.todays_picks(s.data_dir))
+            one_job = os.environ.get("AUTOAPPLY_PEOPLE") or ""
+            if one_job:  # Find people for me on a job page: that company only, even if searched lately
+                targets = people.one_target(db, one_job)
+            else:
+                targets = people.search_targets(db, today_, people.per_day(Prefs(s.data_dir, s.raw).data),
+                                                people.todays_picks(s.data_dir))
             people.mark_searched(db, [x["company"] for x in targets], today_)
             def one(v):  # scraped posting text: one line, no fence markers
                 return " ".join(str(v or "").replace("<", " ").replace(">", " ").split())[:200]
