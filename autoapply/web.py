@@ -1404,7 +1404,7 @@ def make_app(settings, db: DB) -> FastAPI:
             db.log_run("run-now", True, f"people: {job_id}")
         elif job.get("company"):
             db.update(job_id, error="Another run is going. Try Find people for me again when it finishes.")
-        return RedirectResponse(f"/job/{job_id}#people", status_code=303)
+        return RedirectResponse("/job/" + quote(str(job["id"]), safe=":") + "#people", status_code=303)
 
     @app.post("/letter/{job_id:path}")
     def letter_rewrite(job_id: str, note: str = Form(""), keep: str = Form("")):
