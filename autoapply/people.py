@@ -50,6 +50,8 @@ create table if not exists found_people (  -- people found at a company, with wh
 FOUND_COLUMNS = (("job_id", "text"), ("role", "text"), ("note", "text"), ("note_state", "text default ''"),
                  ("note_changed", "text"))
 NOTE_STATES = ("", "sent", "skipped")
+# Found by Pal, not known yet: the people search ("agent") or Find on LinkedIn ("linkedin", linkedin_look.py, 2026-12-15).
+FOUND_SOURCES = ("agent", "linkedin")
 
 
 def ensure(db) -> None:
@@ -166,8 +168,8 @@ def known_at(db, company: str, limit: int = PER_COMPANY, known_only: bool = Fals
 
 
 def found_by_search(db, company: str) -> list[dict]:
-    """People the optional search found at a company: strangers, "found, not known yet"."""
-    return [p for p in known_at(db, company, limit=50) if p["kind"] == "found" and p.get("source") == "agent"]
+    """People the optional search or Find on LinkedIn found at a company: strangers, "found, not known yet"."""
+    return [p for p in known_at(db, company, limit=50) if p["kind"] == "found" and p.get("source") in FOUND_SOURCES]
 
 
 def add_found(db, name: str, company: str, title: str = "", link: str = "", email: str = "", source: str = "you",
@@ -177,7 +179,7 @@ def add_found(db, name: str, company: str, title: str = "", link: str = "", emai
     kept only when clean_note passes it; the same person at the same company is saved once (a later note fills a gap)."""
     name = " ".join((name or "").split())[:120]
     link = _link(link)[:300]
-    if not name or not company_key(company) or (source == "agent" and not link):
+    if not name or not company_key(company) or (source in FOUND_SOURCES and not link):
         return None
     email = (email or "").strip()[:200]
     if email and not _plain_email(email):
@@ -197,7 +199,7 @@ def add_found(db, name: str, company: str, title: str = "", link: str = "", emai
             "insert into found_people (name, title, company, company_key, link, email, source, why, added_at, job_id, "
             "role, note, note_state) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')",
             (name, " ".join((title or "").split())[:160], company.strip()[:160], company_key(company), link, email,
-             "agent" if source == "agent" else "you", " ".join((why or "").split())[:300], now, (job_id or "")[:200],
+             source if source in FOUND_SOURCES else "you", " ".join((why or "").split())[:300], now, (job_id or "")[:200],
              role, note))
     return cur.lastrowid
 

@@ -1866,7 +1866,7 @@ def make_app(settings, db: DB) -> FastAPI:
         return RedirectResponse("/skills", status_code=303)
 
     @app.get("/job/{job_id:path}")
-    def job_page(job_id: str):
+    def job_page(job_id: str, msg: str = ""):
         job, plan, report = load(job_id)
         shown = {k: v for k, v in plan.items() if k not in ("approved", "approved_by_user")}
         files = [(slot, Path(p).name) for slot, p in plan.get("files", {}).items() if _servable(p)]
@@ -1889,13 +1889,24 @@ def make_app(settings, db: DB) -> FastAPI:
                     searched=_people.found_by_search(db, job.get("company") or ""),
                     searched_on=_people.searched_on(db, job.get("company") or ""),
                     people_busy=bool(rs and rs["step"] == f"people {job_id}"),
-                    find_links=_people.search_links(job), approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
+                    find_links=_people.search_links(job), li_look=_li_status(job_id), people_msg=msg[:300], approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
                     blocked=preflight.blocking(checks), letter=letter, lead=dict(lead) if lead else None,
                     answers=plan.get("answers", {}), docx=docx, running=rs, apply_link=_web_link(job.get("apply_url") or job.get("url") or ""),
                     notes=(n := _notes(plan)), notes_html=notesdoc.render(n), plan_text=json.dumps(shown, indent=1),
                     handoff=(h := _handoff(job, report)), command_ran=finish.ran(db, job_id),
                     finish_box=_finish_box(health_check=bool(h) or job["status"] == "filled", with_version=False),
                     sent_mark=finish.last_mark(db, job_id) if job["status"] == "submitted" else None)
+
+    def _li_status(job_id: str) -> dict | None:
+        """Find on LinkedIn on the job page: None off the desktop app; else the window's state for this job."""
+        look = getattr(app.state, "linkedin_look", None)
+        if look is None or not finish_here.local_from(settings):
+            return None
+        from . import linkedin_look as _li
+        st = look.status()
+        here = st["job_id"] == job_id
+        return {"state": st["state"] if here else "closed", "error": st["error"] if here else "",
+                "left": max(0, _li.READS_PER_DAY - _li.reads_today(db))}
 
     def _finish_box(health_check: bool = True, with_version: bool = True) -> dict | None:
         """Finish it here, for a page: None when it's off; else whether the browser box answers (and its version)."""
@@ -2048,6 +2059,56 @@ def make_app(settings, db: DB) -> FastAPI:
     app.state.finish_sessions = finish_here.Sessions(_box, _local) if (_box or _local) else None
     from . import remake as _remake
     app.state.remaker = _remake.Remaker()
+
+    # ---- Find on LinkedIn (2026-12-15): LinkedIn's people search in the jobsearchPal window on this computer ----
+    from . import linkedin_look as _li
+    app.state.linkedin_look = _li.Look(_local) if _local else None
+
+    def _li_look():
+        if app.state.linkedin_look is None or not finish_here.local_from(settings):
+            raise HTTPException(404)
+        return app.state.linkedin_look
+
+    def _back_to_people(job_id: str, msg: str = ""):
+        q = f"?msg={quote(msg)}" if msg else ""
+        return RedirectResponse("/job/" + quote(str(job_id), safe=":") + q + "#people", status_code=303)
+
+    @app.post("/linkedin-look/read/{job_id:path}")
+    def linkedin_look_read(job_id: str):
+        """Read this page: the people on the LinkedIn search showing in the window, saved to this job's company."""
+        look = _li_look()
+        job = db.get(job_id)
+        if not job:
+            raise HTTPException(404)
+        if _li.reads_today(db) >= _li.READS_PER_DAY:
+            return _back_to_people(job_id, f"That's {_li.READS_PER_DAY} LinkedIn reads today, the most Pal does in a "
+                                           "day to keep your account safe. Try again tomorrow.")
+        r = look.read()
+        if "error" in r:
+            return _back_to_people(job_id, r["error"])
+        _li.count_read(db)
+        if not r["people"]:
+            return _back_to_people(job_id, "No one with a name showed on that page. LinkedIn hides people outside "
+                                           "your network; try the 2nd connections filter.")
+        new = _li.save(db, job, r["people"], (settings.profile or {}).get("first_name") or "")
+        n = len(r["people"])
+        return _back_to_people(job_id, f"Read {n} {'person' if n == 1 else 'people'} from LinkedIn"
+                                       + (f", {new} new." if new != n else ".") + " Each has a note to copy and send.")
+
+    @app.post("/linkedin-look/close/{job_id:path}")
+    def linkedin_look_close(job_id: str):
+        _li_look().close()
+        return _back_to_people(job_id)
+
+    @app.post("/linkedin-look/{job_id:path}")
+    def linkedin_look_open(job_id: str):
+        """Find on LinkedIn: open LinkedIn's people search for this job's company in the jobsearchPal window."""
+        look = _li_look()
+        job = db.get(job_id)
+        if not job or not (job.get("company") or "").strip():
+            raise HTTPException(404)
+        look.open(str(job["id"]), job["company"])
+        return _back_to_people(job_id)
 
     def _sessions():
         on = finish_here.box_from(settings) or finish_here.local_from(settings)
