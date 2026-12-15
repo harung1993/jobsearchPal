@@ -339,6 +339,24 @@ def search_targets(db, today: date, n: int = SEARCH_PER_DAY, picks: list[str] | 
     return out
 
 
+def one_target(db, job_id: str) -> list[dict]:
+    """Find people for me on one job page: that job's company, whether or not it was searched lately."""
+    j = db.get(job_id)
+    if not j or not company_key(j.get("company")):
+        return []
+    return [{"job_id": j["id"], "company": j["company"], "title": j.get("title") or "", "url": j.get("url") or ""}]
+
+
+def searched_on(db, company: str) -> str:
+    """The day the people search last looked at this company ("" when never)."""
+    key = company_key(company)
+    if not key:
+        return ""
+    ensure(db)
+    r = db.conn.execute("select at from people_searched where company_key = ?", (key,)).fetchone()
+    return (r[0] or "") if r else ""
+
+
 def mark_searched(db, companies: list[str], day: date) -> None:
     ensure(db)
     with db.conn:

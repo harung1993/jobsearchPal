@@ -12,6 +12,17 @@ for up to three people who could tell them about the team or the hiring, one of 
 
 {{PEOPLE}}
 
+How to look (2026-12-15: runs that tried one search per company came back empty). For each company, run at least
+these WebSearch queries before you give up on it, and stop once you have one of each kind:
+- `site:linkedin.com/in "<Company>" recruiter` and `site:linkedin.com/in "<Company>" "talent acquisition"`
+- `site:linkedin.com/in "<Company>" <the role's function>` with the function in a few words: "head of data",
+  "director analytics", "data engineering manager", "analytics engineer"
+- `"<Company>" <function> leader` and the company's own team, about or leadership page (WebFetch on their site)
+- the posting itself: a named hiring manager or recruiter there counts first
+A search result's title and snippet ("Dana Wu - Head of Data - Acme | LinkedIn") are enough to save someone with that
+linkedin.com/in link, as long as the snippet says they are at this company now. Small companies often have only a
+founder or CTO to find: a leader of the function is the right person then.
+
 Rules for finding:
 - Public pages only, found with WebSearch, and the company's own site with WebFetch. Never open linkedin.com with
   WebFetch: a linkedin.com/in/... link that appears in a search result may be saved as the link, nothing more.
@@ -33,4 +44,5 @@ Save each person with one command, the link being the page where you saw them:
 `autoapply people add-found --company 'Acme' --job 'gh:acme:123' --role manager --name 'Dana Wu' --title 'Head of Data' --link 'https://...' --why 'Leads the data team (team page)' --note 'Hi Dana, I am an analytics engineer ...'`
 If it says the note was not saved, fix what it names and run it again. Don't write or send anything to anyone.
 
-Print one line: "People: N found at <companies>, N notes ready" .
+Print one line: "People: N found at <companies>, N notes ready", and for each company with no one, a few words on why
+(for example "none at Omni: no public pages name its data team").

@@ -895,7 +895,8 @@ def make_app(settings, db: DB) -> FastAPI:
         return {"alerts": "looking the role up on the company's own site", "rank": "ranking today's roles",
                 "apply": f"tailoring and filling {what}".strip(), "prep": f"writing an interview prep pack {what}".strip(),
                 "letter": f"rewriting the cover letter {what}".strip(), "drafts": "drafting replies",
-                "refilling": f"refilling the form {what}".strip()}.get(stage, step)
+                "refilling": f"refilling the form {what}".strip(),
+                "people": f"looking for people at {j['company'] if job_id and j else 'your companies'}"}.get(stage, step)
 
     @app.get("/runs")
     def runs_page():
@@ -1394,6 +1395,17 @@ def make_app(settings, db: DB) -> FastAPI:
                    str(f.get("avoid") or ""), str(f.get("notes") or ""), [str(f.get("sample1") or ""), str(f.get("sample2") or "")])
         return RedirectResponse("/letters?saved=1", status_code=303)
 
+    @app.post("/people-search/{job_id:path}")
+    def people_search_now(job_id: str):
+        """Find people for me: the people search for this one job's company now (a recruiter, the hiring manager, a
+        teammate, each with a connection note). Uses credits; sends nothing."""
+        job, _, _ = load(job_id)
+        if job.get("company") and start_run(AUTOAPPLY_PEOPLE=job_id):
+            db.log_run("run-now", True, f"people: {job_id}")
+        elif job.get("company"):
+            db.update(job_id, error="Another run is going. Try Find people for me again when it finishes.")
+        return RedirectResponse(f"/job/{job_id}#people", status_code=303)
+
     @app.post("/letter/{job_id:path}")
     def letter_rewrite(job_id: str, note: str = Form(""), keep: str = Form("")):
         """Rewrite this one cover letter with your note, then refill the form. Uses credits; never submits."""
@@ -1875,7 +1887,9 @@ def make_app(settings, db: DB) -> FastAPI:
         known = _people.known_at(db, job.get("company") or "", limit=50, known_only=True)
         return page("job.html", nav="", job=job, report=report, known=known,
                     searched=_people.found_by_search(db, job.get("company") or ""),
-                    find_links=[] if known else _people.search_links(job), approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
+                    searched_on=_people.searched_on(db, job.get("company") or ""),
+                    people_busy=bool(rs and rs["step"] == f"people {job_id}"),
+                    find_links=_people.search_links(job), approved={_field_label(k): v for k, v in (plan.get("approved") or {}).items()}, files=files, checks=checks,
                     blocked=preflight.blocking(checks), letter=letter, lead=dict(lead) if lead else None,
                     answers=plan.get("answers", {}), docx=docx, running=rs, apply_link=_web_link(job.get("apply_url") or job.get("url") or ""),
                     notes=(n := _notes(plan)), notes_html=notesdoc.render(n), plan_text=json.dumps(shown, indent=1),

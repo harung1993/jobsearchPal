@@ -53,6 +53,16 @@ def test_parse_linkedin_and_indeed():
     assert len(ind) == 1 and ind[0]["company"] == "Hooli" and ind[0]["salary"] == "$150,000 - $180,000 a year"
 
 
+def test_parse_drops_is_hiring_header():
+    """A "<Company> is hiring for ..." line above the role took the title's place (2026-12-15)."""
+    text = ("BioSpace is hiring for a Senior Data Scientist\nSenior Data Scientist\nBioSpace\nRemote\n"
+            "View job: https://www.linkedin.com/comm/jobs/view/333/?x=1\n")
+    assert [(j["company"], j["title"], j["location"]) for j in leads.parse(text)] == [
+        ("BioSpace", "Senior Data Scientist", "Remote")]
+    only = "Acme is hiring\nData Engineer\nView job: https://www.linkedin.com/comm/jobs/view/444/\n"
+    assert [(j["company"], j["title"]) for j in leads.parse(only)] == [("Acme", "Data Engineer")]
+
+
 def test_save_dedupes_and_tracks(tmp_path, capsys):
     s, db, cfg = make(tmp_path)
     now = datetime(2026, 11, 3, 9)

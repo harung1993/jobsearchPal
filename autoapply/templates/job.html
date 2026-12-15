@@ -110,28 +110,42 @@
 {% if job.description %}<section class="card jd-card"><details><summary><b>The job description</b> <span class="jd-peek">{{ job.description|striptags|truncate(140, true, '…') }}</span>
  <span class="muted jd-n">{{ job.description.split()|length }} words</span></summary><div class="jd">{{ job.description }}</div></details></section>{% endif %}
 {% if job.company %}<section class="card mt" id="people" aria-labelledby="people-h" data-guide="people">
+ {# 2026-12-15: the people for this role come first (known, then found by the search, with their notes); the ways to
+    look on your own and Add someone fold away once there is someone, and open when there is no one yet. #}
  {% if known %}<h2 id="people-h">You know {{ known|length }} {{ 'person' if known|length == 1 else 'people' }} at {{ job.company }}</h2>
  <p class="ink2" style="margin:0 0 10px">Someone inside can tell you about the team, or pass your name on. A short, specific note works best.</p>
  <ul class="feed" style="margin:0">{% for p in known %}<li><div style="min-width:0"><div class="who">{% if p.link %}<a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}{% if p.title %} <span class="muted">· {{ p.title }}</span>{% endif %}</div>
   <div class="muted" style="font-size:14px">{{ 'LinkedIn connection' if p.kind == 'connection' else 'you found them' }}{% if p.why %} · {{ p.why }}{% endif %}</div></div></li>{% endfor %}</ul>
  <p class="muted" style="margin:10px 0 0;font-size:14px">Wrote to one of them? <a href="/dua?tab=people&company={{ job.company|urlencode }}#people">Log it</a> so it counts.</p>
+ {% elif searched %}<h2 id="people-h">People to reach at {{ job.company }}</h2>
  {% else %}<h2 id="people-h">Find someone there</h2>
- <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out. These open in your browser:</p>
- <p style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px -14px">{# -14px: the first link's word sits on the text's left edge (13px padding + 1px border) #}{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
+ <p class="ink2" style="margin:0 0 10px;max-width:70ch">You don't know anyone at {{ job.company }} yet. One person inside can make an application stand out.</p>
  {% endif %}
- {% if searched %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>
+ {% if searched %}{% if known %}<h3 style="margin:14px 0 6px;font-size:16px">Found by your people search</h3>{% endif %}
  <p class="muted" style="margin:0 0 8px;font-size:14px">Found, not known yet: they haven't heard of you. A short note introducing yourself, not a referral ask.</p>
  <ul class="cn-list" id="connect" style="margin:0 0 10px">{% for p in searched %}{{ cn.person(p, job.id) }}{% endfor %}</ul>{% endif %}
- <details {% if not known %}open{% endif %}><summary><b>Add someone you found</b></summary>
- {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
-    required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}
- <div style="display:grid;gap:8px;max-width:520px;margin-top:10px">
-  <label class="fld"><span>Name</span><input form="people-form" type="text" name="name" required maxlength="120" autocomplete="off"></label>
-  <label class="fld"><span>Title <span class="muted">(optional)</span></span><input form="people-form" type="text" name="title" maxlength="160" autocomplete="off"></label>
-  <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input form="people-form" name="link" type="url" maxlength="300" placeholder="https://"></label>
-  <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input form="people-form" name="email" type="email" maxlength="200"></label>
-  <div><button class="btn" form="people-form">Add</button></div></div></details>
- <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
+ {% if job.status not in ('submitted', 'skipped') or not (known or searched) %}<div class="ppl-find">
+  {% if people_busy %}<p class="busy" role="status"><span class="dot" aria-hidden="true"></span> Looking for people at {{ job.company }}. It takes a few minutes; reload the page to see who it found.</p>
+  {% else %}<button class="btn {{ '' if (known or searched) else 'primary' }}" form="people-search-form">{{ 'Find more people' if searched else ('Look again' if searched_on else 'Find people for me') }}</button>
+  <span class="muted" style="font-size:14px">{% if searched_on and not searched %}Searched {{ searched_on }} and found no one with a public page. {% endif %}A recruiter, the hiring manager and a teammate, each with a note to send. Uses AI credit; sends nothing.</span>{% endif %}
+ </div>{% endif %}
+ <details class="ppl-more" {% if not known and not searched %}open{% endif %}><summary><b>Look on your own</b> <span class="muted">· web and LinkedIn searches, or add someone you found</span></summary>
+  <p style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px">{% for label, url in find_links %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener">{{ label }}</a>{% endfor %}</p>
+  <details><summary><b>Add someone you found</b></summary>
+  {# Its own form, outside the page's main form (2026-12-08): a form inside a form is dropped by the browser, so the
+     required Name here blocked "I applied by hand". The fields join people-form through their form attribute. #}
+  <div style="display:grid;gap:8px;max-width:520px;margin-top:10px">
+   <label class="fld"><span>Name</span><input form="people-form" type="text" name="name" required maxlength="120" autocomplete="off"></label>
+   <label class="fld"><span>Title <span class="muted">(optional)</span></span><input form="people-form" type="text" name="title" maxlength="160" autocomplete="off"></label>
+   <label class="fld"><span>Where you found them <span class="muted">(a link, optional)</span></span><input form="people-form" name="link" type="url" maxlength="300" placeholder="https://"></label>
+   <label class="fld"><span>Email <span class="muted">(only if it's public)</span></span><input form="people-form" name="email" type="email" maxlength="200"></label>
+   <div><button class="btn" form="people-form">Add</button></div></div></details>
+  <p class="muted" style="margin:8px 0 0;font-size:14px">People here aren't counted in your work-search log until you write to them and log it.</p>
+ </details>
+ <style>.ppl-find{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 12px}.ppl-more{margin-top:4px}
+  .ppl-find .busy{margin:0;display:flex;gap:8px;align-items:center}
+  .ppl-find .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){.ppl-find .dot{animation:none}}</style>
 </section>{% endif %}
 {% set left %}
 
@@ -214,6 +228,10 @@
 </div>
 </form>
 {% if job.company %}<form id="people-form" method="post" action="/people/found" hidden><input type="hidden" name="job_id" value="{{ job.id }}"></form>{% endif %}
+{% if job.company and not people_busy %}<form id="people-search-form" method="post" action="/people-search/{{ job.id|urlencode }}" hidden data-confirm-title="Find people at {{ job.company }}" data-confirm-ok="Find people"
+ data-confirm="Looks on public pages for a recruiter, the hiring manager and someone on the team, and writes a short connection note to each. You send them yourself.
+
+It uses AI credit. Nothing is sent."></form>{% endif %}
 {% if kitmode and not running %}<form id="prep-form" method="post" action="/prepare/{{ job.id|urlencode }}" data-confirm-title="Prep only: {{ job.company }}" data-confirm-ok="Prep only"
  data-confirm="Tailors your resume and cover letter and writes your answers to the usual questions. You apply by hand, wherever you like.
 

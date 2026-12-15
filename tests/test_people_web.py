@@ -146,3 +146,34 @@ def test_find_someone_sits_outside_the_jobs_own_form(env):
         depth += 1 if tag == "<form" else -1
         assert depth in (0, 1), "a form opens inside another form"
     assert 'id="people-form"' in html and 'form="people-form" type="text" name="name" required' in html
+
+
+def test_job_page_offers_find_people_for_me_and_folds_the_rest(env, monkeypatch):
+    """2026-12-15: a role with no one known offers the people search for that company, the ways to look on your
+    own fold away once someone was found, and the button starts a run for that job only."""
+    s, db, c = env
+    jid = _job(db, company="Prominence Advisors")
+    html = c.get(f"/job/{jid}").text
+    assert "Find people for me" in html and 'action="/people-search/' in html
+    assert '<details class="ppl-more" open>' in html
+    people.add_found(db, "Dana Wu", "Prominence Advisors", title="Head of Data", link="https://example.com/team",
+                     source="agent", job_id=jid, role="manager", note="Hi Dana, I would love to connect.")
+    html = c.get(f"/job/{jid}").text
+    assert "People to reach at Prominence Advisors" in html and "Dana Wu" in html
+    assert '<details class="ppl-more" >' in html or '<details class="ppl-more">' in html
+    started = {}
+    import subprocess
+    monkeypatch.setattr(subprocess, "Popen", lambda *a, **k: started.update(env=k.get("env")))
+    r = c.post(f"/people-search/{jid}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].endswith("#people")
+    assert started["env"]["AUTOAPPLY_PEOPLE"] == jid
+
+
+def test_one_target_ignores_recent_searches(env):
+    s, db, c = env
+    jid = _job(db, company="Pinecrest")
+    from datetime import date
+    people.mark_searched(db, ["Pinecrest"], date.today())
+    assert people.search_targets(db, date.today(), picks=[jid]) == []
+    assert [t["job_id"] for t in people.one_target(db, jid)] == [jid]
+    assert people.searched_on(db, "Pinecrest") == date.today().isoformat()
